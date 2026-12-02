@@ -24,6 +24,7 @@ const BUCKETS = {
   "listing-images": { limit: 614400, store: new Map() }, // "<listing id>/<file>" -> { buf, type, at }
   "post-images": { limit: 614400, store: new Map() }, //    "<post id>/<file>"    -> { buf, type, at }
   avatars: { limit: 20480, store: new Map() }, //          "<user id>/<file>"    -> { buf, type, at }
+  "site-photos": { limit: 614400, store: new Map() }, //   "<section>/<file>"    -> { buf, type, at }
   "playground-images": { limit: 614400, store: new Map(), private: true }, // "<page id>/<file>" -> { buf, type, at }; read only through signed URLs
 };
 const readTokens = new Map(); // signed READ token -> { bucket, path, exp }
@@ -35,7 +36,7 @@ const SVC = "svc-key";
 const ANON = "anon-key";
 const DAY = 86_400_000;
 
-const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [] };
+const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [] };
 let rateSeq = 0;
 const otpLog = []; // magic-link requests
 const mails = []; // every mail Supabase would have sent: { kind: "magiclink"|"signup"|"recovery", email, redirect_to, at }
@@ -49,11 +50,13 @@ const COLUMNS = {
   posts: ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published", "published_at", "author_id", "created_at", "updated_at", "priority", "cover", "cover_caption_fa", "cover_caption_en"],
   rate_events: ["id", "ip_hash", "user_id", "kind", "created_at"],
   playground_pages: ["id", "title", "body", "lang", "author_id", "author_name", "created_at", "updated_at"],
+  site_photos: ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "author_id", "created_at"],
   playground_comments: ["id", "page_id", "author_id", "author_name", "quote", "body", "resolved", "created_at"],
 };
 const PUBLIC_COLS = ["id", "type", "category", "title", "quantity", "price", "area", "available", "details", "contact_kind", "contact_value", "created_at", "expires_at", "images", "board", "poster_first_name", "poster_avatar", "poster_verified"];
 COLUMNS.public_listings = PUBLIC_COLS;
 const PUBLIC_POST_COLS = ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published_at", "created_at", "priority", "cover", "cover_caption_fa", "cover_caption_en"];
+COLUMNS.public_site_photos = ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "created_at"];
 COLUMNS.public_posts = PUBLIC_POST_COLS; // the view: no author_id, no published flag, published rows only
 const TYPES = ["sell", "need", "service", "seeking", "hiring", "offer", "rent"];
 const BOARD_IDS = ["market", "careers", "needs", "property"];
@@ -189,7 +192,7 @@ const publicView = () =>
 
 // public.public_posts: published rows only, explicit columns (no author_id, no published flag, no drafts).
 const postsView = () => db.posts.filter((r) => r.published === true).map((r) => Object.fromEntries(PUBLIC_POST_COLS.map((c) => [c, r[c] ?? null])));
-const VIEWS = { public_listings: publicView, public_posts: postsView };
+const VIEWS = { public_listings: publicView, public_posts: postsView, public_site_photos: () => db.site_photos.map((r) => Object.fromEntries(COLUMNS.public_site_photos.map((c) => [c, r[c] ?? null]))) };
 
 function project(rows, select) {
   if (!select || select === "*") return rows;
@@ -234,6 +237,16 @@ const validPage = (r) => {
   if (r.author_id != null && !(typeof r.author_id === "string" && UUID_RE.test(r.author_id))) return "author_id";
   return null;
 };
+const validSitePhoto = (r) => {
+  if (!/^[a-z0-9-]{2,40}$/.test(r.section ?? "")) return "section";
+  if (r.shot_id != null && !/^[a-z0-9-]{2,40}$/.test(r.shot_id)) return "shot_id";
+  if (!/^[a-z0-9]{10,16}\.(webp|jpg)$/.test(r.file ?? "")) return "file";
+  for (const k of ["width", "height"]) if (!Number.isInteger(r[k]) || r[k] < 1 || r[k] > 6000) return k;
+  for (const k of ["caption_fa", "caption_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 200)) return k;
+  if (typeof r.credit !== "string" || r.credit.length < 1 || r.credit.length > 80) return "credit";
+  if (typeof r.license !== "string" || r.license.length < 1 || r.license.length > 80) return "license";
+  return null;
+};
 const validComment = (r) => {
   if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 2000) return "body";
   if (r.quote != null && (typeof r.quote !== "string" || r.quote.length > 300)) return "quote";
@@ -268,7 +281,7 @@ async function rest(req, res, url) {
   const key = req.headers["apikey"];
   const bearer = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
   const isView = table in VIEWS;
-  if (!isView && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments"].includes(table)) return send(res, 404, { message: "no such table" });
+  if (!isView && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos"].includes(table)) return send(res, 404, { message: "no such table" });
   if (isView) {
     if (![SVC, ANON].includes(key)) return send(res, 401, { message: "Invalid API key" });
   } else if (key !== SVC || (bearer !== "" && bearer !== SVC)) {
@@ -340,6 +353,11 @@ async function rest(req, res, url) {
         if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
         if (row.author_id && ![...users.values()].some((u) => u.id === row.author_id)) return send(res, 409, { code: "23503", message: "violates foreign key constraint: auth.users" });
         out.push(row);
+      } else if (table === "site_photos") {
+        const row = { shot_id: null, caption_fa: null, caption_en: null, license: "Used with permission", author_id: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now };
+        const bad = validSitePhoto(row);
+        if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
+        out.push(row);
       } else if (table === "playground_pages") {
         const row = { title: "", body: "", lang: "fa", author_id: null, author_name: "", ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now, updated_at: now };
         const bad = validPage(row);
@@ -384,13 +402,13 @@ async function rest(req, res, url) {
     const hit = db[table].filter((r) => matches(r, filters));
     for (const r of hit) {
       const merged = { ...r, ...body };
-      const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : null;
+      const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : table === "site_photos" ? validSitePhoto(merged) : null;
       if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
     }
     for (const r of hit) {
       const old = { ...r };
       Object.assign(r, body);
-      if (table !== "rate_events" && table !== "playground_comments") touchOnUpdate(table, old, r);
+      if (table !== "rate_events" && table !== "playground_comments" && table !== "site_photos") touchOnUpdate(table, old, r);
     }
     if (prefer.includes("return=representation")) return send(res, 200, hit);
     res.writeHead(204, cors);
@@ -448,7 +466,7 @@ async function storageRoute(req, res, url) {
     const path = decodeURIComponent(m[2]);
     if (req.method === "POST") {
       if (!svcOk(req)) return storErr(res, 401, "Unauthorized");
-      if (!/^(b\/)?[0-9a-f-]{36}\/[a-z0-9-]+\.(webp|jpg)$/.test(path)) return storErr(res, 400, "Invalid path");
+      if (!/^((b\/)?[0-9a-f-]{36}|[a-z0-9-]{2,40})\/[a-z0-9-]+\.(webp|jpg)$/.test(path)) return storErr(res, 400, "Invalid path");
       const token = randomBytes(16).toString("hex");
       tokens.set(token, { bucket: m[1], path });
       return send(res, 200, { url: `/object/upload/sign/${m[1]}/${m[2]}?token=${token}` });
@@ -725,10 +743,10 @@ function admin(req, res, url) {
   const flag = (v) => v === "1" || v === "true";
   if (p === "/__admin/dump") {
     return send(res, 200, {
-      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments,
+      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos,
       users: [...users.values()].map((u) => ({ id: u.id, email: u.email, has_password: !!u.password, confirmed: u.confirmed })),
       otp: otpLog, mails, confirm_email: authState.confirm,
-      storage: [...BUCKETS["listing-images"].store.keys()], avatars: [...BUCKETS.avatars.store.keys()], post_images: [...BUCKETS["post-images"].store.keys()], playground_images: [...BUCKETS["playground-images"].store.keys()],
+      storage: [...BUCKETS["listing-images"].store.keys()], avatars: [...BUCKETS.avatars.store.keys()], post_images: [...BUCKETS["post-images"].store.keys()], playground_images: [...BUCKETS["playground-images"].store.keys()], site_photos_files: [...BUCKETS["site-photos"].store.keys()],
     });
   }
   if (p === "/__admin/seed") { seed(); return send(res, 200, { ok: true, listings: db.listings.length }); }
@@ -739,7 +757,7 @@ function admin(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === "/__admin/reset") {
-    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
+    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
     for (const b of Object.values(BUCKETS)) b.store.clear();
     authState.fail = null;
     return send(res, 200, { ok: true });

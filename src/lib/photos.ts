@@ -5,6 +5,8 @@ import type { L } from "./i18n";
 // Only photos Al or the family own or have permission to publish. Ask before showing people, especially children.
 export type Photo = {
   file: string;
+  /** set for photos uploaded by admins: shown from this address (storage) instead of /photos/<file> */
+  url?: string;
   width: number;
   height: number;
   section: string;

@@ -1,0 +1,93 @@
+import { adminGate } from "@/lib/admin-server";
+import { IMAGE_EXTS, MAX_FILE_BYTES, type ImageExt } from "@/lib/listing-images";
+import { shots } from "@/lib/photos";
+import { newCoverName } from "@/lib/post-images";
+import { failure, json, sbHeaders, UUID, type Row, type Sb } from "@/lib/server-guard";
+import { sectionBySlug } from "@/lib/site";
+import { listObjects, removeObjects, signUpload } from "@/lib/storage";
+import { parseSitePhotoInput, SITE_PHOTO_BUCKET, SITE_PHOTO_MAX_PER_SECTION, SITE_PHOTO_MAX_PER_SHOT, sitePhotoFromRow, sitePhotoPath } from "@/lib/site-photos";
+
+// POST /api/admin/site-photos  (admins only; see src/lib/site-photos.ts)  photos for the "photo needed" boxes and extra photos of a section.
+const writeHeaders = (h: Record<string, string>) => ({ ...h, "Content-Type": "application/json", Prefer: "return=representation" });
+const OK_MIME = ["image/webp", "image/jpeg"];
+const validSection = (v: unknown): v is string => typeof v === "string" && (v === "village" || !!sectionBySlug(v));
+
+async function countRows(sb: Sb, filter: string): Promise<number | null> {
+  const res = await fetch(`${sb.url}/rest/v1/site_photos?select=id&${filter}`, { headers: { ...sbHeaders(sb), Prefer: "count=exact", Range: "0-0" }, cache: "no-store" });
+  if (!res.ok) return null;
+  return Number(res.headers.get("content-range")?.split("/")[1] ?? 0) || 0;
+}
+
+export async function POST(req: Request) {
+  const ctx = await adminGate(req);
+  if (ctx instanceof Response) return ctx;
+  const { sb, user, body: b } = ctx;
+  const base = `${sb.url}/rest/v1/site_photos`;
+  const headers = sbHeaders(sb);
+  try {
+    if (b.action === "sign" || b.action === "create") {
+      if (!validSection(b.section)) return json({ error: "bad_fields" }, 400);
+      const section = b.section;
+
+      if (b.action === "sign") {
+        if (typeof b.ext !== "string" || !(IMAGE_EXTS as readonly string[]).includes(b.ext)) return json({ error: "bad_cover" }, 400);
+        const present = await listObjects(sb, section, SITE_PHOTO_BUCKET);
+        if (!present) return json({ error: "upload_failed" }, 502);
+        if (present.length >= SITE_PHOTO_MAX_PER_SECTION + 6) return json({ error: "too_many_site_photos" }, 400); // saved photos plus a few stray half-uploads
+        const name = newCoverName(b.ext as ImageExt);
+        const url = await signUpload(sb, sitePhotoPath(section, name), SITE_PHOTO_BUCKET);
+        if (!url) return json({ error: "upload_failed" }, 502);
+        return json({ ok: true, name, upload: { url, method: "PUT" } });
+      }
+
+      // create: the box (if any) must belong to this section; limits; the file must really be in storage.
+      let shotId: string | null = null;
+      if (b.shotId !== undefined && b.shotId !== null) {
+        const shot = shots.find((s) => s.id === b.shotId);
+        if (!shot || shot.section !== section) return json({ error: "bad_fields" }, 400);
+        shotId = shot.id;
+      }
+      const parsed = parseSitePhotoInput(b.fields, "create");
+      if (!parsed.ok) return json({ error: parsed.error }, 400);
+      const nSection = await countRows(sb, `section=eq.${section}`);
+      const nShot = shotId ? await countRows(sb, `shot_id=eq.${shotId}`) : 0;
+      if (nSection === null || nShot === null) return json({ error: "store_failed" }, 502);
+      if (nSection >= SITE_PHOTO_MAX_PER_SECTION || nShot >= SITE_PHOTO_MAX_PER_SHOT) return json({ error: "too_many_site_photos" }, 400);
+      const file = String(parsed.value.file);
+      const present = await listObjects(sb, section, SITE_PHOTO_BUCKET);
+      if (!present) return json({ error: "upload_failed" }, 502);
+      const o = present.find((x) => x.name === file);
+      if (!o || o.size > MAX_FILE_BYTES || !OK_MIME.includes(o.mimetype)) return json({ error: "bad_cover" }, 400);
+      const row = { ...parsed.value, section, shot_id: shotId, author_id: user.id || null };
+      const res = await fetch(base, { method: "POST", headers: writeHeaders(headers), body: JSON.stringify(row), cache: "no-store" });
+      if (!res.ok) return failure("admin_site_photo_create", res);
+      const r = ((await res.json()) as Row[])[0];
+      if (!r) return failure("admin_site_photo_create_empty");
+      return json({ ok: true, photo: sitePhotoFromRow(r) });
+    }
+
+    if (b.action === "update" || b.action === "delete") {
+      const id = typeof b.id === "string" ? b.id : "";
+      if (!UUID.test(id)) return json({ error: "not_found" }, 404);
+      if (b.action === "delete") {
+        const res = await fetch(`${base}?id=eq.${id}`, { method: "DELETE", headers: { ...headers, Prefer: "return=representation" }, cache: "no-store" });
+        if (!res.ok) return failure("admin_site_photo_delete", res);
+        const gone = ((await res.json()) as Row[])[0];
+        if (!gone) return json({ error: "not_found" }, 404);
+        await removeObjects(sb, [sitePhotoPath(String(gone.section), String(gone.file))], SITE_PHOTO_BUCKET); // best effort
+        return json({ ok: true });
+      }
+      const parsed = parseSitePhotoInput(b.fields, "update");
+      if (!parsed.ok) return json({ error: parsed.error }, 400);
+      if (Object.keys(parsed.value).length === 0) return json({ error: "bad_fields" }, 400);
+      const res = await fetch(`${base}?id=eq.${id}`, { method: "PATCH", headers: writeHeaders(headers), body: JSON.stringify(parsed.value), cache: "no-store" });
+      if (!res.ok) return failure("admin_site_photo_update", res);
+      const r = ((await res.json()) as Row[])[0];
+      if (!r) return json({ error: "not_found" }, 404);
+      return json({ ok: true, photo: sitePhotoFromRow(r) });
+    }
+    return json({ error: "bad_action" }, 400);
+  } catch (e) {
+    return failure("admin_site_photos_exception", undefined, e);
+  }
+}

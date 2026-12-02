@@ -137,3 +137,16 @@ The same actions are available with the API key (see `docs/ADMIN-API.md`); comme
 ## 15. Photos on ads
 
 In the **Ads** tab every ad (except removed ones) has **Add photos** and a × on each photo. Admins can add photos to any poster's ad, or remove one that should not be there. Photos are shrunk in the browser like everywhere else, up to 10 per ad; removing a photo deletes its files. No migration is needed.
+
+## 16. Site photos: fill the "photo needed" boxes, add extra photos, gallery (migration 011)
+
+**Run `database/migrations/011-site-photos.sql` once** (Supabase, SQL Editor), AFTER 010 and BEFORE deploying this version. Safe to run again. It creates `site_photos`, the public view `public_site_photos` and the public bucket `site-photos` (600 KB, webp/jpeg).
+
+When you are logged in as an admin, every section page (for example Tourism) shows upload forms in its Photos band:
+- **A "photo needed" box** has "Upload a photo for this box (admin)". After the upload the box turns into the photo (up to 6 photos per box), with its caption and credit.
+- **"Add another photo (admin)"** at the end adds an extra photo to the section (up to 30 per section).
+- Fill in the photographer or owner (required, remembered for next time), the licence ("Used with permission" by default), optional Persian and English captions, and tick that you may publish the photo (only photos Al or the family own or have permission to publish; ask before showing people, especially children).
+- Each uploaded photo has **Remove photo** for admins (deletes the photo and its file).
+- Uploaded photos also appear in the **gallery** (/photos) under their section, with a lightbox, and the box leaves the "photos we need" list.
+- Visitors see the same photos with the credit line. The photos written in the code (`src/lib/photos.ts`) keep working unchanged.
+- API: `POST /api/admin/site-photos` with `sign`, `create`, `update`, `delete` (see `src/lib/site-photos.ts`).

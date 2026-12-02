@@ -1,9 +1,10 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import type { MediaItem } from "@/lib/media-types";
 import type { Photo } from "@/lib/photos";
+import { sitePhotoAsPhoto, useSitePhotos } from "@/lib/use-site-photos";
 import { Credit } from "./credit";
 import { MediaCard } from "./media-preview";
 import "@/styles/misc.css";
@@ -24,7 +25,20 @@ const T = {
 };
 
 /** Photos, videos and posts in one gallery, grouped by section, with an All / Photos / Videos filter. */
-export function Gallery({ groups, lang }: { groups: GalleryGroup[]; lang: Locale }) {
+export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGroup[]; lang: Locale; /** section slug -> title, for groups that only exist because of an uploaded photo */ titles?: Record<string, string> }) {
+  // Photos admins uploaded join the group of their section (a new group is added when the section had none).
+  const uploaded = useSitePhotos();
+  const groups = useMemo(() => {
+    const out = base.map((g) => ({ ...g, photos: [...g.photos] }));
+    for (const sp of uploaded) {
+      const ph = sitePhotoAsPhoto(sp);
+      if (!ph) continue;
+      let g = out.find((x) => x.id === sp.section);
+      if (!g) { g = { id: sp.section, title: titles[sp.section] ?? sp.section, photos: [], media: [] }; out.push(g); }
+      g.photos.push(ph);
+    }
+    return out;
+  }, [base, uploaded, titles]);
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState<Photo | null>(null);
@@ -80,7 +94,7 @@ export function Gallery({ groups, lang }: { groups: GalleryGroup[]; lang: Locale
               {g.photos.map((p) => (
                 <li key={`${p.section}-${p.file}`} className="ms-tile">
                   <button type="button" onClick={() => setOpen(p)} className="ms-tile__btn" aria-label={(fa ? "بزرگ‌نمایی: " : "Enlarge: ") + p.alt[lang]}>
-                    <Image src={`/photos/${p.file}`} alt={p.alt[lang]} width={p.width} height={p.height} className="ms-tile__img" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px" />
+                    <Image src={p.url ?? `/photos/${p.file}`} unoptimized={!!p.url} alt={p.alt[lang]} width={p.width} height={p.height} className="ms-tile__img" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px" />
                     {p.scope === "region" && <span className="region-badge">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
                   </button>
                   <div className="ms-tile__body">
@@ -108,7 +122,7 @@ export function Gallery({ groups, lang }: { groups: GalleryGroup[]; lang: Locale
       >
         {open && (
           <figure className="ms-lightbox__fig">
-            <Image src={`/photos/${open.file}`} alt={open.alt[lang]} width={open.width} height={open.height} className="ms-lightbox__img" sizes="96vw" />
+            <Image src={open.url ?? `/photos/${open.file}`} unoptimized={!!open.url} alt={open.alt[lang]} width={open.width} height={open.height} className="ms-lightbox__img" sizes="96vw" />
             <figcaption className="ms-lightbox__cap">
               {open.scope === "region" && <span className="chip">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
               <span>{open.caption[lang]}</span>

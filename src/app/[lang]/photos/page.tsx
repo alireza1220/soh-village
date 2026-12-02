@@ -3,12 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Gallery, type GalleryGroup } from "@/components/gallery";
 import { Arrow } from "@/components/icons";
+import { MissingShots } from "@/components/missing-shots";
 import { MsBanner } from "@/components/ms-banner";
 import { hasLocale, locales } from "@/lib/i18n";
 import { allMedia, mediaSectionTitle } from "@/lib/media";
 import { photos, shots } from "@/lib/photos";
 import { freeAreaPhotoLinks, ownedPhotoLinks, possiblySohLinks } from "@/lib/photo-links";
-import { sectionBySlug } from "@/lib/site";
+import { sectionBySlug, sections } from "@/lib/site";
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -58,7 +59,7 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
           : "The opening photo was sent for this site. Other photos show the region and are labelled “not Soh”. Videos and posts are by others; shown, not copied."}
       />
       <div className="wrap ms-body">
-        <Gallery groups={groups} lang={lang} />
+        <Gallery groups={groups} lang={lang} titles={Object.fromEntries(["village", ...sections.map((x) => x.slug)].map((slug) => [slug, name(slug)]))} />
 
         <section className="ms-block" aria-labelledby="owned">
           <div className="ms-head">
@@ -136,14 +137,7 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
             <p className="eyebrow">{fa ? "کمک کنید" : "Help us"}</p>
             <h2 id="need">{fa ? "عکس‌هایی که لازم داریم" : "Photos we need"}</h2>
           </div>
-          <ul className="ms-links">
-            {missing.map((s) => (
-              <li key={s.id} className="ms-need">
-                <span className="ms-need__title">{s.title[lang]} <span className="chip">{fa ? `اولویت ${s.priority}` : `priority ${s.priority}`}</span></span>
-                <p className="ms-sub">{s.detail[lang]}</p>
-              </li>
-            ))}
-          </ul>
+          <MissingShots shots={missing} lang={lang} />
           <p className="ms-read">
             {fa ? "با نام عکاس و اجازه‌ی انتشار بفرستید. " : "Send with photographer's name and permission. "}
             <Link className="link-arrow" href={`/${lang}/contribute`}>{fa ? "راه ارسال" : "How to send"} <Arrow /></Link>

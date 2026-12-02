@@ -136,7 +136,7 @@ const postRow = async (id) => (await dump()).posts.find((r) => r.id === id);
 const storageKeys = async (id) => (await dump()).storage.filter((k) => k.startsWith(id + "/"));
 
 // ---------- scenarios ----------
-const ROUTES = ["/api/admin/overview", "/api/admin/listings", "/api/admin/posts", "/api/admin/users", "/api/admin/playground"];
+const ROUTES = ["/api/admin/overview", "/api/admin/listings", "/api/admin/posts", "/api/admin/users", "/api/admin/playground", "/api/admin/site-photos"];
 const SAMPLE_BODIES = [
   ["/api/admin/overview", {}],
   ["/api/admin/listings", { action: "list", status: "all" }],
@@ -148,6 +148,7 @@ const SAMPLE_BODIES = [
   ["/api/admin/posts", { action: "delete", id: "11111111-1111-4111-8111-111111111111" }],
   ["/api/admin/posts", { action: "image_sign", id: "11111111-1111-4111-8111-111111111111", ext: "webp" }],
   ["/api/admin/playground", { action: "list" }],
+  ["/api/admin/site-photos", { action: "sign", section: "tourism", ext: "webp" }],
   ["/api/admin/playground", { action: "create", fields: { title: "x" } }],
   ["/api/admin/playground", { action: "comment_add", id: "11111111-1111-4111-8111-111111111111", body: "x" }],
   ["/api/admin/users", { action: "list" }],
@@ -874,6 +875,72 @@ async function scenarioAdPhotos() {
   check("the poster's own photo signing still works", own.status === 200 && own.data.files?.length === 1, JSON.stringify(own.data).slice(0, 200));
 }
 
+async function scenarioSitePhotos() {
+  section("admin: site photos (boxes, extra photos, gallery)");
+  await mock("reset");
+  const boss = await mkUser("boss", { role: "admin" });
+  const normal = await mkUser("plain");
+  const S = (body, u = boss) => adm("/api/admin/site-photos", body, u);
+  const files = async () => (await dump()).site_photos_files;
+  const view = async (q = "") => (await (await anonView("public_site_photos", q)).json());
+
+  check("non-admin -> 403", (await S({ action: "sign", section: "tourism", ext: "webp" }, normal)).status === 403);
+  check("no login -> 401", (await api("/api/admin/site-photos", { action: "sign", section: "tourism", ext: "webp" })).status === 401);
+  check("an unknown section -> 400", (await S({ action: "sign", section: "nope", ext: "webp" })).status === 400);
+  check("a bad extension -> 400", (await S({ action: "sign", section: "tourism", ext: "png" })).status === 400);
+
+  const upload = async (section, bytes = 4000) => {
+    const sg = await S({ action: "sign", section, ext: "webp" });
+    const st = sg.status === 200 ? await putSigned(sg.data.upload.url, bytes) : 0;
+    return { sg, st, name: sg.data?.name };
+  };
+  const a = await upload("tourism");
+  check("sign -> signed PUT into <section>/ and the upload is accepted", a.sg.status === 200 && a.sg.data.upload.url.includes("/site-photos/tourism/") && a.st === 200, JSON.stringify(a.sg.data).slice(0, 200));
+
+  // fills the box "golileh" (a shot of the tourism section)
+  const mk = await S({ action: "create", section: "tourism", shotId: "golileh", fields: { file: a.name, width: 1280, height: 720, captionFa: "  بقعه  ", captionEn: "The shrine", credit: "Al", license: "CC BY 4.0" } });
+  check("create fills a box", mk.status === 200 && mk.data.photo.shotId === "golileh" && mk.data.photo.captionFa === "بقعه" && mk.data.photo.license === "CC BY 4.0", JSON.stringify(mk.data).slice(0, 250));
+  const mk2 = await S({ action: "create", section: "tourism", shotId: "golileh", fields: { file: a.name, width: 1280, height: 720, credit: "Al" } });
+  check("create works with the default licence", mk2.status === 200 && mk2.data.photo.license === "Used with permission", JSON.stringify(mk2.data).slice(0, 250));
+  const id1 = mk2.data.photo?.id;
+
+  // validation
+  const b = await upload("tourism");
+  check("a box of another section -> 400", (await S({ action: "create", section: "tourism", shotId: "carpet", fields: { file: b.name, width: 10, height: 10, credit: "x" } })).status === 400);
+  check("an unknown box -> 400", (await S({ action: "create", section: "tourism", shotId: "nothing", fields: { file: b.name, width: 10, height: 10, credit: "x" } })).status === 400);
+  check("a file that was never uploaded -> 400 bad_cover", (await S({ action: "create", section: "tourism", fields: { file: "zzzzzzzzzzzz.webp", width: 10, height: 10, credit: "x" } })).data.error === "bad_cover");
+  check("a missing credit -> 400 bad_fields", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 10, height: 10, credit: "  " } })).data.error === "bad_fields");
+  check("bad dimensions -> 400", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 0, height: 10, credit: "x" } })).status === 400);
+  check("a caption over 200 -> 400 too_long", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 10, height: 10, credit: "x", captionEn: "c".repeat(201) } })).data.error === "too_long");
+
+  // an extra photo (no box), then the public view (what the section page and the gallery read)
+  const ex = await S({ action: "create", section: "tourism", fields: { file: b.name, width: 800, height: 600, captionEn: "Extra", credit: "Sara" } });
+  check("create an extra photo (no box)", ex.status === 200 && ex.data.photo.shotId === null);
+  const v = await view();
+  check("the public view lists them without author_id", v.length === 3 && !("author_id" in v[0]) && v.filter((r) => r.shot_id === "golileh").length === 2 && v.some((r) => r.shot_id === null && r.section === "tourism"), JSON.stringify(v).slice(0, 300));
+  check("the file is public", (await fetch(`${MOCK}/storage/v1/object/public/site-photos/tourism/${b.name}`)).status === 200);
+  check("an extra photo can go to the village section too", (await S({ action: "create", section: "village", fields: { file: (await upload("village")).name, width: 100, height: 100, credit: "x" } })).status === 200);
+
+  // update + delete
+  const up = await S({ action: "update", id: id1, fields: { captionEn: "Updated", credit: "Nasrin" } });
+  check("update captions and credit", up.status === 200 && up.data.photo.captionEn === "Updated" && up.data.photo.credit === "Nasrin");
+  check("update with nothing -> 400", (await S({ action: "update", id: id1, fields: {} })).status === 400);
+  const before = (await files()).length;
+  const del = await S({ action: "delete", id: ex.data.photo.id });
+  check("delete removes the row and its file", del.status === 200 && (await view()).length === 3 && (await files()).length === before - 1, String((await files()).length));
+  check("delete again -> 404", (await S({ action: "delete", id: ex.data.photo.id })).status === 404);
+
+  // limits
+  const cap = await mkUser("cap", { role: "admin" });
+  let last = null;
+  for (let i = 0; i < 7; i++) {
+    const u = await upload("stay");
+    last = await S({ action: "create", section: "stay", shotId: "stay", fields: { file: u.name, width: 10, height: 10, credit: "x" } }, cap);
+  }
+  check("more than 6 photos in one box -> 400 too_many_site_photos", last.status === 400 && last.data.error === "too_many_site_photos", JSON.stringify(last.data));
+  check("the public view of the table is anon-only; the base table is not public", (await fetch(`${MOCK}/rest/v1/site_photos?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } })).status === 401);
+}
+
 async function scenarioApiKey() {
   section("static admin API key");
   const KEY = ENV.ADMIN_API_KEY;
@@ -909,6 +976,7 @@ async function main() {
     await scenarioTextImages();
     await scenarioPlayground();
     await scenarioAdPhotos();
+    await scenarioSitePhotos();
     await scenarioUsers();
     await scenarioRate();
     await scenarioApiKey();

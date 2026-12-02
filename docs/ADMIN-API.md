@@ -40,6 +40,9 @@ curl -s https://www.soh-village.site/api/admin/overview -X POST \
 | | `{"action":"image_sign","id":"<uuid>","ext":"webp"}` | signed upload URL for a picture (max 40 per page) |
 | | `{"action":"comment_add","id":"<uuid>","body":"..","quote":".."}` | comment (named "API" when the key is used) |
 | | `{"action":"comment_resolve","commentId":"<uuid>","resolved":true}` / `{"action":"comment_delete","commentId":"<uuid>"}` | resolve or delete a comment |
+| `/api/admin/site-photos` | `{"action":"sign","section":"tourism","ext":"webp"}` | signed upload URL for a section photo (`section` is `village` or a section slug) |
+| | `{"action":"create","section":"tourism","shotId":"golileh","fields":{"file":"<name>","width":1280,"height":720,"credit":"..","captionFa":"..","captionEn":"..","license":".."}}` | publish the uploaded file; `shotId` (optional) fills a "photo needed" box |
+| | `{"action":"update","id":"<uuid>","fields":{...}}` / `{"action":"delete","id":"<uuid>"}` | edit captions, credit, licence / remove photo and file |
 | `/api/admin/users` | `{"action":"list","q":"name","verified":false}` | list users (with private address) |
 | | `{"action":"set_verified","userId":"<uuid>","verified":true}` | verified-seller badge on / off |
 
