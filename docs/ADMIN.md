@@ -150,3 +150,7 @@ When you are logged in as an admin, every section page (for example Tourism) sho
 - Uploaded photos also appear in the **gallery** (/photos) under their section, with a lightbox, and the box leaves the "photos we need" list.
 - Visitors see the same photos with the credit line. The photos written in the code (`src/lib/photos.ts`) keep working unchanged.
 - API: `POST /api/admin/site-photos` with `sign`, `create`, `update`, `delete` (see `src/lib/site-photos.ts`).
+
+## 17. Removing a profile picture (moderation)
+
+In the **Users** tab, a person who has a profile picture shows it next to their name with **Remove profile picture**. It clears the picture from their profile and from their ads and deletes the files; nothing else on the profile changes, and they can upload a new one. Admins cannot upload a picture for someone else. API: `{"action":"remove_avatar","userId":"<uuid>"}` on `/api/admin/users`. No migration is needed.

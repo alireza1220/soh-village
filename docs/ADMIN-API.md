@@ -44,6 +44,7 @@ curl -s https://www.soh-village.site/api/admin/overview -X POST \
 | | `{"action":"create","section":"tourism","shotId":"golileh","fields":{"file":"<name>","width":1280,"height":720,"credit":"..","captionFa":"..","captionEn":"..","license":".."}}` | publish the uploaded file; `shotId` (optional) fills a "photo needed" box |
 | | `{"action":"update","id":"<uuid>","fields":{...}}` / `{"action":"delete","id":"<uuid>"}` | edit captions, credit, licence / remove photo and file |
 | `/api/admin/users` | `{"action":"list","q":"name","verified":false}` | list users (with private address) |
+| | `{"action":"remove_avatar","userId":"<uuid>"}` | remove a profile picture (moderation) |
 | | `{"action":"set_verified","userId":"<uuid>","verified":true}` | verified-seller badge on / off |
 
 Post `fields`: `kind` (`news` | `blog` | `event`), `titleFa`, `titleEn`, `bodyFa`, `bodyEn` (Markdown), `priority` (`normal` | `featured` | `urgent`),

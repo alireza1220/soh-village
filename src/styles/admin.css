@@ -184,3 +184,7 @@
 .adm-photos__x:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .adm-photos__x:disabled { opacity: .5; cursor: default; }
 @media (pointer: coarse) { .adm-photos__x { inline-size: 44px; block-size: 44px; } }
+
+/* Users tab: profile picture */
+.adm-user__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.adm-user__pic { inline-size: 48px; block-size: 48px; object-fit: cover; border: 1px solid var(--line); background: var(--mist); }

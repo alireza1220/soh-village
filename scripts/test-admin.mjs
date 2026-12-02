@@ -497,7 +497,7 @@ async function scenarioUsers() {
   section("admin: users: address (admins only) and verified sellers");
   check("users list: the address is returned to admins, verified false by default", /PrivateAddr/.test(byId[maryam.id].address) && byId[maryam.id].verified === false && byId[maryam.id].verifiedAt === null, JSON.stringify(byId[maryam.id]));
   const keys = JSON.stringify(Object.keys(byId[maryam.id]).sort());
-  check("users list: AdminUser shape", keys === JSON.stringify(["address", "createdAt", "familyName", "firstName", "listingCount", "phone", "role", "userId", "verified", "verifiedAt"]), keys);
+  check("users list: AdminUser shape", keys === JSON.stringify(["address", "avatar", "createdAt", "familyName", "firstName", "listingCount", "phone", "role", "userId", "verified", "verifiedAt"]), keys);
   const old = await mkUser("oldie", { address: "none" });
   const lo = await adm("/api/admin/users", { action: "list", q: "familyoldie" }, boss);
   check("users list: a profile without an address shows address \"\"", lo.data.users?.[0]?.address === "" && lo.data.users[0].userId === old.id, JSON.stringify(lo.data));
@@ -941,6 +941,31 @@ async function scenarioSitePhotos() {
   check("the public view of the table is anon-only; the base table is not public", (await fetch(`${MOCK}/rest/v1/site_photos?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } })).status === 401);
 }
 
+async function scenarioRemoveAvatar() {
+  section("admin: remove a user's profile picture");
+  await mock("reset");
+  const boss = await mkUser("boss", { role: "admin" });
+  const normal = await mkUser("plain");
+  const target = await mkUser("target");
+  await mock("set-profile?" + qs({ email: target.email, field: "avatar", value: "abcdefghij12.webp" }));
+  await mock("put-object?" + qs({ bucket: "avatars", path: `${target.id}/abcdefghij12.webp`, type: "image/webp", size: 500 }));
+  await mock("put-object?" + qs({ bucket: "avatars", path: `${target.id}/strayfileab12.webp`, type: "image/webp", size: 500 }));
+  const U = (body, u = boss) => adm("/api/admin/users", body, u);
+  const files = async () => (await dump()).avatars.filter((k) => k.startsWith(target.id + "/"));
+
+  const ls = await U({ action: "list", q: "Familytarget" });
+  check("the list carries the avatar name", ls.status === 200 && ls.data.users[0]?.avatar === "abcdefghij12.webp", JSON.stringify(ls.data).slice(0, 250));
+  check("non-admin -> 403", (await U({ action: "remove_avatar", userId: target.id }, normal)).status === 403 && (await files()).length === 2);
+  check("no login -> 401", (await api("/api/admin/users", { action: "remove_avatar", userId: target.id })).status === 401);
+  check("a bad id -> 404", (await U({ action: "remove_avatar", userId: "nope" })).status === 404);
+  check("a user without a profile -> 404", (await U({ action: "remove_avatar", userId: "66666666-6666-4666-8666-666666666666" })).status === 404);
+  const rm = await U({ action: "remove_avatar", userId: target.id });
+  const row = (await dump()).profiles.find((p) => p.user_id === target.id);
+  check("remove_avatar clears the column and deletes the files", rm.status === 200 && rm.data.user.avatar === null && row.avatar === null && (await files()).length === 0, JSON.stringify([rm.data, await files()]).slice(0, 300));
+  check("the rest of the profile is untouched", row.first_name === "Firsttarget" && row.phone === rm.data.user.phone);
+  check("removing again is fine", (await U({ action: "remove_avatar", userId: target.id })).status === 200);
+}
+
 async function scenarioApiKey() {
   section("static admin API key");
   const KEY = ENV.ADMIN_API_KEY;
@@ -977,6 +1002,7 @@ async function main() {
     await scenarioPlayground();
     await scenarioAdPhotos();
     await scenarioSitePhotos();
+    await scenarioRemoveAvatar();
     await scenarioUsers();
     await scenarioRate();
     await scenarioApiKey();

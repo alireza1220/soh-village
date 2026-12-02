@@ -4,6 +4,8 @@ import type { Locale } from "@/lib/i18n";
 import type { AdminUser } from "@/lib/admin-types";
 import { errorText } from "@/components/listing-api";
 import { VerifiedBadge } from "@/components/verified-badge";
+import { avatarObjectPath, avatarUrl } from "@/lib/profile";
+import { publicSupabase } from "@/lib/supabase";
 import { adminCall, fmtDate } from "./admin-api";
 import { ConfirmDialog } from "./confirm-dialog";
 
@@ -34,6 +36,11 @@ const T = {
   confirmTitle: { fa: "برداشتن تأیید؟", en: "Remove verification?" },
   confirmText: { fa: "نشان «فروشنده‌ی تأییدشده» از آگهی‌های این فرد برداشته می‌شود.", en: "The verified seller badge will disappear from this person's ads." },
   doneYes: { fa: "تأیید شد:", en: "Marked verified:" },
+  avatar: { fa: "عکس پروفایل", en: "Profile picture" },
+  rmAvatar: { fa: "برداشتن عکس پروفایل", en: "Remove profile picture" },
+  rmAvatarTitle: { fa: "عکس پروفایل برداشته شود؟", en: "Remove the profile picture?" },
+  rmAvatarText: { fa: "عکس از پروفایل و از آگهی‌های این فرد پاک می‌شود. خودش می‌تواند عکس تازه‌ای بگذارد.", en: "The picture is deleted from this person's profile and ads. They can upload a new one." },
+  avatarGone: { fa: "عکس پروفایل برداشته شد:", en: "Profile picture removed:" },
   doneNo: { fa: "تأیید برداشته شد:", en: "Verification removed:" },
 };
 type VFilter = "all" | "yes" | "no";
@@ -49,8 +56,10 @@ export function UsersTab({ lang, onForbidden }: { lang: Locale; onForbidden: () 
   const [vf, setVf] = useState<VFilter>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [ask, setAsk] = useState<AdminUser | null>(null);
+  const [askPic, setAskPic] = useState<AdminUser | null>(null);
   const [msg, setMsg] = useState("");
   const seq = useRef(0);
+  const sb = publicSupabase();
 
   const fetchPage = useCallback(async (offset: number) => {
     const my = ++seq.current;
@@ -80,6 +89,17 @@ export function UsersTab({ lang, onForbidden }: { lang: Locale; onForbidden: () 
       const nu = r.data.user as AdminUser;
       setItems((cur) => cur.map((x) => (x.userId === nu.userId ? nu : x)));
       setMsg(`${verified ? T.doneYes[lang] : T.doneNo[lang]} ${nameOf(nu)}`);
+    } else if (!r.ok && r.status === 403) onForbidden();
+    else setMsg(errorText(r.ok ? "store_failed" : r.error, lang));
+  };
+  const removePicture = async (u: AdminUser) => {
+    setBusyId(u.userId); setMsg("");
+    const r = await adminCall("users", { action: "remove_avatar", userId: u.userId });
+    setBusyId(null); setAskPic(null);
+    if (r.ok && r.data.user && typeof r.data.user === "object") {
+      const nu = r.data.user as AdminUser;
+      setItems((cur) => cur.map((x) => (x.userId === nu.userId ? nu : x)));
+      setMsg(`${T.avatarGone[lang]} ${nameOf(nu)}`);
     } else if (!r.ok && r.status === 403) onForbidden();
     else setMsg(errorText(r.ok ? "store_failed" : r.error, lang));
   };
@@ -113,7 +133,11 @@ export function UsersTab({ lang, onForbidden }: { lang: Locale; onForbidden: () 
         <ul className="adm-list">
           {items.map((u) => (
             <li className="adm-card adm-user" key={u.userId}>
-              <div>
+              <div className="adm-user__head">
+                {u.avatar && sb && (
+                  // eslint-disable-next-line @next/next/no-img-element -- small public storage image
+                  <img className="adm-user__pic" src={avatarUrl(sb.url, avatarObjectPath(u.userId, u.avatar))} alt={`${T.avatar[lang]}: ${nameOf(u)}`} width={48} height={48} loading="lazy" />
+                )}
                 <b><bdi>{nameOf(u)}</bdi></b>
                 <span className={`adm-badge ${u.role === "admin" ? "adm-badge--approved" : "adm-badge--plain"}`}>{u.role === "admin" ? T.admin[lang] : T.user[lang]}</span>
               </div>
@@ -125,6 +149,7 @@ export function UsersTab({ lang, onForbidden }: { lang: Locale; onForbidden: () 
               </p>
               <span className="adm-quiet">{T.joined[lang]}: {fmtDate(u.createdAt, lang)} · {T.ads[lang]}: {n.format(u.listingCount)}</span>
               <div className="adm-row">
+                {u.avatar && <button type="button" className="btn btn--quiet-danger" disabled={busyId === u.userId} aria-label={`${T.rmAvatar[lang]}: ${nameOf(u)}`} onClick={() => setAskPic(u)}>{T.rmAvatar[lang]}</button>}
                 {u.verified
                   ? <button type="button" className="btn btn--ghost" disabled={busyId === u.userId} aria-label={`${T.unmark[lang]}: ${nameOf(u)}`} onClick={() => setAsk(u)}>{T.unmark[lang]}</button>
                   : <button type="button" className="btn btn--primary" disabled={busyId === u.userId} aria-label={`${T.mark[lang]}: ${nameOf(u)}`} onClick={() => void setVerified(u, true)}>{T.mark[lang]}</button>}
@@ -136,6 +161,8 @@ export function UsersTab({ lang, onForbidden }: { lang: Locale; onForbidden: () 
       {phase === "ready" && items.length < total && (
         <div><button type="button" className="btn btn--ghost" disabled={more} onClick={() => { setMore(true); void fetchPage(items.length); }}>{T.more[lang]}</button></div>
       )}
+      <ConfirmDialog lang={lang} open={askPic !== null} title={T.rmAvatarTitle[lang]} text={`${askPic ? nameOf(askPic) + ": " : ""}${T.rmAvatarText[lang]}`} confirmLabel={T.rmAvatar[lang]} busy={busyId !== null}
+        onConfirm={() => { if (askPic) void removePicture(askPic); }} onCancel={() => setAskPic(null)} />
       <ConfirmDialog lang={lang} open={ask !== null} title={T.confirmTitle[lang]} text={`${ask ? nameOf(ask) + ": " : ""}${T.confirmText[lang]}`} confirmLabel={T.unmark[lang]} busy={busyId !== null}
         onConfirm={() => { if (ask) void setVerified(ask, false); }} onCancel={() => setAsk(null)} />
     </div>

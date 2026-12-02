@@ -21,6 +21,8 @@ export type AdminUser = {
   userId: string; firstName: string; familyName: string; phone: string;
   /** private home address (admins only); "" when the person has not given one yet */
   address: string;
+  /** profile picture file name ("<id>.<ext>", object "<user id>/<file>" in the public bucket avatars) or null */
+  avatar: string | null;
   verified: boolean; verifiedAt: string | null;
   role: Role; createdAt: string; listingCount: number;
 };
@@ -54,6 +56,7 @@ export type AdminCounts = {
 
 // POST /api/admin/users
 //   body { action: "list", q?: string, offset?: number }  (page size 50)  -> { ok: true, users: AdminUser[], total: number }
+//   body { action: "remove_avatar", userId } -> { ok: true, user: AdminUser }  (moderation: clears profiles.avatar and deletes the picture's files; the person can upload a new one; 404 without a profile)
 //   body { action: "set_verified", userId, verified: boolean } -> { ok: true, user: AdminUser }  (sets profiles.verified and verified_at = now / null; 404 not_found when there is no such profile)
 //   body list also accepts { verified?: boolean } to filter. Roles are changed in Supabase (Table Editor > profiles > role), never here.
 export type { AdminPost, PostFields };

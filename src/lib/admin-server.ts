@@ -1,6 +1,6 @@
 import type { AdminListing, AdminPoster, AdminUser } from "@/lib/admin-types";
 import { publicRow } from "@/lib/listing-validation";
-import { toAsciiDigits } from "@/lib/profile";
+import { isAvatarName, toAsciiDigits } from "@/lib/profile";
 import { failure, json, readBody, requireAdmin, sbHeaders, UUID, type Row, type Sb } from "@/lib/server-guard";
 import { serverSupabase } from "@/lib/supabase";
 
@@ -78,6 +78,7 @@ export function adminUserFromRow(r: Row, listingCount: number): AdminUser {
     familyName: String(r.family_name ?? ""),
     phone: String(r.phone ?? ""),
     address: typeof r.address === "string" ? r.address : "",
+    avatar: isAvatarName(r.avatar) ? r.avatar : null,
     verified: r.verified === true,
     verifiedAt: typeof r.verified_at === "string" ? r.verified_at : null,
     role: r.role === "admin" ? "admin" : "user",

@@ -1,12 +1,15 @@
 import { adminGate, adminUserFromRow, digitsOf, likeValue, offsetOf, PAGE_SIZE, queryOf, totalOf } from "@/lib/admin-server";
 import type { AdminUser } from "@/lib/admin-types";
+import { AVATAR_BUCKET, avatarObjectPath } from "@/lib/profile";
 import { failure, json, sbHeaders, UUID, type Row, type Sb } from "@/lib/server-guard";
+import { listObjects, removeObjects } from "@/lib/storage";
 
 // POST /api/admin/users (admins only)
 //   { action: "list", q?, offset?, verified? }  ->  { ok: true, users, total }   (users carry the private address: only admins get here)
 //   { action: "set_verified", userId, verified }  ->  { ok: true, user }          (profiles.verified + verified_at; 404 without a profile)
+//   { action: "remove_avatar", userId }           ->  { ok: true, user }          (moderation: clears the profile picture and deletes its files)
 // Roles are never changed here (only in the Supabase dashboard).
-const COLS = "user_id,first_name,family_name,phone,address,verified,verified_at,role,created_at";
+const COLS = "user_id,first_name,family_name,phone,address,avatar,verified,verified_at,role,created_at";
 
 async function setVerified(sb: Sb, b: Record<string, unknown>): Promise<Response> {
   const userId = typeof b.userId === "string" ? b.userId : "";
@@ -39,11 +42,35 @@ async function setVerified(sb: Sb, b: Record<string, unknown>): Promise<Response
     return failure("admin_users_exception", undefined, e);
   }
 }
+async function removeAvatar(sb: Sb, b: Record<string, unknown>): Promise<Response> {
+  const userId = typeof b.userId === "string" ? b.userId : "";
+  if (!UUID.test(userId)) return json({ error: "not_found" }, 404);
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/profiles?user_id=eq.${userId}&select=${COLS}`, {
+      method: "PATCH",
+      headers: { ...sbHeaders(sb), "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({ avatar: null }),
+      cache: "no-store",
+    });
+    if (!res.ok) return failure("admin_users_avatar", res);
+    const rows = (await res.json()) as Row[];
+    if (!rows[0]) return json({ error: "not_found" }, 404);
+    // The picture's files (and any stray half-uploads) go too. Best effort: the row no longer points at them.
+    const files = await listObjects(sb, userId, AVATAR_BUCKET);
+    if (files?.length) await removeObjects(sb, files.map((o) => avatarObjectPath(userId, o.name)), AVATAR_BUCKET);
+    const lr = await fetch(`${sb.url}/rest/v1/listings?select=owner_id&owner_id=eq.${userId}&status=neq.removed&limit=1`, { headers: { ...sbHeaders(sb), Prefer: "count=exact" }, cache: "no-store" });
+    if (!lr.ok) return failure("admin_users_counts", lr);
+    return json({ ok: true, user: adminUserFromRow(rows[0], totalOf(lr)) });
+  } catch (e) {
+    return failure("admin_users_exception", undefined, e);
+  }
+}
 export async function POST(req: Request) {
   const ctx = await adminGate(req);
   if (ctx instanceof Response) return ctx;
   const { sb, body: b } = ctx;
   if (b.action === "set_verified") return setVerified(sb, b);
+  if (b.action === "remove_avatar") return removeAvatar(sb, b);
   if (b.action !== "list") return json({ error: "bad_action" }, 400);
   if (b.verified !== undefined && typeof b.verified !== "boolean") return json({ error: "bad_fields" }, 400);
 
