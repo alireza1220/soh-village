@@ -11,6 +11,7 @@ import type { SitePhoto } from "@/lib/site-photos";
 import { reloadSitePhotos, sitePhotoAsPhoto, useSitePhotos } from "@/lib/use-site-photos";
 import { useProfile } from "@/lib/use-profile";
 import { Credit } from "./credit";
+import { SitePhotoEdit } from "./site-photo-edit";
 import { SitePhotoUpload } from "./site-photo-upload";
 
 const T = {
@@ -63,6 +64,7 @@ export function SectionPhotos({ section, lang, have, needed }: { section: string
     return (
       <div key={sp.id} className="pg-up">
         <ul className="pg-photos__sub"><StaticCard p={p} lang={lang} /></ul>
+        {admin && <SitePhotoEdit lang={lang} photo={sp} />}
         {admin && <button type="button" className="btn btn--quiet-danger pg-up__rm" onClick={() => setAsk(sp)}>{T.remove[lang]}</button>}
       </div>
     );

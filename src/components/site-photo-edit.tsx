@@ -1,0 +1,68 @@
+"use client";
+// Admin-only: change the captions, credit and licence of an uploaded photo (the picture itself stays; remove and upload again to replace it).
+import { useId, useState, type FormEvent } from "react";
+import type { Locale } from "@/lib/i18n";
+import { adminCall } from "@/components/admin/admin-api";
+import { errorText } from "@/lib/api-errors";
+import { SITE_PHOTO_LIMITS, type SitePhoto } from "@/lib/site-photos";
+import { reloadSitePhotos } from "@/lib/use-site-photos";
+import "@/styles/admin.css";
+
+const T = {
+  open: { fa: "ویرایش عنوان و نام عکاس (مدیر)", en: "Edit caption and credit (admin)" },
+  capFa: { fa: "زیرنویس (فارسی)", en: "Caption (Persian)" },
+  capEn: { fa: "زیرنویس (انگلیسی)", en: "Caption (English)" },
+  credit: { fa: "عکاس / صاحب عکس", en: "Photographer / owner" },
+  license: { fa: "مجوز", en: "Licence" },
+  save: { fa: "ذخیره", en: "Save" },
+  saving: { fa: "در حال ذخیره…", en: "Saving…" },
+  saved: { fa: "ذخیره شد.", en: "Saved." },
+};
+
+export function SitePhotoEdit({ lang, photo }: { lang: Locale; photo: SitePhoto }) {
+  const uid = useId();
+  const [capFa, setCapFa] = useState(photo.captionFa ?? "");
+  const [capEn, setCapEn] = useState(photo.captionEn ?? "");
+  const [credit, setCredit] = useState(photo.credit);
+  const [license, setLicense] = useState(photo.license);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [ok, setOk] = useState("");
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(""); setOk(""); setBusy(true);
+    const r = await adminCall("site-photos", { action: "update", id: photo.id, fields: { captionFa: capFa, captionEn: capEn, credit, license } });
+    setBusy(false);
+    if (!r.ok) { setErr(errorText(r.error, lang)); return; }
+    setOk(T.saved[lang]);
+    reloadSitePhotos();
+  };
+
+  return (
+    <details className="pg-add">
+      <summary>{T.open[lang]}</summary>
+      <form className="pg-add__form adm" onSubmit={submit} noValidate>
+        <div className="field">
+          <label className="label" htmlFor={`${uid}-cf`}>{T.capFa[lang]}</label>
+          <input id={`${uid}-cf`} className="input" type="text" lang="fa" dir="rtl" maxLength={SITE_PHOTO_LIMITS.caption} value={capFa} onChange={(e) => setCapFa(e.target.value)} disabled={busy} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor={`${uid}-ce`}>{T.capEn[lang]}</label>
+          <input id={`${uid}-ce`} className="input" type="text" lang="en" dir="ltr" maxLength={SITE_PHOTO_LIMITS.caption} value={capEn} onChange={(e) => setCapEn(e.target.value)} disabled={busy} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor={`${uid}-cr`}>{T.credit[lang]}</label>
+          <input id={`${uid}-cr`} className="input" type="text" dir="auto" maxLength={SITE_PHOTO_LIMITS.credit} value={credit} onChange={(e) => setCredit(e.target.value)} disabled={busy} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor={`${uid}-li`}>{T.license[lang]}</label>
+          <input id={`${uid}-li`} className="input" type="text" dir="auto" maxLength={SITE_PHOTO_LIMITS.license} value={license} onChange={(e) => setLicense(e.target.value)} disabled={busy} />
+        </div>
+        <button type="submit" className="btn btn--primary" disabled={busy || !credit.trim() || !license.trim()}>{busy ? T.saving[lang] : T.save[lang]}</button>
+        {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
+        <p className="adm-msg" role="status" aria-live="polite">{ok}</p>
+      </form>
+    </details>
+  );
+}

@@ -146,7 +146,7 @@ When you are logged in as an admin, every section page (for example Tourism) sho
 - **A "photo needed" box** has "Upload a photo for this box (admin)". After the upload the box turns into the photo (up to 6 photos per box), with its caption and credit.
 - **"Add another photo (admin)"** at the end adds an extra photo to the section (up to 30 per section).
 - Fill in the photographer or owner (required, remembered for next time), the licence ("Used with permission" by default), optional Persian and English captions, and tick that you may publish the photo (only photos Al or the family own or have permission to publish; ask before showing people, especially children).
-- Each uploaded photo has **Remove photo** for admins (deletes the photo and its file).
+- Each uploaded photo has **Edit caption and credit** (captions, photographer, licence) and **Remove photo** for admins (removing deletes the photo and its file; to change the picture itself, remove it and upload again).
 - Uploaded photos also appear in the **gallery** (/photos) under their section, with a lightbox, and the box leaves the "photos we need" list.
 - Visitors see the same photos with the credit line. The photos written in the code (`src/lib/photos.ts`) keep working unchanged.
 - API: `POST /api/admin/site-photos` with `sign`, `create`, `update`, `delete` (see `src/lib/site-photos.ts`).
