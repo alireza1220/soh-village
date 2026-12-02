@@ -1,8 +1,9 @@
-import { imagePath, isImageName, MAX_FILE_BYTES, MAX_IMAGES } from "@/lib/listing-images";
+import { randomBytes } from "node:crypto";
+import { imagePath, IMAGE_EXTS, isImageName, MAX_FILE_BYTES, MAX_IMAGES } from "@/lib/listing-images";
 import { isBoard } from "@/lib/boards";
 import { parseListingInput, publicRow } from "@/lib/listing-validation";
 import { json, sbHeaders, type Row, type Sb } from "@/lib/server-guard";
-import { listObjects, removeObjects, type StoredObject } from "@/lib/storage";
+import { listObjects, removeObjects, signUpload, type StoredObject } from "@/lib/storage";
 
 // Update / renew / delete / find for POST /api/my/listings. Server-only. The caller has already proven it owns the row.
 export type { Row, Sb };
@@ -66,7 +67,7 @@ export const orphansOf = (present: StoredObject[], keep: Set<string>, minAgeMs =
   present.filter((o) => !keep.has(o.name) && (minAgeMs === 0 || o.ageMs === null || o.ageMs >= minAgeMs));
 
 // Validates an ordered list of photo names: shape, no duplicates, max 10, both files of each exist in storage with a sane size and type.
-async function checkImages(sb: Sb, listingId: string, input: unknown): Promise<{ names: string[]; present: StoredObject[] } | Response> {
+export async function checkImages(sb: Sb, listingId: string, input: unknown): Promise<{ names: string[]; present: StoredObject[] } | Response> {
   if (!Array.isArray(input)) return json({ error: "bad_images" }, 400);
   if (input.length > MAX_IMAGES) return json({ error: "too_many_images" }, 400);
   const names: string[] = [];
@@ -199,4 +200,64 @@ export async function applyAction(sb: Sb, row: Row, action: Action, fields: unkn
   if (out === "error") return storeFailed();
   if (!out) return json({ error: "cannot_renew" }, 409);
   return json({ ok: true, listing: publicRow(out) });
+}
+
+
+// ---- signed uploads for a listing's photos (the poster's route and the admin route share this) ----
+const FOLDER_SLACK = 4; // objects beyond 2 per allowed photo that a folder may hold (one failed half-upload or two)
+const ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
+const newPhotoId = () => Array.from(randomBytes(12), (b) => ID_CHARS[b % 36]).join("");
+
+/** Signed PUT urls (full + thumbnail) for new photos of a listing row the caller may change. `items` is the raw request list ([{ext}]). */
+export async function signListingPhotos(sb: Sb, row: Row, items: unknown): Promise<Response> {
+  if (!Array.isArray(items) || items.length < 1) return json({ error: "bad_images" }, 400);
+  if (items.length > MAX_IMAGES) return json({ error: "too_many_images" }, 400);
+  const exts: string[] = [];
+  for (const it of items) {
+    const ext = it && typeof it === "object" ? (it as { ext?: unknown }).ext : null;
+    if (typeof ext !== "string" || !(IMAGE_EXTS as readonly string[]).includes(ext)) return json({ error: "bad_images" }, 400);
+    exts.push(ext);
+  }
+  const existing = Array.isArray(row.images) ? row.images.length : 0;
+  if (existing + exts.length > MAX_IMAGES) return json({ error: "too_many_images" }, 400);
+
+  const listingId = String(row.id);
+  // Uploaded-but-never-saved files count too: a folder may hold at most 2 files per allowed photo (+ slack), so nobody can
+  // sign and upload over and over to fill the free storage. Old leftovers of failed uploads are cleared first.
+  const cap = 2 * MAX_IMAGES + FOLDER_SLACK;
+  let present = await listObjects(sb, listingId);
+  if (!present) return json({ error: "upload_failed" }, 502);
+  if (present.length + 2 * exts.length > cap) {
+    const stale = orphansOf(present, objectFilesOf(Array.isArray(row.images) ? (row.images as string[]) : []));
+    if (stale.length && (await removeObjects(sb, stale.map((o) => `${listingId}/${o.name}`)))) {
+      const gone = new Set(stale.map((o) => o.name));
+      present = present.filter((o) => !gone.has(o.name));
+    }
+    if (present.length + 2 * exts.length > cap) return json({ error: "too_many_images" }, 400);
+  }
+  const files = [];
+  for (const ext of exts) {
+    const name = `${newPhotoId()}.${ext}`;
+    const [full, thumb] = await Promise.all([
+      signUpload(sb, imagePath(listingId, name)),
+      signUpload(sb, imagePath(listingId, name, "thumb")),
+    ]);
+    if (!full || !thumb) return json({ error: "upload_failed" }, 502);
+    files.push({ name, full: { url: full, method: "PUT" }, thumb: { url: thumb, method: "PUT" } });
+  }
+  return json({ ok: true, files });
+}
+
+/** Saves a new ordered photo list on a listing row and removes the files the list no longer uses (and old strays). Row, null (changed meanwhile) or a Response. */
+export async function savePhotoList(sb: Sb, row: Row, input: unknown, patchFn: (patch: Row) => Promise<Row | null | "error">): Promise<Row | null | Response> {
+  const checked = await checkImages(sb, String(row.id), input);
+  if (checked instanceof Response) return checked;
+  const keep = objectFilesOf(checked.names);
+  const wasSaved = objectFilesOf(namesOf(row.images));
+  const toRemove = checked.present.filter((o) => !keep.has(o.name) && (wasSaved.has(o.name) || o.ageMs === null || o.ageMs >= ORPHAN_MIN_AGE_MS)).map((o) => o.name);
+  const out = await patchFn({ images: checked.names });
+  if (out === "error") return storeFailed();
+  if (!out) return null;
+  if (toRemove.length) await removeObjects(sb, toRemove.map((n) => `${String(row.id)}/${n}`));
+  return out;
 }

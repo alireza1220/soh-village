@@ -5,7 +5,7 @@ import { SITE_TZ } from "@/lib/posts";
 
 export type AdminResult = { ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string };
 
-export async function adminCall(route: "overview" | "listings" | "posts" | "users", body: Record<string, unknown>): Promise<AdminResult> {
+export async function adminCall(route: "overview" | "listings" | "posts" | "users" | "playground", body: Record<string, unknown>): Promise<AdminResult> {
   const token = await authToken();
   if (!token) return { ok: false, status: 401, error: "unauthorized" };
   const r = await postJson(`/api/admin/${route}`, body, token);

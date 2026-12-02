@@ -16,3 +16,7 @@
 .md pre code { padding: 0; border: 0; background: transparent; }
 .md hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.5em; }
 .md strong { font-weight: 700; }
+/* Images inside the text: ![caption](img:name). The caption is the line under the picture. */
+.md .md-fig { display: block; margin-block: 1.2em; text-align: center; }
+.md .md-fig img { display: block; max-inline-size: 100%; block-size: auto; margin-inline: auto; background: var(--mist); }
+.md .md-cap { display: block; margin-block-start: 8px; font-size: 0.88em; line-height: 1.6; color: var(--muted, var(--text)); }

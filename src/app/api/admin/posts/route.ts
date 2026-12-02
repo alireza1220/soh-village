@@ -1,6 +1,6 @@
 import { adminGate } from "@/lib/admin-server";
 import { IMAGE_EXTS, type ImageExt } from "@/lib/listing-images";
-import { checkCover, cleanCoverFolder, purgePostImages, signCover } from "@/lib/post-images";
+import { checkCover, cleanBodyImages, cleanCoverFolder, listBodyImages, purgePostImages, signBodyImage, signCover } from "@/lib/post-images";
 import { adminPostFromRow, isPostKind, parsePostInput } from "@/lib/posts";
 import { failure, json, sbHeaders, UUID, type Row } from "@/lib/server-guard";
 
@@ -49,6 +49,22 @@ export async function POST(req: Request) {
       return signCover(sb, id, typeof found.cover === "string" ? found.cover : null, b.ext as ImageExt);
     }
 
+    // Images inside the text: a signed upload for one file, and the list of what is stored. The text itself refers to them: ![caption](img:name).
+    if (b.action === "image_sign" || b.action === "image_list") {
+      const id = typeof b.id === "string" ? b.id : "";
+      if (!UUID.test(id)) return json({ error: "not_found" }, 404);
+      const cur = await fetch(`${base}?select=id&id=eq.${id}&limit=1`, { headers, cache: "no-store" });
+      if (!cur.ok) return failure("admin_posts_find", cur);
+      if (!((await cur.json()) as Row[])[0]) return json({ error: "not_found" }, 404);
+      if (b.action === "image_list") {
+        const list = await listBodyImages(sb, id);
+        if (!list) return json({ error: "upload_failed" }, 502);
+        return json({ ok: true, images: list.map((o) => o.name) });
+      }
+      if (typeof b.ext !== "string" || !(IMAGE_EXTS as readonly string[]).includes(b.ext)) return json({ error: "bad_cover" }, 400);
+      return signBodyImage(sb, id, b.ext as ImageExt);
+    }
+
     if (b.action === "update" || b.action === "delete") {
       const id = typeof b.id === "string" ? b.id : "";
       if (!UUID.test(id)) return json({ error: "not_found" }, 404);
@@ -91,6 +107,8 @@ export async function POST(req: Request) {
       const row = ((await res.json()) as Row[])[0];
       if (!row) return json({ error: "not_found" }, 404);
       if (parsed.value.cover !== undefined && parsed.value.cover !== previousCover) await cleanCoverFolder(sb, id, parsed.value.cover, previousCover, present);
+      // The text changed: images no longer mentioned in either language (and not brand new) are removed.
+      if (parsed.value.body_fa !== undefined || parsed.value.body_en !== undefined) await cleanBodyImages(sb, id, [String(row.body_fa ?? ""), String(row.body_en ?? "")]);
       return json({ ok: true, post: adminPostFromRow(row) });
     }
 

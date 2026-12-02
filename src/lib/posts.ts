@@ -20,10 +20,18 @@ export const POST_IMAGE_BUCKET = "post-images";
 export const postImageUrl = (supabaseUrl: string, postId: string, name: string, kind: "full" | "thumb" = "full") =>
   `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${POST_IMAGE_BUCKET}/${postId}/${kind === "thumb" ? name.replace(/\.(webp|jpg)$/, "-t.$1") : name}`;
 
-/** Bodies are MARKDOWN (rendered by src/components/markdown.tsx: headings, bold, italic, links, lists, quotes, code; no raw HTML, no inline images). */
-export const POST_LIMITS = { title: 140, body: 10000, place: 120 } as const;
+// Images INSIDE a post's text (admin uploads, same public bucket, a separate folder so the cover cleanup never touches them):
+//   b/<post uuid>/<id>.<ext>   one file each (long edge <= 1280 px, <= 600 KB). The Markdown refers to it as ![caption](img:<id>.<ext>);
+//   the caption is the text between the brackets. Nothing in the database points at them: the text itself is the reference.
+export const POST_BODY_IMAGE_MAX = 20;
+export const postBodyImagePath = (postId: string, name: string) => `b/${postId}/${name}`;
+export const postBodyImageUrl = (supabaseUrl: string, postId: string, name: string) =>
+  `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${POST_IMAGE_BUCKET}/${postBodyImagePath(postId, name)}`;
+
+/** Bodies are MARKDOWN (rendered by src/components/markdown.tsx: headings, bold, italic, links, lists, quotes, code, and images ![caption](img:name) from the post's own folder; no raw HTML, no outside images). */
+export const POST_LIMITS = { title: 140, body: 10000, place: 120, caption: 200 } as const;
 /** Columns of the public view, in the order the browser asks for them. Never add author_id or published here. */
-export const PUBLIC_POST_COLUMNS = "id,kind,title_fa,title_en,body_fa,body_en,event_at,place_fa,place_en,published_at,created_at,priority,cover";
+export const PUBLIC_POST_COLUMNS = "id,kind,title_fa,title_en,body_fa,body_en,event_at,place_fa,place_en,published_at,created_at,priority,cover,cover_caption_fa,cover_caption_en";
 
 /** A published post as the public sees it. Dates are ISO strings. */
 export type PublicPost = {
@@ -42,6 +50,9 @@ export type PublicPost = {
   priority: PostPriority;
   /** cover file name ("<id>.<ext>") or null; URL via postImageUrl(supabaseUrl, id, cover) */
   cover: string | null;
+  /** short captions shown under the cover (null = none) */
+  coverCaptionFa: string | null;
+  coverCaptionEn: string | null;
 };
 
 /** A post as an admin sees it: also drafts and the author. */
@@ -61,6 +72,9 @@ export type PostFields = {
   priority?: PostPriority;
   /** file name of an uploaded cover, or null to remove it. The server checks that the objects exist. */
   cover?: string | null;
+  /** caption under the cover image; "" or null removes it */
+  coverCaptionFa?: string | null;
+  coverCaptionEn?: string | null;
 };
 
 /** Snake_case columns the server writes. */
@@ -76,6 +90,8 @@ export type PostRowPatch = {
   published?: boolean;
   priority?: PostPriority;
   cover?: string | null;
+  cover_caption_fa?: string | null;
+  cover_caption_en?: string | null;
 };
 
 export type PostError = "bad_fields" | "bad_priority" | "bad_cover" | "bad_kind" | "title_required" | "bad_date" | "event_date_required" | "too_long";
@@ -149,6 +165,13 @@ export function parsePostInput(
     if (!isPostPriority(b.priority)) return fail("bad_priority");
     v.priority = b.priority;
   }
+  for (const [key, col] of [["coverCaptionFa", "cover_caption_fa"], ["coverCaptionEn", "cover_caption_en"]] as const) {
+    if (has(b, key)) {
+      const c = b[key] === null ? "" : clipLine(b[key], POST_LIMITS.caption);
+      if (c.length > POST_LIMITS.caption) return fail("too_long");
+      v[col] = c || null;
+    }
+  }
   if (has(b, "cover")) {
     if (b.cover !== null && !isImageName(b.cover)) return fail("bad_cover");
     v.cover = b.cover as string | null;
@@ -188,6 +211,8 @@ export function publicPostFromRow(r: Record<string, unknown>): PublicPost {
     createdAt: s(r.created_at),
     priority: isPostPriority(r.priority) ? r.priority : "normal",
     cover: isImageName(r.cover) ? r.cover : null,
+    coverCaptionFa: sn(r.cover_caption_fa),
+    coverCaptionEn: sn(r.cover_caption_en),
   };
 }
 
@@ -215,6 +240,10 @@ export function postText(p: PublicPost, lang: Locale): {
     placeLang: wantPlace ? lang : other,
   };
 }
+
+/** The cover caption in the reader's language, falling back to the other one. "" when there is none. */
+export const coverCaptionOf = (p: PublicPost, lang: Locale): string =>
+  (lang === "fa" ? p.coverCaptionFa || p.coverCaptionEn : p.coverCaptionEn || p.coverCaptionFa) ?? "";
 
 /** The village's own time zone: event times are typed, stored and shown in it, whatever the device's zone is. */
 export const SITE_TZ = "Asia/Tehran";

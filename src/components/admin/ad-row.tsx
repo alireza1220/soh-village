@@ -2,10 +2,9 @@
 import type { Locale } from "@/lib/i18n";
 import type { AdminListing, ListingStatus } from "@/lib/admin-types";
 import { BOARDS, categoryLabel, factsOf, typeLabel } from "@/lib/boards";
-import { imageUrl } from "@/lib/listing-images";
-import { publicSupabase } from "@/lib/supabase";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { fmtDate } from "./admin-api";
+import { AdPhotos } from "./ad-photos";
 
 const T = {
   status: { pending: { fa: "قدیمی: در انتظار", en: "Legacy: pending" }, approved: { fa: "منتشرشده", en: "Live" }, archived: { fa: "بایگانی‌شده (توسط آگهی‌دهنده)", en: "Archived (by the poster)" }, rejected: { fa: "پایین‌آورده‌شده", en: "Taken down" }, removed: { fa: "برداشته‌شده", en: "Removed" } },
@@ -17,13 +16,11 @@ const T = {
   created: { fa: "ثبت", en: "Created" },
   approvedAt: { fa: "انتشار", en: "Published" },
   expires: { fa: "انقضا", en: "Expires" },
-  photo: { fa: "عکس", en: "Photo" },
   details: { fa: "توضیحات", en: "Details" },
 };
 
 /** One ad as the admin sees it, with its status buttons. The row is replaced by the server's answer, never guessed. */
-export function AdRow({ lang, ad, busy, onSet }: { lang: Locale; ad: AdminListing; busy: boolean; onSet: (ad: AdminListing, s: ListingStatus) => void }) {
-  const sb = publicSupabase();
+export function AdRow({ lang, ad, busy, onSet, onChanged, onForbidden }: { lang: Locale; ad: AdminListing; busy: boolean; onSet: (ad: AdminListing, s: ListingStatus) => void; onChanged: (ad: AdminListing) => void; onForbidden: () => void }) {
   const facts = factsOf(ad.board, ad, lang);
   const who = ad.poster ? `${ad.poster.firstName} ${ad.poster.familyName}`.trim() : "";
   const s = ad.status;
@@ -40,18 +37,7 @@ export function AdRow({ lang, ad, busy, onSet }: { lang: Locale; ad: AdminListin
         <p className="adm-facts">{facts.map((f) => <span key={f.label}>{f.label}: <bdi>{f.value}</bdi></span>)}</p>
       )}
       {ad.details && <p className="adm-details"><b>{T.details[lang]}: </b><bdi>{ad.details}</bdi></p>}
-      {sb && ad.images.length > 0 && (
-        <ul className="adm-thumbs">
-          {ad.images.map((name, i) => (
-            <li key={name}>
-              <a href={imageUrl(sb.url, ad.id, name)} target="_blank" rel="noopener noreferrer" aria-label={`${T.photo[lang]} ${i + 1}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl(sb.url, ad.id, name, "thumb")} alt="" loading="lazy" width={72} height={72} />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      <AdPhotos lang={lang} ad={ad} onChanged={onChanged} onForbidden={onForbidden} />
       <p className="adm-meta">
         <span>{T.poster[lang]}: <b><bdi>{who || T.unknown[lang]}</bdi></b>{ad.poster?.verified && <> <VerifiedBadge lang={lang} compact /></>}{ad.poster?.phone && <> · <bdi dir="ltr" className="adm-phone">{ad.poster.phone}</bdi></>}</span>
         <span>{T.created[lang]}: {fmtDate(ad.createdAt, lang, true)}</span>

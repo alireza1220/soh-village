@@ -27,6 +27,28 @@ export async function signUpload(sb: Sb, path: string, bucket: string = IMAGE_BU
   }
 }
 
+/** Mints a signed READ URL (absolute) for one object of a PRIVATE bucket, valid for expiresIn seconds, or null on failure. */
+export async function signRead(sb: Sb, path: string, bucket: string, expiresIn = 3600): Promise<string | null> {
+  try {
+    const res = await fetch(`${base(sb)}/object/sign/${bucket}/${encPath(path)}`, {
+      method: "POST",
+      headers: { ...keyHeaders(sb.key), "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { signedURL?: unknown; signedUrl?: unknown };
+    const u = typeof data.signedURL === "string" ? data.signedURL : typeof data.signedUrl === "string" ? data.signedUrl : "";
+    if (!u.includes("token=")) return null;
+    if (/^https?:\/\//.test(u)) return u;
+    const rel = u.startsWith("/storage/v1") ? u.slice("/storage/v1".length) : u;
+    return `${base(sb)}${rel.startsWith("/") ? "" : "/"}${rel}`;
+  } catch {
+    return null;
+  }
+}
+
 export type StoredObject = { name: string; size: number; mimetype: string; /** ms since it was created; null when storage did not say */ ageMs: number | null };
 
 /** Objects directly under prefix (e.g. "<listing id>"), paging past 100 per call up to 5000. null = storage unreachable. */

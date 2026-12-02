@@ -42,5 +42,8 @@
 .nw-card[data-priority="urgent"] { border-inline-start: 6px solid var(--apple); }
 .nw-card[data-priority="featured"] { border-inline-start: 6px solid var(--amber); }
 .nw-cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin-block-end: 12px; background: var(--mist); }
+.nw-figure { margin: 0 0 12px; }
+.nw-figure .nw-cover { margin-block-end: 0; }
+.nw-cap { margin-block-start: 8px; font-size: 14px; line-height: 1.6; color: var(--muted); }
 .nw-thumb { flex: none; align-self: flex-start; width: 120px; height: 90px; object-fit: cover; background: var(--mist); }
 @media (max-width: 479px) { .nw-thumb { order: -1; width: 100%; height: auto; aspect-ratio: 16 / 9; } }

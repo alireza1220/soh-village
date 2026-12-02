@@ -72,7 +72,7 @@ Post text (news, blog, events) is written in Markdown. Cheat sheet:
 `code`               a blank line starts a new paragraph
 ```
 
-NOT allowed: raw HTML (it is shown as plain text, never run) and images inside the text. A post has exactly one image, the cover (see below). Only `http`, `https`, `mailto` and `tel` links work. Persian and English texts are written separately; one language is enough.
+NOT allowed: raw HTML (it is shown as plain text, never run) and pictures from other websites. Pictures you upload yourself work inside the text (see section 13) and the post also has its cover (see below). Only `http`, `https`, `mailto` and `tel` links work. Persian and English texts are written separately; one language is enough.
 
 ## 8. Priority: urgent vs featured
 
@@ -115,3 +115,25 @@ Only admins can change `verified` (the profile routes never write it, and an ext
 **Existing users:** profiles made before migration 008 have no address. They keep their login, can read their profile and delete ads, but cannot post, edit or renew an ad until they add an address on the profile page (the site sends them there). Their existing ads stay public.
 
 **Limit to know:** "Show phone" limits copying (one tap per ad, a per-IP rate limit of 300 per hour), but it cannot fully prevent it: anyone who taps can write the number down, and a determined person with many IP addresses can collect numbers slowly.
+
+## 13. Pictures and captions (migration 010)
+
+**Run `database/migrations/010-post-images-playground.sql` once** (Supabase, SQL Editor), AFTER 009 and BEFORE deploying this version. Safe to run again. It adds the cover caption columns, the playground tables and the private bucket `playground-images`.
+
+- **Cover caption:** when a post has a cover, two small boxes (Persian, English) appear under it in the editor. The caption shows under the cover on the news page.
+- **Pictures inside the text:** save the post once, then press **Add image** under the text box. The picture is shrunk in the browser (1280 px, under 600 KB, location data removed) and uploaded. Pick it, write a **caption** (shown under the picture, in that text's language; it may stay empty) and press **Put in text**. In the text it looks like `![caption](img:abc123def456.webp)`; you can move or delete that line like any other. Each language has its own text, so each has its own captions. Up to 20 pictures per post. Pictures no longer mentioned in either text are removed automatically about a day after the text is saved.
+
+## 14. Playground (admin-only draft pages)
+
+The **Playground** tab is for writing a whole page that is only for review. Nothing is published, and nobody but admins can see it (the tables are server-only and the pictures sit in a private bucket that only gives admins short-lived links).
+
+1. **New page:** give it a title and the text language (Persian = right-to-left), press **Create page**.
+2. **Edit:** write in Markdown, add pictures with captions exactly as in posts (up to 40 per page), press **Save**.
+3. **Review:** the rendered page next to the comments. Any admin can write a comment, optionally **quoting** a part of the page (select it, then press "Quote the selected text"), mark a comment **resolved** and delete it. **Refresh** loads comments other admins just wrote.
+4. Deleting a page deletes its comments and pictures.
+
+The same actions are available with the API key (see `docs/ADMIN-API.md`); comments made that way are named "API".
+
+## 15. Photos on ads
+
+In the **Ads** tab every ad (except removed ones) has **Add photos** and a × on each photo. Admins can add photos to any poster's ad, or remove one that should not be there. Photos are shrunk in the browser like everywhere else, up to 10 per ad; removing a photo deletes its files. No migration is needed.

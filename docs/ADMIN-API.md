@@ -26,13 +26,25 @@ curl -s https://www.soh-village.site/api/admin/overview -X POST \
 | | `{"action":"update","id":"<uuid>","fields":{...}}` | edit, publish (`published: true`), set `priority` |
 | | `{"action":"delete","id":"<uuid>"}` | delete a post and its cover |
 | | `{"action":"cover_sign","id":"<uuid>","ext":"webp"}` | signed upload URLs for a cover image, then `update` with `fields.cover` |
+| | `{"action":"image_sign","id":"<uuid>","ext":"webp"}` | one signed upload URL for a picture inside the text (max 20 per post); put `![caption](img:<name>)` in `bodyFa` / `bodyEn` |
+| | `{"action":"image_list","id":"<uuid>"}` | file names of the pictures stored for the post's text |
 | `/api/admin/listings` | `{"action":"list","status":"approved","q":"text"}` | list ads (status: pending, approved, archived, rejected, removed, all) |
 | | `{"action":"set_status","id":"<uuid>","status":"removed"}` | take an ad down (or restore it) |
-| | `{"action":"update","id":"<uuid>","fields":{...}}` | fix an ad's text |
+| | `{"action":"update","id":"<uuid>","fields":{...}}` | fix an ad's text; `fields.images` (ordered photo names) adds or removes photos |
+| | `{"action":"image_sign","id":"<uuid>","items":[{"ext":"webp"}]}` | signed upload URLs (full + thumb) for new photos of any ad that is not removed (max 10 per ad) |
+| `/api/admin/playground` | `{"action":"list"}` | admin-only draft pages with comment counts |
+| | `{"action":"get","id":"<uuid>"}` | one page, its comments and signed (1 hour) picture addresses |
+| | `{"action":"create","fields":{"title":"..","body":"..","lang":"fa"}}` | new page (`lang` is `fa` or `en`) |
+| | `{"action":"update","id":"<uuid>","fields":{...}}` | edit title, body or lang |
+| | `{"action":"delete","id":"<uuid>"}` | delete a page with its comments and pictures |
+| | `{"action":"image_sign","id":"<uuid>","ext":"webp"}` | signed upload URL for a picture (max 40 per page) |
+| | `{"action":"comment_add","id":"<uuid>","body":"..","quote":".."}` | comment (named "API" when the key is used) |
+| | `{"action":"comment_resolve","commentId":"<uuid>","resolved":true}` / `{"action":"comment_delete","commentId":"<uuid>"}` | resolve or delete a comment |
 | `/api/admin/users` | `{"action":"list","q":"name","verified":false}` | list users (with private address) |
 | | `{"action":"set_verified","userId":"<uuid>","verified":true}` | verified-seller badge on / off |
 
 Post `fields`: `kind` (`news` | `blog` | `event`), `titleFa`, `titleEn`, `bodyFa`, `bodyEn` (Markdown), `priority` (`normal` | `featured` | `urgent`),
-`published`, and for events `eventAt` (ISO date), `placeFa`, `placeEn`. Full contract: `src/lib/admin-types.ts`.
+`published`, `coverCaptionFa` / `coverCaptionEn` (up to 200 characters), and for events `eventAt` (ISO date), `placeFa`, `placeEn`.
+Pictures: `image_sign` returns `{ name, upload: { url, method: "PUT" } }`; send the file as a multipart PUT (field `""`, plus `cacheControl`), webp or jpeg, at most 600 KB. Full contract: `src/lib/admin-types.ts`.
 
 Roles (making someone an admin) are still changed only in Supabase.

@@ -2,6 +2,9 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Locale } from "@/lib/i18n";
 import { Markdown } from "@/components/markdown";
+import type { ImageKit } from "@/lib/image-kit";
+import { imageMarkdown } from "@/lib/md-images";
+import { ImageBar } from "./image-bar";
 
 const T = {
   write: { fa: "نوشتن", en: "Write" },
@@ -9,10 +12,26 @@ const T = {
   empty: { fa: "هنوز متنی ننوشته‌اید.", en: "Nothing written yet." },
 };
 
-/** A Markdown textarea with Write | Preview tabs. `code` is the language of the TEXT (not of the admin screen). */
-export function MarkdownField({ lang, code, id, label, value, onChange, maxLength }: {
-  lang: Locale; code: "fa" | "en"; id: string; label: string; value: string; onChange: (v: string) => void; maxLength: number;
+/** A Markdown textarea with Write | Preview tabs. `code` is the language of the TEXT (not of the admin screen). `images` adds the picture tools and shows pictures in the preview. `rows`: height of the box. */
+export function MarkdownField({ lang, code, id, label, value, onChange, maxLength, images, rows = 10 }: {
+  lang: Locale; code: "fa" | "en"; id: string; label: string; value: string; onChange: (v: string) => void; maxLength: number; images?: ImageKit; rows?: number;
 }) {
+  const area = useRef<HTMLTextAreaElement>(null);
+  const caret = useRef<number | null>(null); // where the cursor was when the box lost focus (the picture tools take the focus)
+  /** Puts ![caption](img:name) on its own paragraph at the cursor (or at the end). false when the text would get too long. */
+  const insert = (caption: string, name: string): boolean => {
+    const at = Math.min(caret.current ?? value.length, value.length);
+    const line = imageMarkdown(caption, name);
+    const before = value.slice(0, at).replace(/[ \t]+$/, "");
+    const after = value.slice(at).replace(/^[ \t]+/, "");
+    const pre = before && !before.endsWith("\n\n") ? (before.endsWith("\n") ? "\n" : "\n\n") : "";
+    const post = after && !after.startsWith("\n\n") ? (after.startsWith("\n") ? "\n" : "\n\n") : "";
+    const next = `${before}${pre}${line}${post}${after}`;
+    if (next.length > maxLength) return false;
+    onChange(next);
+    caret.current = before.length + pre.length + line.length;
+    return true;
+  };
   const [tab, setTab] = useState<"write" | "preview">("write");
   const uid = useId();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -43,20 +62,21 @@ export function MarkdownField({ lang, code, id, label, value, onChange, maxLengt
       </div>
       <div id={`${uid}-panel`} role="tabpanel" aria-labelledby={`${uid}-${tab}`}>
         {tab === "write" ? (
-          <textarea id={id} className="textarea" lang={code} dir={code === "fa" ? "rtl" : "ltr"} rows={10} maxLength={maxLength} value={value} onChange={(e) => onChange(e.target.value)} />
+          <textarea ref={area} id={id} className="textarea" lang={code} dir={code === "fa" ? "rtl" : "ltr"} rows={rows} maxLength={maxLength} value={value} onChange={(e) => onChange(e.target.value)} onBlur={(e) => { caret.current = e.target.selectionStart; }} />
         ) : (
           <div className="adm-md__preview" tabIndex={0}>
-            {value.trim() ? <Markdown text={value} lang={code} /> : <p className="adm-quiet">{T.empty[lang]}</p>}
+            {value.trim() ? <Markdown text={value} lang={code} images={images?.urlOf} /> : <p className="adm-quiet">{T.empty[lang]}</p>}
           </div>
         )}
       </div>
+      {images && tab === "write" && <ImageBar lang={lang} code={code} kit={images} onInsert={insert} />}
     </div>
   );
 }
 
 const HELP = {
   title: { fa: "راهنمای مارک‌داون", en: "Markdown help" },
-  note: { fa: "در متن HTML و عکس نمی‌شود؛ تنها عکس مطلب را در بخش «عکس مطلب» بگذارید.", en: "No HTML and no images in the text; the one image goes in the cover field." },
+  note: { fa: "در متن HTML نمی‌شود. عکس را با دکمه‌ی «افزودن عکس» زیر جعبه‌ی متن بفرستید؛ زیرنویسش را همان‌جا بنویسید.", en: "No HTML in the text. Send a picture with the “Add image” button under the text box and write its caption there." },
   rows: [
     ["# Heading", { fa: "تیتر", en: "Heading" }],
     ["**bold**", { fa: "پررنگ", en: "Bold" }],
@@ -65,6 +85,7 @@ const HELP = {
     ["- item", { fa: "فهرست نقطه‌ای", en: "Bullet list" }],
     ["1. item", { fa: "فهرست شماره‌دار", en: "Numbered list" }],
     ["> quote", { fa: "نقل‌قول", en: "Quote" }],
+    ["![caption](img:name.webp)", { fa: "عکس با زیرنویس (دکمه‌ی افزودن عکس آن را می‌نویسد)", en: "Image with caption (the Add image button writes it)" }],
   ] as const,
 };
 

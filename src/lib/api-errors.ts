@@ -27,6 +27,9 @@ export const API_ERRORS = {
   bad_priority: { fa: "اولویت مطلب درست نیست.", en: "That priority is not valid." },
   cover_busy: { fa: "تلاش‌های اخیر برای فرستادن عکس زیاد بوده. چند دقیقه صبر کنید و دوباره امتحان کنید.", en: "Too many recent upload attempts. Wait a few minutes and try again." },
   bad_cover: { fa: "عکس مطلب ذخیره نشد. دوباره امتحان کنید.", en: "The post image did not save. Try again." },
+  too_many_post_images: { fa: "حداکثر ۲۰ عکس در متن یک مطلب می‌شود گذاشت.", en: "A post can hold up to 20 images in its text." },
+  too_many_page_images: { fa: "حداکثر ۴۰ عکس در یک صفحه‌ی زمین بازی می‌شود گذاشت.", en: "A playground page can hold up to 40 images." },
+  bad_comment: { fa: "نظر را بنویسید (تا ۲۰۰۰ حرف).", en: "Write the comment (up to 2000 characters)." },
   too_long: { fa: "متن از حد مجاز بلندتر است.", en: "That text is longer than allowed." },
   // ---- listing fields ----
   bad_board: { fa: "این بخش درست نیست.", en: "That section is not valid." },

@@ -3,7 +3,8 @@ import { useId } from "react";
 import { Markdown } from "@/components/markdown";
 import type { Locale } from "@/lib/i18n";
 import { PriorityIcon } from "@/lib/admin-icons";
-import { postText, type PublicPost } from "@/lib/posts";
+import { coverCaptionOf, postBodyImageUrl, postText, type PublicPost } from "@/lib/posts";
+import { publicSupabase } from "@/lib/supabase";
 import { coverUrls, dateBlock, fmtPostDate, fmtPostTime, nt, postWhen, priorityLabel } from "./news-common";
 
 /** One post as an expandable card. The body is Markdown rendered by the safe <Markdown> component: never raw HTML. */
@@ -14,6 +15,9 @@ export function PostCard({ post, lang, open, onToggle }: { post: PublicPost; lan
   const kindLabel = nt[post.kind][lang];
   const cover = coverUrls(post);
   const pr = post.priority === "normal" ? null : post.priority;
+  const caption = coverCaptionOf(post, lang);
+  const sb = publicSupabase();
+  const bodyImage = sb ? (name: string) => postBodyImageUrl(sb.url, post.id, name) : undefined;
   return (
     <article className="nw-card" id={`post=${post.id}`} data-kind={post.kind} data-priority={post.priority}>
       {dt && (
@@ -23,8 +27,11 @@ export function PostCard({ post, lang, open, onToggle }: { post: PublicPost; lan
       )}
       <div className="nw-card__main">
         {cover && open && (
-          // eslint-disable-next-line @next/next/no-img-element -- remote public storage image with a fixed aspect box
-          <img className="nw-cover" src={cover.full} alt="" width={1280} height={720} loading="lazy" decoding="async" />
+          <figure className="nw-figure">
+            {/* eslint-disable-next-line @next/next/no-img-element -- remote public storage image with a fixed aspect box */}
+            <img className="nw-cover" src={cover.full} alt="" width={1280} height={720} loading="lazy" decoding="async" />
+            {caption && <figcaption className="nw-cap" dir="auto">{caption}</figcaption>}
+          </figure>
         )}
         <p className="nw-meta">
           {pr && (
@@ -45,7 +52,7 @@ export function PostCard({ post, lang, open, onToggle }: { post: PublicPost; lan
         {t.body && (
           <>
             <div id={bodyId} className="nw-body" hidden={!open}>
-              {open && <Markdown text={t.body} lang={t.bodyLang} />}
+              {open && <Markdown text={t.body} lang={t.bodyLang} images={bodyImage} />}
             </div>
             <button type="button" className="btn btn--ghost nw-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => onToggle(!open)}>
               {open ? nt.readLess[lang] : nt.readMore[lang]}

@@ -136,7 +136,7 @@ const postRow = async (id) => (await dump()).posts.find((r) => r.id === id);
 const storageKeys = async (id) => (await dump()).storage.filter((k) => k.startsWith(id + "/"));
 
 // ---------- scenarios ----------
-const ROUTES = ["/api/admin/overview", "/api/admin/listings", "/api/admin/posts", "/api/admin/users"];
+const ROUTES = ["/api/admin/overview", "/api/admin/listings", "/api/admin/posts", "/api/admin/users", "/api/admin/playground"];
 const SAMPLE_BODIES = [
   ["/api/admin/overview", {}],
   ["/api/admin/listings", { action: "list", status: "all" }],
@@ -146,6 +146,10 @@ const SAMPLE_BODIES = [
   ["/api/admin/posts", { action: "create", fields: { kind: "news", titleEn: "Hi" } }],
   ["/api/admin/posts", { action: "update", id: "11111111-1111-4111-8111-111111111111", fields: { titleEn: "x" } }],
   ["/api/admin/posts", { action: "delete", id: "11111111-1111-4111-8111-111111111111" }],
+  ["/api/admin/posts", { action: "image_sign", id: "11111111-1111-4111-8111-111111111111", ext: "webp" }],
+  ["/api/admin/playground", { action: "list" }],
+  ["/api/admin/playground", { action: "create", fields: { title: "x" } }],
+  ["/api/admin/playground", { action: "comment_add", id: "11111111-1111-4111-8111-111111111111", body: "x" }],
   ["/api/admin/users", { action: "list" }],
   ["/api/admin/users", { action: "set_verified", userId: "11111111-1111-4111-8111-111111111111", verified: true }],
 ];
@@ -318,9 +322,9 @@ async function scenarioListings() {
   const missing = await adm("/api/admin/listings", { action: "set_status", id: "22222222-2222-4222-8222-222222222222", status: "approved" }, boss);
   check("set_status: unknown id -> 404 not_found", missing.status === 404);
   // update
-  const upd = await adm("/api/admin/listings", { action: "update", id: c.id, fields: { title: "Old chair (fixed)", price: "50", images: ["zzzzzzzzzzzz.jpg"], status: "rejected" } }, boss);
+  const upd = await adm("/api/admin/listings", { action: "update", id: c.id, fields: { title: "Old chair (fixed)", price: "50", status: "rejected" } }, boss);
   row = await listingRow(c.id);
-  check("update: admin fixes the title and price, the status stays approved, images are not touched", upd.status === 200 && upd.data.listing.title === "Old chair (fixed)" && row.price === "50" && row.status === "approved" && row.images.length === 1 && upd.data.listing.status === "approved", JSON.stringify(upd).slice(0, 300));
+  check("update: admin fixes the title and price, the status stays approved, images stay", upd.status === 200 && upd.data.listing.title === "Old chair (fixed)" && row.price === "50" && row.status === "approved" && row.images.length === 1 && upd.data.listing.status === "approved", JSON.stringify(upd).slice(0, 300));
   const updBad = await adm("/api/admin/listings", { action: "update", id: c.id, fields: { type: "nonsense" } }, boss);
   check("update: bad type -> 400 bad_type", updBad.status === 400 && updBad.data.error === "bad_type", JSON.stringify(updBad));
   const updNo = await adm("/api/admin/listings", { action: "update", id: c.id, fields: [] }, boss);
@@ -359,7 +363,7 @@ async function scenarioPosts() {
   const firstAt = row.published_at;
   const pub1 = await (await anonView("public_posts")).json();
   check("a published post is in the public view", pub1.length === 1 && pub1[0].id === id);
-  check("the public view has no author_id, no published flag, no updated_at", !("author_id" in pub1[0]) && !("published" in pub1[0]) && !("updated_at" in pub1[0]) && Object.keys(pub1[0]).sort().join() === "body_en,body_fa,cover,created_at,event_at,id,kind,place_en,place_fa,priority,published_at,title_en,title_fa", Object.keys(pub1[0]).join());
+  check("the public view has no author_id, no published flag, no updated_at", !("author_id" in pub1[0]) && !("published" in pub1[0]) && !("updated_at" in pub1[0]) && Object.keys(pub1[0]).sort().join() === "body_en,body_fa,cover,cover_caption_en,cover_caption_fa,created_at,event_at,id,kind,place_en,place_fa,priority,published_at,title_en,title_fa", Object.keys(pub1[0]).join());
   const hide = await anonView("public_posts", "&author_id=eq." + boss.id);
   check("the public view refuses to be filtered on author_id (column does not exist)", hide.status === 400);
   const unp = await post({ action: "update", id, fields: { published: false } });
@@ -683,6 +687,193 @@ async function scenarioCovers() {
 }
 
 // ---------- main ----------
+// Browser-style signed upload: multipart PUT like storage-js.
+async function putSigned(url, bytes, type = "image/webp") {
+  const fd = new FormData();
+  fd.append("cacheControl", "3600");
+  fd.append("", new Blob([new Uint8Array(bytes)], { type }), "f");
+  return (await fetch(url, { method: "PUT", body: fd })).status;
+}
+
+async function scenarioTextImages() {
+  section("admin: cover captions and images inside a post's text");
+  await mock("reset");
+  const boss = await mkUser("boss", { role: "admin" });
+  const normal = await mkUser("plain");
+  const post = (body, u = boss) => adm("/api/admin/posts", body, u);
+  const bodyKeys = async (id) => (await dump()).post_images.filter((k) => k.startsWith(`b/${id}/`));
+
+  // captions
+  const mk = await post({ action: "create", fields: { kind: "blog", titleEn: "Captions", published: true, coverCaptionFa: "  دره‌ی سه  ", coverCaptionEn: "The Soh valley" } });
+  const id = mk.data.post?.id;
+  check("create with cover captions", mk.status === 200 && mk.data.post.coverCaptionFa === "دره‌ی سه" && mk.data.post.coverCaptionEn === "The Soh valley", JSON.stringify(mk.data).slice(0, 200));
+  const view = await (await anonView("public_posts", "&id=eq." + id)).json();
+  check("public view carries the captions", view[0]?.cover_caption_en === "The Soh valley" && view[0]?.cover_caption_fa === "دره‌ی سه", JSON.stringify(view).slice(0, 200));
+  const clr = await post({ action: "update", id, fields: { coverCaptionEn: "" } });
+  check("an empty caption removes it", clr.status === 200 && clr.data.post.coverCaptionEn === null && clr.data.post.coverCaptionFa === "دره‌ی سه");
+  const long = await post({ action: "update", id, fields: { coverCaptionEn: "x".repeat(201) } });
+  check("a caption over 200 characters -> 400 too_long", long.status === 400 && long.data.error === "too_long", JSON.stringify(long.data));
+
+  // image_sign / image_list
+  check("image_sign by a non-admin -> 403", (await post({ action: "image_sign", id, ext: "webp" }, normal)).status === 403);
+  check("image_sign without a login -> 401", (await api("/api/admin/posts", { action: "image_sign", id, ext: "webp" })).status === 401);
+  check("image_sign for an unknown post -> 404", (await post({ action: "image_sign", id: "66666666-6666-4666-8666-666666666666", ext: "webp" })).status === 404);
+  check("image_sign with a bad extension -> 400", (await post({ action: "image_sign", id, ext: "png" })).status === 400);
+  const sg = await post({ action: "image_sign", id, ext: "webp" });
+  check("image_sign -> name + one signed PUT url in b/<id>/", sg.status === 200 && /^[a-z0-9]{12}\.webp$/.test(sg.data.name) && sg.data.upload?.method === "PUT" && sg.data.upload.url.includes(`/post-images/b/${id}/`), JSON.stringify(sg.data).slice(0, 300));
+  check("the signed upload is accepted", (await putSigned(sg.data.upload.url, 5000)) === 200);
+  const pub = await fetch(`${MOCK}/storage/v1/object/public/post-images/b/${id}/${sg.data.name}`);
+  check("the text image is publicly readable", pub.status === 200);
+  const ls = await post({ action: "image_list", id });
+  check("image_list shows it", ls.status === 200 && ls.data.images.length === 1 && ls.data.images[0] === sg.data.name, JSON.stringify(ls.data));
+
+  // the cover cleanup never touches the text images
+  const cs = await post({ action: "cover_sign", id, ext: "webp" });
+  await putSigned(cs.data.full.url, 4000); await putSigned(cs.data.thumb.url, 1000);
+  const cf = await post({ action: "update", id, fields: { cover: cs.data.name } });
+  check("setting a cover leaves the text image alone", cf.status === 200 && (await bodyKeys(id)).length === 1);
+
+  // clean-up of unreferenced text images on a text change: an old unused one goes, a fresh one and a used one stay
+  const used = sg.data.name;
+  await mock("put-object?" + qs({ bucket: "post-images", path: `b/${id}/oldunusedxxx.webp`, type: "image/webp", age_min: 60 * 30 }));
+  await mock("put-object?" + qs({ bucket: "post-images", path: `b/${id}/freshunusedx.webp`, type: "image/webp", age_min: 5 }));
+  const up = await post({ action: "update", id, fields: { bodyEn: `Hello\n\n![The valley](img:${used})\n\nBye` } });
+  const left = (await bodyKeys(id)).map((k) => k.split("/")[2]).sort();
+  check("a text change removes old unused images only", up.status === 200 && left.join() === [used, "freshunusedx.webp"].sort().join(), JSON.stringify(left));
+  check("the text is stored verbatim with the image line", (await postRow(id)).body_en.includes(`![The valley](img:${used})`));
+
+  // cap per post
+  for (let i = 0; i < 20; i++) await mock("put-object?" + qs({ bucket: "post-images", path: `b/${id}/cap${String(i).padStart(9, "0")}.webp`, type: "image/webp" }));
+  const over = await post({ action: "image_sign", id, ext: "webp" });
+  check("more than 20 text images -> 400 too_many_post_images", over.status === 400 && over.data.error === "too_many_post_images", JSON.stringify(over.data));
+
+  // delete removes everything
+  const del = await post({ action: "delete", id });
+  check("delete removes the cover pair and every text image", del.status === 200 && (await dump()).post_images.filter((k) => k.includes(id)).length === 0);
+}
+
+async function scenarioPlayground() {
+  section("admin: playground pages, images and comments");
+  await mock("reset");
+  const boss = await mkUser("boss", { role: "admin" });
+  const other = await mkUser("other", { role: "admin" });
+  const normal = await mkUser("plain");
+  const pg = (body, u = boss) => adm("/api/admin/playground", body, u);
+
+  // access
+  for (const u of [normal]) check("non-admin -> 403", (await pg({ action: "list" }, u)).status === 403);
+  check("no login -> 401", (await api("/api/admin/playground", { action: "list" })).status === 401);
+
+  // create / list / get / update
+  const mk = await pg({ action: "create", fields: { title: "  Village page  ", body: "# Hello\n\nText", lang: "en" } });
+  const id = mk.data.page?.id;
+  check("create a page", mk.status === 200 && mk.data.page.title === "Village page" && mk.data.page.lang === "en" && mk.data.page.authorName === "Firstboss Familyboss", JSON.stringify(mk.data).slice(0, 250));
+  const bad = await pg({ action: "create", fields: { title: "x", lang: "de" } });
+  check("a bad language -> 400", bad.status === 400 && bad.data.error === "bad_fields");
+  const big = await pg({ action: "create", fields: { title: "x", body: "y".repeat(30001) } });
+  check("a body over 30000 -> 400 too_long", big.status === 400 && big.data.error === "too_long");
+  const list = await pg({ action: "list" }, other);
+  check("another admin sees the page in the list, without its text", list.status === 200 && list.data.pages.length === 1 && list.data.pages[0].id === id && list.data.pages[0].body === undefined && list.data.pages[0].comments === 0, JSON.stringify(list.data).slice(0, 250));
+  const upd = await pg({ action: "update", id, fields: { body: "# Hello\n\nChanged", lang: "fa" } }, other);
+  check("another admin can edit it", upd.status === 200 && upd.data.page.body.endsWith("Changed") && upd.data.page.lang === "fa" && upd.data.page.authorName !== "");
+  check("unknown page -> 404", (await pg({ action: "get", id: "66666666-6666-4666-8666-666666666666" })).status === 404);
+
+  // never public
+  for (const t of ["playground_pages", "playground_comments"]) {
+    const r = await fetch(`${MOCK}/rest/v1/${t}?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } });
+    check(`${t} is not readable with the public key`, r.status === 401, String(r.status));
+  }
+
+  // images: private
+  const sg = await pg({ action: "image_sign", id, ext: "webp" });
+  check("image_sign -> a signed PUT url in <id>/", sg.status === 200 && sg.data.upload?.url.includes(`/playground-images/${id}/`), JSON.stringify(sg.data).slice(0, 250));
+  check("the upload is accepted", (await putSigned(sg.data.upload.url, 6000)) === 200);
+  check("the picture has no public address", (await fetch(`${MOCK}/storage/v1/object/public/playground-images/${id}/${sg.data.name}`)).status === 404);
+  const got = await pg({ action: "get", id });
+  const img = got.data.images?.find((i) => i.name === sg.data.name);
+  check("get returns a signed address for it", got.status === 200 && !!img && img.url.includes("token="), JSON.stringify(got.data.images));
+  const signed = img ? await fetch(img.url) : null;
+  check("the signed address serves the picture", signed?.status === 200 && (await signed.arrayBuffer()).byteLength === 6000);
+  check("a tampered token does not", img ? (await fetch(img.url.replace(/token=[0-9a-f]+/, "token=00000000"))).status === 400 : false);
+  const noext = await pg({ action: "image_sign", id, ext: "png" });
+  check("bad extension -> 400", noext.status === 400);
+  for (let i = 0; i < 39; i++) await mock("put-object?" + qs({ bucket: "playground-images", path: `${id}/cap${String(i).padStart(9, "0")}.webp`, type: "image/webp" }));
+  const over = await pg({ action: "image_sign", id, ext: "webp" });
+  check("more than 40 pictures -> 400 too_many_page_images", over.status === 400 && over.data.error === "too_many_page_images", JSON.stringify(over.data));
+
+  // comments
+  const c1 = await pg({ action: "comment_add", id, body: "  Please fix the title  ", quote: "Changed" }, other);
+  check("add a comment with a quote", c1.status === 200 && c1.data.comment.body === "Please fix the title" && c1.data.comment.quote === "Changed" && c1.data.comment.resolved === false && c1.data.comment.authorName.includes("other"), JSON.stringify(c1.data).slice(0, 250));
+  check("an empty comment -> 400 bad_comment", (await pg({ action: "comment_add", id, body: "   " })).data.error === "bad_comment");
+  check("a comment over 2000 -> 400 bad_comment", (await pg({ action: "comment_add", id, body: "z".repeat(2001) })).data.error === "bad_comment");
+  check("a quote over 300 -> 400 too_long", (await pg({ action: "comment_add", id, body: "ok", quote: "q".repeat(301) })).data.error === "too_long");
+  check("a comment on an unknown page -> 404", (await pg({ action: "comment_add", id: "66666666-6666-4666-8666-666666666666", body: "x" })).status === 404);
+  const cid = c1.data.comment.id;
+  const rs = await pg({ action: "comment_resolve", commentId: cid, resolved: true });
+  check("resolve a comment", rs.status === 200 && rs.data.comment.resolved === true);
+  check("resolve needs a boolean", (await pg({ action: "comment_resolve", commentId: cid, resolved: "yes" })).status === 400);
+  const l2 = await pg({ action: "list" });
+  check("the list counts comments and open ones", l2.data.pages[0].comments === 1 && l2.data.pages[0].open === 0, JSON.stringify(l2.data.pages[0]));
+  const g2 = await pg({ action: "get", id });
+  check("get returns the comments oldest first", g2.data.comments.length === 1 && g2.data.comments[0].id === cid);
+  const dc = await pg({ action: "comment_delete", commentId: cid }, other);
+  check("delete a comment", dc.status === 200 && (await dump()).playground_comments.length === 0);
+  check("delete again -> 404", (await pg({ action: "comment_delete", commentId: cid })).status === 404);
+
+  // delete the page: comments and pictures go too
+  await pg({ action: "comment_add", id, body: "to be cascaded" });
+  const del = await pg({ action: "delete", id });
+  const d = await dump();
+  check("delete removes the page, its comments and its pictures", del.status === 200 && d.playground_pages.length === 0 && d.playground_comments.length === 0 && d.playground_images.filter((k) => k.startsWith(id)).length === 0, JSON.stringify([d.playground_pages.length, d.playground_comments.length, d.playground_images.length]));
+
+  // the static key works too
+  const kmk = await api("/api/admin/playground", { action: "create", fields: { title: "From the key", body: "hi", lang: "en" } }, { token: ENV.ADMIN_API_KEY });
+  const kc = kmk.data.page ? await api("/api/admin/playground", { action: "comment_add", id: kmk.data.page.id, body: "from a script" }, { token: ENV.ADMIN_API_KEY }) : null;
+  check("the API key can create a page and comment (named API)", kmk.status === 200 && kmk.data.page.authorName === "API" && kc?.status === 200 && kc.data.comment.authorName === "API", JSON.stringify([kmk.data, kc?.data]).slice(0, 300));
+}
+
+async function scenarioAdPhotos() {
+  section("admin: add and remove photos on any ad");
+  await mock("reset");
+  const boss = await mkUser("boss", { role: "admin" });
+  const normal = await mkUser("plain");
+  const owner = await mkUser("owner");
+  const ad = await mkListing(owner, { status: "approved" }, 1);
+  const L = (body, u = boss) => adm("/api/admin/listings", body, u);
+  const keys = async () => (await dump()).storage.filter((k) => k.startsWith(ad.id + "/"));
+
+  check("image_sign by a non-admin -> 403", (await L({ action: "image_sign", id: ad.id, items: [{ ext: "webp" }] }, normal)).status === 403);
+  check("image_sign without items -> 400 bad_images", (await L({ action: "image_sign", id: ad.id, items: [] })).data.error === "bad_images");
+  check("image_sign with a bad extension -> 400 bad_images", (await L({ action: "image_sign", id: ad.id, items: [{ ext: "png" }] })).data.error === "bad_images");
+  check("image_sign for an unknown ad -> 404", (await L({ action: "image_sign", id: "66666666-6666-4666-8666-666666666666", items: [{ ext: "webp" }] })).status === 404);
+  const sg = await L({ action: "image_sign", id: ad.id, items: [{ ext: "webp" }, { ext: "jpg" }] });
+  check("image_sign -> two pairs of signed urls", sg.status === 200 && sg.data.files.length === 2 && sg.data.files.every((f) => f.full.url.includes(ad.id) && f.thumb.url.includes("-t.")), JSON.stringify(sg.data).slice(0, 250));
+  for (const f of sg.data.files) {
+    const t = f.name.endsWith(".webp") ? "image/webp" : "image/jpeg";
+    await putSigned(f.thumb.url, 800, t); await putSigned(f.full.url, 3000, t);
+  }
+  const names = [...ad.names, ...sg.data.files.map((f) => f.name)];
+  const up = await L({ action: "update", id: ad.id, fields: { images: names } });
+  check("update with images adds the photos", up.status === 200 && up.data.listing.images.length === 3 && (await listingRow(ad.id)).images.length === 3, JSON.stringify(up.data).slice(0, 200));
+  const bad = await L({ action: "update", id: ad.id, fields: { images: [...names, "zzzzzzzzzzzz.webp"] } });
+  check("a name that was never uploaded -> 400 bad_images", bad.status === 400 && bad.data.error === "bad_images");
+  const rm = await L({ action: "update", id: ad.id, fields: { images: [names[1], names[2]] } });
+  const left = await keys();
+  check("removing a photo deletes its two files", rm.status === 200 && rm.data.listing.images.length === 2 && left.length === 4 && !left.some((k) => k.includes(names[0].split(".")[0])), JSON.stringify(left));
+  const both = await L({ action: "update", id: ad.id, fields: { title: "New title", images: [names[1]] } });
+  check("text and photos can change in one call", both.status === 200 && both.data.listing.title === "New title" && both.data.listing.images.length === 1);
+  check("a poster's own ad status is untouched", (await listingRow(ad.id)).status === "approved");
+  const rej = await L({ action: "set_status", id: ad.id, status: "rejected" });
+  const onRej = await L({ action: "image_sign", id: ad.id, items: [{ ext: "webp" }] });
+  check("photos of a taken-down ad can still be managed", rej.status === 200 && onRej.status === 200);
+  await L({ action: "set_status", id: ad.id, status: "removed" });
+  check("a removed ad cannot get photos -> 409", (await L({ action: "image_sign", id: ad.id, items: [{ ext: "webp" }] })).status === 409 && (await L({ action: "update", id: ad.id, fields: { images: [] } })).status === 409);
+  // the poster's own route still works (it shares the signing code)
+  const ad2 = await mkListing(owner, { status: "approved" }, 0);
+  const own = await api("/api/listings/images", { listingId: ad2.id, items: [{ ext: "webp" }] }, { token: owner.token });
+  check("the poster's own photo signing still works", own.status === 200 && own.data.files?.length === 1, JSON.stringify(own.data).slice(0, 200));
+}
+
 async function scenarioApiKey() {
   section("static admin API key");
   const KEY = ENV.ADMIN_API_KEY;
@@ -715,6 +906,9 @@ async function main() {
     await scenarioListings();
     await scenarioPosts();
     await scenarioCovers();
+    await scenarioTextImages();
+    await scenarioPlayground();
+    await scenarioAdPhotos();
     await scenarioUsers();
     await scenarioRate();
     await scenarioApiKey();

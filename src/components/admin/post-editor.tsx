@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { Locale } from "@/lib/i18n";
-import { POST_KINDS, POST_LIMITS, parsePostInput, type AdminPost, type PostFields, type PostKind, type PostPriority } from "@/lib/posts";
+import { POST_KINDS, POST_LIMITS, parsePostInput, postBodyImageUrl, type AdminPost, type PostFields, type PostKind, type PostPriority } from "@/lib/posts";
+import { uploadTextImage, type ImageKit, type ImgItem } from "@/lib/image-kit";
+import { publicSupabase } from "@/lib/supabase";
 import { uploadBlob } from "@/lib/photo-upload";
 import { errorText } from "@/components/listing-api";
 import { adminCall, isoToLocalInput, localInputToIso } from "./admin-api";
@@ -46,12 +48,18 @@ const T = {
   dTitle: { fa: "این مطلب حذف شود؟", en: "Delete this post?" },
   dText: { fa: "مطلب برای همیشه حذف می‌شود و برگشتی ندارد.", en: "The post is deleted for good. It cannot be undone." },
   dGo: { fa: "بله، حذف کن", en: "Yes, delete" },
+  capLegend: { fa: "زیرنویس عکس اصلی", en: "Cover image caption" },
+  capFa: { fa: "زیرنویس (فارسی)", en: "Caption (Persian)" },
+  capEn: { fa: "زیرنویس (انگلیسی)", en: "Caption (English)" },
+  capHint: { fa: "جمله‌ی کوتاهی که زیر عکس اصلی دیده می‌شود؛ اختیاری.", en: "A short line shown under the cover image; optional." },
+  imgSave: { fa: "اول مطلب را یک بار ذخیره کنید؛ بعد می‌توانید عکس بگذارید.", en: "Save the post once first; then you can add images." },
 };
 
-type Draft = { kind: PostKind; titleFa: string; titleEn: string; bodyFa: string; bodyEn: string; when: string; placeFa: string; placeEn: string; published: boolean; priority: PostPriority };
+type Draft = { kind: PostKind; titleFa: string; titleEn: string; bodyFa: string; bodyEn: string; when: string; placeFa: string; placeEn: string; published: boolean; priority: PostPriority; capFa: string; capEn: string };
 const fromPost = (p: AdminPost | null): Draft => ({
   kind: p?.kind ?? "news", titleFa: p?.titleFa ?? "", titleEn: p?.titleEn ?? "", bodyFa: p?.bodyFa ?? "", bodyEn: p?.bodyEn ?? "",
   when: isoToLocalInput(p?.eventAt), placeFa: p?.placeFa ?? "", placeEn: p?.placeEn ?? "", published: p?.published ?? false, priority: p?.priority ?? "normal",
+  capFa: p?.coverCaptionFa ?? "", capEn: p?.coverCaptionEn ?? "",
 });
 
 type Signed = { name: string; full: { url: string }; thumb: { url: string } };
@@ -73,6 +81,41 @@ export function PostEditor({ lang, post, onSaved, onDeleted, onClose, onForbidde
   useEffect(() => { if (coverFail && !busy) retryRef.current?.focus(); }, [coverFail, busy]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((cur0) => ({ ...cur0, [k]: v }));
   const isEvent = d.kind === "event";
+  const hasCover = !!cover.fresh || !!cover.stored;
+
+  // Pictures inside the text: the ones already stored for this post, plus the ones added in this session.
+  const [textImgs, setTextImgs] = useState<ImgItem[]>([]);
+  const postId = cur?.id ?? null;
+  useEffect(() => {
+    const sb = publicSupabase();
+    if (!postId || !sb) return;
+    let live = true;
+    void adminCall("posts", { action: "image_list", id: postId }).then((r) => {
+      if (!live || !r.ok || !Array.isArray(r.data.images)) return;
+      const names = (r.data.images as unknown[]).filter((n): n is string => typeof n === "string");
+      setTextImgs((have) => [...have, ...names.filter((n) => !have.some((h) => h.name === n)).map((name) => ({ name, url: postBodyImageUrl(sb.url, postId, name) }))]);
+    });
+    return () => { live = false; };
+  }, [postId]);
+  const kit = useMemo<ImageKit>(() => ({
+    items: textImgs,
+    urlOf: (name) => {
+      const sb = publicSupabase();
+      return textImgs.find((i) => i.name === name)?.url ?? (sb && postId ? postBodyImageUrl(sb.url, postId, name) : null);
+    },
+    blocked: postId ? null : T.imgSave[lang],
+    upload: async (file) => {
+      if (!postId) return { ok: false, error: "not_found" };
+      const r = await uploadTextImage(file, async (ext) => {
+        const sg = await adminCall("posts", { action: "image_sign", id: postId, ext });
+        if (!sg.ok) { if (sg.status === 403) onForbidden(); return { ok: false, error: sg.error }; }
+        const up = sg.data.upload as { url?: string } | undefined;
+        return up?.url && typeof sg.data.name === "string" ? { ok: true, name: sg.data.name, url: up.url } : { ok: false, error: "upload_failed" };
+      });
+      if (r.ok) setTextImgs((have) => [...have, r.item]);
+      return r;
+    },
+  }), [textImgs, postId, lang, onForbidden]);
 
   const fail = (r: { ok: false; status: number; error: string }) => {
     if (r.status === 403) { onForbidden(); return; }
@@ -133,6 +176,7 @@ export function PostEditor({ lang, post, onSaved, onDeleted, onClose, onForbidde
     const fields: PostFields = {
       kind: d.kind, titleFa: d.titleFa, titleEn: d.titleEn, bodyFa: d.bodyFa, bodyEn: d.bodyEn,
       eventAt: iso, placeFa: isEvent ? d.placeFa : null, placeEn: isEvent ? d.placeEn : null, published: d.published, priority: d.priority,
+      coverCaptionFa: hasCover ? d.capFa : null, coverCaptionEn: hasCover ? d.capEn : null,
     };
     if (isEvent && d.when && !iso) { setMsg({ ok: false, text: errorText("bad_date", lang) }); return; }
     const check = parsePostInput(fields, "create");
@@ -188,7 +232,7 @@ export function PostEditor({ lang, post, onSaved, onDeleted, onClose, onForbidde
           <label className="label" htmlFor={`adm-t-${code}`}>{T.title[lang]}</label>
           <input id={`adm-t-${code}`} className="input" type="text" lang={code} dir={dir} maxLength={POST_LIMITS.title} value={d[tKey]} onChange={(e) => set(tKey, e.target.value)} />
         </div>
-        <MarkdownField lang={lang} code={code} id={`adm-b-${code}`} label={T.body[lang]} value={d[bKey]} onChange={(v) => set(bKey, v)} maxLength={POST_LIMITS.body} />
+        <MarkdownField lang={lang} code={code} id={`adm-b-${code}`} label={T.body[lang]} value={d[bKey]} onChange={(v) => set(bKey, v)} maxLength={POST_LIMITS.body} images={kit} />
         {isEvent && (
           <div className="field">
             <label className="label" htmlFor={`adm-p-${code}`}>{T.place[lang]}</label>
@@ -227,6 +271,22 @@ export function PostEditor({ lang, post, onSaved, onDeleted, onClose, onForbidde
       </div>
       <PriorityPicker lang={lang} value={d.priority} onChange={(p) => set("priority", p)} published={d.published} disabled={busy} />
       <CoverPicker lang={lang} postId={cur?.id ?? null} value={cover} onChange={setCover} disabled={busy} />
+      {hasCover && (
+        <fieldset className="adm-lang adm-capset">
+          <legend>{T.capLegend[lang]}</legend>
+          <div className="adm-langs">
+            <div className="field">
+              <label className="label" htmlFor="adm-cap-fa">{T.capFa[lang]}</label>
+              <input id="adm-cap-fa" className="input" type="text" lang="fa" dir="rtl" maxLength={POST_LIMITS.caption} value={d.capFa} onChange={(e) => set("capFa", e.target.value)} aria-describedby="adm-cap-h" />
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="adm-cap-en">{T.capEn[lang]}</label>
+              <input id="adm-cap-en" className="input" type="text" lang="en" dir="ltr" maxLength={POST_LIMITS.caption} value={d.capEn} onChange={(e) => set("capEn", e.target.value)} aria-describedby="adm-cap-h" />
+            </div>
+          </div>
+          <span id="adm-cap-h" className="field-hint">{T.capHint[lang]}</span>
+        </fieldset>
+      )}
       {coverFail && (
         <div className="notice adm-cover-fail" role="alert">
           <p>{T.coverMissing[lang]} {coverFail}</p>

@@ -115,7 +115,7 @@ export function AdsTab({ lang, initialStatus, onForbidden }: { lang: Locale; ini
       {phase === "error" && <div className="notice" role="alert"><p>{msg}</p><button type="button" className="btn btn--primary" onClick={() => { setPhase("loading"); void fetchPage(0); }}>{T.retry[lang]}</button></div>}
       {phase === "ready" && items.length === 0 && <p className="notice">{T.empty[lang]}</p>}
       {items.length > 0 && phase !== "loading" && (
-        <ul className="adm-list">{items.map((ad) => <AdRow key={ad.id} lang={lang} ad={ad} busy={busyId === ad.id} onSet={onSet} />)}</ul>
+        <ul className="adm-list">{items.map((ad) => <AdRow key={ad.id} lang={lang} ad={ad} busy={busyId === ad.id} onSet={onSet} onChanged={(fresh) => setItems((cur) => cur.map((x) => (x.id === fresh.id ? fresh : x)))} onForbidden={onForbidden} />)}</ul>
       )}
       {phase === "ready" && items.length < total && (
         <div><button type="button" className="btn btn--ghost" disabled={more} onClick={() => { setMore(true); void fetchPage(items.length); }}>{T.more[lang]}</button></div>

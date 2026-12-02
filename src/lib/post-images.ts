@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { imagePath, MAX_FILE_BYTES, type ImageExt } from "@/lib/listing-images";
-import { POST_IMAGE_BUCKET } from "@/lib/posts";
+import { imagePath, IMAGE_NAME_RE, MAX_FILE_BYTES, type ImageExt } from "@/lib/listing-images";
+import { imageNamesIn } from "@/lib/md-images";
+import { POST_BODY_IMAGE_MAX, POST_IMAGE_BUCKET, postBodyImagePath } from "@/lib/posts";
 import { json, type Sb } from "@/lib/server-guard";
 import { listObjects, removeObjects, signUpload, type StoredObject } from "@/lib/storage";
 
@@ -65,8 +66,41 @@ export async function cleanCoverFolder(sb: Sb, postId: string, newCover: string 
   await removeObjects(sb, doomed.map((o) => coverPath(postId, o.name)), POST_IMAGE_BUCKET);
 }
 
-/** Removes every object of a post (when the post is deleted). Best effort. */
+/** Removes every object of a post, cover and text images (when the post is deleted). Best effort. */
 export async function purgePostImages(sb: Sb, postId: string): Promise<void> {
   const list = await listObjects(sb, postId, POST_IMAGE_BUCKET);
   if (list?.length) await removeObjects(sb, list.map((o) => coverPath(postId, o.name)), POST_IMAGE_BUCKET);
+  const body = await listObjects(sb, `b/${postId}`, POST_IMAGE_BUCKET);
+  if (body?.length) await removeObjects(sb, body.map((o) => postBodyImagePath(postId, o.name)), POST_IMAGE_BUCKET);
+}
+
+// ---- images inside the text (folder "b/<post id>/") ----
+
+/** File names of the images stored for a post's text. null = storage unreachable. */
+export async function listBodyImages(sb: Sb, postId: string): Promise<StoredObject[] | null> {
+  const list = await listObjects(sb, `b/${postId}`, POST_IMAGE_BUCKET);
+  return list ? list.filter((o) => IMAGE_NAME_RE.test(o.name)) : null;
+}
+
+/** One signed upload URL for a new text image (one file, no thumbnail). Response on failure. */
+export async function signBodyImage(sb: Sb, postId: string, ext: ImageExt) {
+  const present = await listBodyImages(sb, postId);
+  if (!present) return json({ error: "upload_failed" }, 502);
+  if (present.length >= POST_BODY_IMAGE_MAX) return json({ error: "too_many_post_images" }, 400);
+  const name = newCoverName(ext);
+  const url = await signUpload(sb, postBodyImagePath(postId, name), POST_IMAGE_BUCKET);
+  if (!url) return json({ error: "upload_failed" }, 502);
+  return json({ ok: true, name, upload: { url, method: "PUT" } });
+}
+
+/** Unreferenced text images younger than this may belong to an upload that is still being written into the text. */
+export const BODY_ORPHAN_MIN_AGE_MS = 24 * 3600_000;
+
+/** After a text changed: removes text images that neither body mentions and that are old enough. Best effort. */
+export async function cleanBodyImages(sb: Sb, postId: string, bodies: string[]): Promise<void> {
+  const list = await listBodyImages(sb, postId);
+  if (!list?.length) return;
+  const used = new Set(bodies.flatMap(imageNamesIn));
+  const doomed = list.filter((o) => !used.has(o.name) && (o.ageMs === null || o.ageMs >= BODY_ORPHAN_MIN_AGE_MS));
+  if (doomed.length) await removeObjects(sb, doomed.map((o) => postBodyImagePath(postId, o.name)), POST_IMAGE_BUCKET);
 }

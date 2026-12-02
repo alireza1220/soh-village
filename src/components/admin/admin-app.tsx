@@ -13,15 +13,17 @@ import type { ListingStatus } from "@/lib/admin-types";
 import { OverviewTab } from "./overview-tab";
 import { AdsTab } from "./ads-tab";
 import { PostsTab } from "./posts-tab";
+import { PlaygroundTab } from "./playground-tab";
 import { UsersTab } from "./users-tab";
 
-const TABS = ["overview", "ads", "posts", "users"] as const;
+const TABS = ["overview", "ads", "posts", "playground", "users"] as const;
 type Tab = (typeof TABS)[number];
 const T = {
   tabs: { fa: "بخش‌های مدیریت", en: "Admin sections" },
   overview: { fa: "نمای کلی", en: "Overview" },
   ads: { fa: "آگهی‌ها", en: "Ads" },
   posts: { fa: "مطالب", en: "Posts" },
+  playground: { fa: "زمین بازی", en: "Playground" },
   users: { fa: "کاربران", en: "Users" },
   off: { fa: "این بخش هنوز فعال نیست.", en: "This area is not available yet." },
   wait: { fa: "در حال بارگذاری...", en: "Loading..." },
@@ -134,6 +136,7 @@ export function AdminApp({ lang }: { lang: Locale }) {
           {t === "overview" && <OverviewTab lang={lang} onForbidden={onForbidden} onOpenPending={() => { setAdsStatus("pending"); setAdsKey((k) => k + 1); go("ads"); }} />}
           {t === "ads" && <AdsTab key={adsKey} lang={lang} initialStatus={adsStatus} onForbidden={onForbidden} />}
           {t === "posts" && <PostsTab lang={lang} onForbidden={onForbidden} />}
+          {t === "playground" && <PlaygroundTab lang={lang} onForbidden={onForbidden} />}
           {t === "users" && <UsersTab lang={lang} onForbidden={onForbidden} />}
         </div>
       ))}
