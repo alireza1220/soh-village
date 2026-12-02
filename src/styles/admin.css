@@ -188,3 +188,9 @@
 /* Users tab: profile picture */
 .adm-user__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .adm-user__pic { inline-size: 48px; block-size: 48px; object-fit: cover; border: 1px solid var(--line); background: var(--mist); }
+
+/* Admin guide tab */
+.adm-guide__item { padding: 4px 16px; border: 1px solid var(--line); background: var(--surface); }
+.adm-guide__item > summary { cursor: pointer; min-block-size: 44px; display: flex; align-items: center; font-weight: 700; color: var(--ink); }
+.adm-guide__item[open] > summary { border-block-end: 1px solid var(--line); margin-block-end: 8px; }
+.adm-guide__item ol { margin: 0; padding-inline-start: 1.4em; display: flex; flex-direction: column; gap: 10px; padding-block-end: 12px; line-height: 1.7; }
