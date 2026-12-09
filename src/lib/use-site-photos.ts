@@ -3,7 +3,7 @@
 // Components that ask at the same moment share one request; `reloadSitePhotos()` (after an upload or removal) makes every user refetch.
 import { useEffect, useState } from "react";
 import type { Photo } from "@/lib/photos";
-import { SITE_PHOTO_COLUMNS, sitePhotoFromRow, sitePhotoUrl, type SitePhoto } from "@/lib/site-photos";
+import { captionAlt, SITE_PHOTO_COLUMNS, sitePhotoFromRow, sitePhotoUrl, type SitePhoto } from "@/lib/site-photos";
 import { keyHeaders, publicSupabase } from "@/lib/supabase";
 
 const EVENT = "soh-site-photos";
@@ -43,6 +43,6 @@ export function sitePhotoAsPhoto(p: SitePhoto): Photo | null {
   const cap = { fa: p.captionFa ?? p.captionEn ?? "", en: p.captionEn ?? p.captionFa ?? "" };
   return {
     file: p.file, url: sitePhotoUrl(sb.url, p.section, p.file), width: p.width, height: p.height, section: p.section, scope: "soh",
-    alt: { fa: cap.fa || "عکس", en: cap.en || "Photo" }, caption: cap, credit: p.credit, license: p.license,
+    alt: { fa: captionAlt(cap.fa) || "عکس", en: captionAlt(cap.en) || "Photo" }, caption: cap, credit: p.credit, license: p.license,
   };
 }

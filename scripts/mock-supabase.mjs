@@ -242,7 +242,7 @@ const validSitePhoto = (r) => {
   if (r.shot_id != null && !/^[a-z0-9-]{2,40}$/.test(r.shot_id)) return "shot_id";
   if (!/^[a-z0-9]{10,16}\.(webp|jpg)$/.test(r.file ?? "")) return "file";
   for (const k of ["width", "height"]) if (!Number.isInteger(r[k]) || r[k] < 1 || r[k] > 6000) return k;
-  for (const k of ["caption_fa", "caption_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 200)) return k;
+  for (const k of ["caption_fa", "caption_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 1000)) return k; // migration 012: 1000
   if (typeof r.credit !== "string" || r.credit.length < 1 || r.credit.length > 80) return "credit";
   if (typeof r.license !== "string" || r.license.length < 1 || r.license.length > 80) return "license";
   return null;

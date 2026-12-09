@@ -911,7 +911,15 @@ async function scenarioSitePhotos() {
   check("a file that was never uploaded -> 400 bad_cover", (await S({ action: "create", section: "tourism", fields: { file: "zzzzzzzzzzzz.webp", width: 10, height: 10, credit: "x" } })).data.error === "bad_cover");
   check("a missing credit -> 400 bad_fields", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 10, height: 10, credit: "  " } })).data.error === "bad_fields");
   check("bad dimensions -> 400", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 0, height: 10, credit: "x" } })).status === 400);
-  check("a caption over 200 -> 400 too_long", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 10, height: 10, credit: "x", captionEn: "c".repeat(201) } })).data.error === "too_long");
+  check("a caption over 1000 -> 400 too_long", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 10, height: 10, credit: "x", captionEn: "c".repeat(1001) } })).data.error === "too_long");
+
+  // multi-line Markdown captions are kept (line breaks, lists), blank-line runs shrink, edges are trimmed
+  const m = await upload("tourism");
+  const ml = await S({ action: "create", section: "tourism", fields: { file: m.name, width: 10, height: 10, credit: "x", captionEn: "  Line one\n\n\n\n**Line two**  \r\n- a\n- b\n" } });
+  check("a multi-line Markdown caption is stored with its line breaks", ml.status === 200 && ml.data.photo.captionEn === "Line one\n\n**Line two**\n- a\n- b", JSON.stringify(ml.data.photo?.captionEn));
+  const longOk = await S({ action: "update", id: ml.data.photo.id, fields: { captionFa: "ن".repeat(1000) } });
+  check("a caption of exactly 1000 characters is accepted", longOk.status === 200 && longOk.data.photo.captionFa.length === 1000);
+  await S({ action: "delete", id: ml.data.photo.id });
 
   // an extra photo (no box), then the public view (what the section page and the gallery read)
   const ex = await S({ action: "create", section: "tourism", fields: { file: b.name, width: 800, height: 600, captionEn: "Extra", credit: "Sara" } });

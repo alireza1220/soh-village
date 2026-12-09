@@ -8,7 +8,8 @@ export const SITE_PHOTO_BUCKET = "site-photos";
 export const SITE_PHOTO_MAX_PER_SHOT = 6;
 export const SITE_PHOTO_MAX_PER_SECTION = 30;
 export const SITE_PHOTO_COLUMNS = "id,section,shot_id,file,width,height,caption_fa,caption_en,credit,license,created_at";
-export const SITE_PHOTO_LIMITS = { caption: 200, credit: 80, license: 80 } as const;
+/** Captions may run to several lines and use Markdown (rendered by the safe <Markdown>: no raw HTML). */
+export const SITE_PHOTO_LIMITS = { caption: 1000, credit: 80, license: 80 } as const;
 export const DEFAULT_LICENSE = "Used with permission";
 export const sitePhotoPath = (section: string, name: string) => `${section}/${name}`;
 export const sitePhotoUrl = (supabaseUrl: string, section: string, name: string) =>
@@ -29,6 +30,17 @@ export type SitePhotoError = "bad_fields" | "too_long" | "bad_cover";
 
 const clipLine = (v: unknown) =>
   typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[‪-‮⁦-⁩﻿]/g, "").replace(/\s+/g, " ").trim() : "";
+// A caption keeps its line breaks (Markdown): control and bidi characters go, runs of blank lines shrink to one.
+const clipText = (v: unknown) =>
+  typeof v === "string"
+    ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/[\u202a-\u202e\u2066-\u2069\ufeff]/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim()
+    : "";
+/** A caption as one plain line for alt text: Markdown marks removed, first 125 characters. */
+export function captionAlt(md: string): string {
+  const t = md
+    .replace(/<[^>]*>/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, "").replace(/(\*\*|__|~~|[*_`])/g, "").replace(/\s+/g, " ").trim();
+  return t.length > 125 ? `${t.slice(0, 124).trimEnd()}…` : t;
+}
 const has = (b: Record<string, unknown>, k: string) => b[k] !== undefined;
 const dim = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 6000;
 
@@ -46,7 +58,7 @@ export function parseSitePhotoInput(fields: unknown, mode: "create" | "update"):
   }
   for (const [key, col] of [["captionFa", "caption_fa"], ["captionEn", "caption_en"]] as const) {
     if (has(b, key)) {
-      const c = b[key] === null ? "" : clipLine(b[key]);
+      const c = b[key] === null ? "" : clipText(b[key]);
       if (c.length > SITE_PHOTO_LIMITS.caption) return { ok: false, error: "too_long" };
       v[col] = c || null;
     }

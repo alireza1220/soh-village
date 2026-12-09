@@ -154,3 +154,9 @@ When you are logged in as an admin, every section page (for example Tourism) sho
 ## 17. Removing a profile picture (moderation)
 
 In the **Users** tab, a person who has a profile picture shows it next to their name with **Remove profile picture**. It clears the picture from their profile and from their ads and deletes the files; nothing else on the profile changes, and they can upload a new one. Admins cannot upload a picture for someone else. API: `{"action":"remove_avatar","userId":"<uuid>"}` on `/api/admin/users`. No migration is needed.
+
+## 18. Longer captions for site photos (migration 012)
+
+**Run `database/migrations/012-site-photo-captions.sql` once** (Supabase, SQL Editor), AFTER 011 and BEFORE deploying this version. Safe to run again.
+
+Captions of photos uploaded from section pages (the "photo needed" boxes and extra photos) are now text boxes: several lines, up to 1000 characters, with **Markdown** (`**bold**`, `*italic*`, `- list`, `[link](https://...)`; no raw HTML). They show formatted on the section page, in the gallery and in the enlarged photo. The photos written in the code and the cover / in-text captions of posts are unchanged.

@@ -20,3 +20,8 @@
 .md .md-fig { display: block; margin-block: 1.2em; text-align: center; }
 .md .md-fig img { display: block; max-inline-size: 100%; block-size: auto; margin-inline: auto; background: var(--mist); }
 .md .md-cap { display: block; margin-block-start: 8px; font-size: 0.88em; line-height: 1.6; color: var(--muted, var(--text)); }
+
+/* Captions of site photos (several lines, Markdown): smaller than body text */
+.md.md--caption { font-size: 15px; line-height: 1.65; }
+.md.md--caption p, .md.md--caption ul, .md.md--caption ol { margin-block: 0 0.6em; }
+.md.md--caption h2, .md.md--caption h3, .md.md--caption h4 { margin-block: 0.8em 0.3em; font-size: 1.05em; }

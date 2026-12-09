@@ -10,6 +10,7 @@ import type { Photo, Shot } from "@/lib/photos";
 import type { SitePhoto } from "@/lib/site-photos";
 import { reloadSitePhotos, sitePhotoAsPhoto, useSitePhotos } from "@/lib/use-site-photos";
 import { useProfile } from "@/lib/use-profile";
+import { Markdown } from "@/components/markdown";
 import { Credit } from "./credit";
 import { SitePhotoEdit } from "./site-photo-edit";
 import { SitePhotoUpload } from "./site-photo-upload";
@@ -33,7 +34,7 @@ function StaticCard({ p, lang }: { p: Photo; lang: Locale }) {
           <Image src={p.url ?? `/photos/${p.file}`} unoptimized={!!p.url} alt={p.alt[lang]} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
         </div>
         <figcaption className="pg-shot__body">
-          <span className="pg-shot__caption">{p.caption[lang]}</span>
+          {p.url ? <div className="pg-shot__caption"><Markdown text={p.caption[lang]} lang={lang} className="md--caption" /></div> : <span className="pg-shot__caption">{p.caption[lang]}</span>}
           <Credit p={p} lang={lang} />
         </figcaption>
       </figure>

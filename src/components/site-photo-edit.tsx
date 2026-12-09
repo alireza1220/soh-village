@@ -12,6 +12,7 @@ const T = {
   open: { fa: "ویرایش عنوان و نام عکاس (مدیر)", en: "Edit caption and credit (admin)" },
   capFa: { fa: "زیرنویس (فارسی)", en: "Caption (Persian)" },
   capEn: { fa: "زیرنویس (انگلیسی)", en: "Caption (English)" },
+  mdHint: { fa: "زیرنویس می‌تواند چند خط باشد و مارک‌داون بپذیرد: **پررنگ**، *مورب*، «- فهرست»، [پیوند](https://...). تا ۱۰۰۰ حرف.", en: "A caption can have several lines and use Markdown: **bold**, *italic*, “- list”, [link](https://...). Up to 1000 characters." },
   credit: { fa: "عکاس / صاحب عکس", en: "Photographer / owner" },
   license: { fa: "مجوز", en: "Licence" },
   save: { fa: "ذخیره", en: "Save" },
@@ -45,12 +46,13 @@ export function SitePhotoEdit({ lang, photo }: { lang: Locale; photo: SitePhoto 
       <form className="pg-add__form adm" onSubmit={submit} noValidate>
         <div className="field">
           <label className="label" htmlFor={`${uid}-cf`}>{T.capFa[lang]}</label>
-          <input id={`${uid}-cf`} className="input" type="text" lang="fa" dir="rtl" maxLength={SITE_PHOTO_LIMITS.caption} value={capFa} onChange={(e) => setCapFa(e.target.value)} disabled={busy} />
+          <textarea id={`${uid}-cf`} className="textarea" rows={4} lang="fa" dir="rtl" maxLength={SITE_PHOTO_LIMITS.caption} aria-describedby={`${uid}-md`} value={capFa} onChange={(e) => setCapFa(e.target.value)} disabled={busy} />
         </div>
         <div className="field">
           <label className="label" htmlFor={`${uid}-ce`}>{T.capEn[lang]}</label>
-          <input id={`${uid}-ce`} className="input" type="text" lang="en" dir="ltr" maxLength={SITE_PHOTO_LIMITS.caption} value={capEn} onChange={(e) => setCapEn(e.target.value)} disabled={busy} />
+          <textarea id={`${uid}-ce`} className="textarea" rows={4} lang="en" dir="ltr" maxLength={SITE_PHOTO_LIMITS.caption} aria-describedby={`${uid}-md`} value={capEn} onChange={(e) => setCapEn(e.target.value)} disabled={busy} />
         </div>
+        <p id={`${uid}-md`} className="field-hint">{T.mdHint[lang]}</p>
         <div className="field">
           <label className="label" htmlFor={`${uid}-cr`}>{T.credit[lang]}</label>
           <input id={`${uid}-cr`} className="input" type="text" dir="auto" maxLength={SITE_PHOTO_LIMITS.credit} value={credit} onChange={(e) => setCredit(e.target.value)} disabled={busy} />
