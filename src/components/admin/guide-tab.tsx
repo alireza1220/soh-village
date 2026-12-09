@@ -63,6 +63,14 @@ const ITEMS: Item[] = [
     ],
   },
   {
+    title: { fa: "تماس با ما و درخواست‌ها", en: "Contact us and Requests" },
+    steps: [
+      { fa: "بازدیدکنندگان از صفحه‌ی «تماس با ما» می‌نویسند: موضوع، نام، ایمیل یا تلفن و پیام. هر پیام ذخیره می‌شود و در زبانه‌ی «درخواست‌ها» می‌آید؛ تازه‌ها اول‌اند و در «نمای کلی» هم شمرده می‌شوند.", en: "Visitors write from the “Contact us” page: topic, name, email or phone, and a message. Every message is saved and appears in the “Requests” tab, new ones first, and the Overview counts them." },
+      { fa: "هر درخواست را «تازه / خوانده‌شده / انجام‌شده» کنید، یادداشت خصوصی بنویسید یا حذفش کنید. با ایمیل فرستنده‌اش پاسخ بدهید.", en: "Mark each request New / Read / Done, write a private note, or delete it. Reply to the sender by their email." },
+      { fa: "یک ایمیل اطلاع‌رسانی هم به نشانی‌ای که در تنظیمات (CONTACT_NOTIFY_EMAIL) گذاشته‌اید می‌رود و ایمیل فرستنده در آن «پاسخ به» است. اگر فرستاده نشد، «فرستادن دوباره‌ی ایمیل» را بزنید. راه‌اندازی: docs/ENV-VARIABLES.md بخش ۷.", en: "A notification email also goes to the address in the settings (CONTACT_NOTIFY_EMAIL), with the sender's email as Reply-To. If it was not sent, press “Send the email again”. Setup: docs/ENV-VARIABLES.md section 7." },
+    ],
+  },
+  {
     title: { fa: "کاربران (تأیید فروشنده و عکس پروفایل)", en: "Users (verified sellers and profile pictures)" },
     steps: [
       { fa: "نشانی را فقط مدیران می‌بینند. به دیدن فرد بروید، بررسی کنید، سپس «تأیید به‌عنوان فروشنده» را بزنید تا نشان تأیید کنار آگهی‌هایش بیاید.", en: "Only admins see the address. Visit the person, check them, then press “Mark as verified seller” to show the verified badge on their ads." },

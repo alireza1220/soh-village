@@ -23,6 +23,9 @@ const ENV = {
   MANAGE_CODE_SALT: "",
   CRON_SECRET: "cron-t",
   ADMIN_API_KEY: "test-admin-api-key-0123456789abcdef",
+  RESEND_API_KEY: "re_test",
+  CONTACT_NOTIFY_EMAIL: "owner@example.com, second@example.com",
+  RESEND_API_URL: `${MOCK}/__resend/emails`,
 };
 const DAY = 86_400_000;
 
@@ -136,7 +139,7 @@ const postRow = async (id) => (await dump()).posts.find((r) => r.id === id);
 const storageKeys = async (id) => (await dump()).storage.filter((k) => k.startsWith(id + "/"));
 
 // ---------- scenarios ----------
-const ROUTES = ["/api/admin/overview", "/api/admin/listings", "/api/admin/posts", "/api/admin/users", "/api/admin/playground", "/api/admin/site-photos", "/api/admin/site-places"];
+const ROUTES = ["/api/admin/overview", "/api/admin/listings", "/api/admin/posts", "/api/admin/users", "/api/admin/playground", "/api/admin/site-photos", "/api/admin/site-places", "/api/admin/requests"];
 const SAMPLE_BODIES = [
   ["/api/admin/overview", {}],
   ["/api/admin/listings", { action: "list", status: "all" }],
@@ -148,6 +151,7 @@ const SAMPLE_BODIES = [
   ["/api/admin/posts", { action: "delete", id: "11111111-1111-4111-8111-111111111111" }],
   ["/api/admin/posts", { action: "image_sign", id: "11111111-1111-4111-8111-111111111111", ext: "webp" }],
   ["/api/admin/playground", { action: "list" }],
+  ["/api/admin/requests", { action: "list" }],
   ["/api/admin/site-places", { action: "create", section: "tourism", fields: { titleEn: "x" } }],
   ["/api/admin/site-photos", { action: "sign", section: "tourism", ext: "webp" }],
   ["/api/admin/playground", { action: "create", fields: { title: "x" } }],
@@ -1077,6 +1081,103 @@ async function scenarioSitePlaces() {
   check("photos on other cards stay", (await phview("&place_key=eq.tourism/imamzadeh-yusuf")).length === 2);
 }
 
+async function scenarioContact() {
+  section("contact us: public form, email notification, admin requests");
+  await mock("reset");
+  const boss = await mkUser("boss", { role: "admin" });
+  const normal = await mkUser("plain");
+  const R = (body, u = boss) => adm("/api/admin/requests", body, u);
+  const send = (body, o = {}) => api("/api/contact", body, o);
+  const good = { topic: "question", name: "  Reza  ", email: "reza@example.com", phone: "", message: "  Where can I stay in Soh?\n\n\n\nThanks  ", lang: "en", homepage: "" };
+  const mails = async () => (await dump()).resend_mail;
+  const rows = async () => (await dump()).contact_requests;
+
+  check("a good request -> 200 ok", (await send(good)).status === 200);
+  const r1 = (await rows())[0];
+  check("it is stored trimmed, status new, emailed", r1?.name === "Reza" && r1.message === "Where can I stay in Soh?\n\nThanks" && r1.status === "new" && r1.emailed === true && r1.email_error === null && r1.phone === null && r1.user_id === null && typeof r1.ip_hash === "string", JSON.stringify(r1).slice(0, 300));
+  const m = (await mails())[0];
+  check("the notification mail goes to every configured address, with reply-to", (await mails()).length === 1 && m.to.join() === "owner@example.com,second@example.com" && m.reply_to === "reza@example.com" && m.subject === "[Soh Village] Question: Reza" && m.text.includes("Where can I stay in Soh?") && m.text.includes("Name: Reza") && m.from.includes("Soh Village"), JSON.stringify(m).slice(0, 400));
+
+  // validation
+  const bad = async (over, code) => { const r = await send({ ...good, ...over }); return r.status === 400 && r.data.error === code; };
+  check("no name -> request_name_required", await bad({ name: "  " }, "request_name_required"));
+  check("no email and no phone -> request_contact_required", await bad({ email: "", phone: "" }, "request_contact_required"));
+  check("a bad email -> bad_email", await bad({ email: "not-an-email" }, "bad_email"));
+  check("an email with a header-injection newline -> bad_email", await bad({ email: "a@example.com\nbcc: x@example.com" }, "bad_email"));
+  check("a bad phone -> bad_request_phone", await bad({ email: "", phone: "12ab" }, "bad_request_phone"));
+  check("an empty message -> request_message_required", await bad({ message: "   " }, "request_message_required"));
+  check("a message over 2000 -> too_long", await bad({ message: "x".repeat(2001) }, "too_long"));
+  check("an unknown topic -> bad_fields", await bad({ topic: "spam" }, "bad_fields"));
+  check("a name over 80 -> too_long", await bad({ name: "n".repeat(81) }, "too_long"));
+  check("nothing invalid was stored or mailed", (await rows()).length === 1 && (await mails()).length === 1);
+
+  // phone only, Persian digits, Persian page
+  const ph = await send({ ...good, name: "علی", email: "", phone: "۰۹۱۲ ۱۲۳ ۴۵۶۷", message: "سلام", lang: "fa", topic: "share" });
+  const r2 = (await rows()).find((r) => r.name === "علی");
+  check("phone only with Persian digits is accepted and normalised", ph.status === 200 && r2.phone === "09121234567" && r2.email === null && r2.lang === "fa", JSON.stringify(r2));
+  check("a mail without a reply-to when there is no email", (await mails()).at(-1).reply_to === undefined);
+
+  // honeypot
+  const before = (await rows()).length;
+  const hp = await send({ ...good, homepage: "http://spam.example" });
+  check("a filled honeypot answers ok but stores and mails nothing", hp.status === 200 && (await rows()).length === before && (await mails()).length === 2);
+
+  // a logged-in sender is attached; a bad token is ignored
+  const withUser = await send({ ...good, name: "Logged" }, { token: normal.token });
+  check("a logged-in sender is recorded", withUser.status === 200 && (await rows()).find((r) => r.name === "Logged")?.user_id === normal.id);
+  const badTok = await send({ ...good, name: "BadToken" }, { token: "garbage-token" });
+  check("an invalid token is ignored (still sent, no user)", badTok.status === 200 && (await rows()).find((r) => r.name === "BadToken")?.user_id === null);
+
+  // the mail service failing never fails the visitor; the admin can retry
+  await mock("resend-fail?status=500");
+  const fl = await send({ ...good, name: "MailDown" });
+  const rf = (await rows()).find((r) => r.name === "MailDown");
+  check("a mail failure still saves the request and answers ok", fl.status === 200 && rf.emailed === false && rf.email_error === "http_500", JSON.stringify(rf));
+  const stillDown = await R({ action: "resend", id: rf.id });
+  check("resend while the mail service is down -> 502 mail_failed", stillDown.status === 502 && stillDown.data.error === "mail_failed");
+  await mock("resend-fail");
+  const retry = await R({ action: "resend", id: rf.id });
+  check("resend after it recovers marks it emailed", retry.status === 200 && retry.data.request.emailed === true && retry.data.request.emailError === null && (await mails()).at(-1).subject.includes("MailDown"), JSON.stringify(retry.data).slice(0, 200));
+
+  // admin
+  check("non-admin -> 403", (await R({ action: "list" }, normal)).status === 403);
+  check("no login -> 401", (await api("/api/admin/requests", { action: "list" })).status === 401);
+  const list = await R({ action: "list", status: "new" });
+  check("list shows new requests, newest first, with private fields", list.status === 200 && list.data.total === (await rows()).length && list.data.requests[0].name === "MailDown" && list.data.requests.every((x) => x.status === "new") && list.data.requests.some((x) => x.email === "reza@example.com"), JSON.stringify(list.data).slice(0, 300));
+  const q = await R({ action: "list", q: "سلام" });
+  check("search finds the message text", q.data.requests.length === 1 && q.data.requests[0].name === "علی", JSON.stringify(q.data.requests?.map((x) => x.name)));
+  const q2 = await R({ action: "list", q: "09121234567" });
+  check("search finds a phone number", q2.data.requests.length === 1 && q2.data.requests[0].name === "علی");
+  check("a bad status filter -> 400", (await R({ action: "list", status: "nope" })).status === 400);
+  const id = list.data.requests.find((x) => x.name === "Reza").id;
+  const st = await R({ action: "set_status", id, status: "read" });
+  check("set_status read", st.status === 200 && st.data.request.status === "read");
+  check("the read filter shows it, the new filter no longer does", (await R({ action: "list", status: "read" })).data.requests.length === 1 && !(await R({ action: "list", status: "new" })).data.requests.some((x) => x.id === id));
+  check("a bad status -> 400", (await R({ action: "set_status", id, status: "closed" })).status === 400);
+  const nt = await R({ action: "set_note", id, note: "  Called him back  " });
+  check("set_note trims and stores the note", nt.status === 200 && nt.data.request.note === "Called him back");
+  check("a note over 500 -> 400 too_long", (await R({ action: "set_note", id, note: "n".repeat(501) })).data.error === "too_long");
+  check("an empty note clears it", (await R({ action: "set_note", id, note: "" })).data.request.note === null);
+  const ov = await R({ action: "set_status", id, status: "done" });
+  const o = await adm("/api/admin/overview", {}, boss);
+  check("the overview counts requests by status", ov.status === 200 && o.data.counts.requests.done === 1 && o.data.counts.requests.read === 0 && o.data.counts.requests.new === (await rows()).length - 1, JSON.stringify(o.data.counts.requests));
+  check("unknown id -> 404", (await R({ action: "set_status", id: "66666666-6666-4666-8666-666666666666", status: "read" })).status === 404);
+  const del = await R({ action: "delete", id });
+  check("delete removes it for good", del.status === 200 && !(await rows()).some((r) => r.id === id) && (await R({ action: "delete", id })).status === 404);
+
+  // the table is private
+  check("contact_requests is not readable with the public key", (await fetch(`${MOCK}/rest/v1/contact_requests?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } })).status === 401);
+
+  // not configured mail: saved, marked not emailed with a reason
+  // (the app under test has the mail settings, so this is checked through the retry path of a request saved while the service answers 401)
+  // rate limit: 10 per hour per IP
+  await clearRate();
+  const ip = "198.51.100.77";
+  let limited = 0;
+  for (let i = 0; i < 12; i++) if ((await send({ ...good, name: `Burst${i}` }, { ip })).status === 429) limited++;
+  check("more than 10 requests an hour from one IP -> 429 rate_limited", limited === 2, String(limited));
+}
+
 async function scenarioApiKey() {
   section("static admin API key");
   const KEY = ENV.ADMIN_API_KEY;
@@ -1115,6 +1216,7 @@ async function main() {
     await scenarioSitePhotos();
     await scenarioRemoveAvatar();
     await scenarioSitePlaces();
+    await scenarioContact();
     await scenarioUsers();
     await scenarioRate();
     await scenarioApiKey();

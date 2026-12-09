@@ -101,3 +101,10 @@
 .sr-ribbon__t { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; background: var(--mist); color: var(--amber); border: 1px solid var(--amber); font-size: 12.5px; font-weight: 700; line-height: 1.6; }
 .sr-ribbon__i { flex: none; }
 .sr-caution { margin: 0; padding: 8px 12px; background: var(--mist); color: var(--ink); border-inline-start: 4px solid var(--amber); font-size: 14px; line-height: 1.7; }
+
+/* Contact us form */
+.cf-wrap { max-inline-size: 640px; }
+.cf { display: flex; flex-direction: column; gap: 16px; }
+.cf-hp { position: absolute; inset-inline-start: -9999px; inline-size: 1px; block-size: 1px; overflow: hidden; }
+.cf-done { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.cf-done__h { margin: 0; font-size: 22px; }

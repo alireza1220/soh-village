@@ -165,6 +165,14 @@ const guidePages: { path: string; title: L; text: L }[] = [
     text: join([contact.note]),
   },
   {
+    path: "contact",
+    title: { fa: "تماس با ما", en: "Contact us" },
+    text: {
+      fa: "پرسش، پیشنهاد یا گزارش مشکل را برای ما بفرستید.",
+      en: "Send us a question, a suggestion or a problem report.",
+    },
+  },
+  {
     path: "news",
     title: { fa: "خبر و رویداد", en: "News & events" },
     text: {

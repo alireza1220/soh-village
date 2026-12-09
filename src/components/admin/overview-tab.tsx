@@ -21,11 +21,14 @@ const T = {
   blog: { fa: "وبلاگ‌ها", en: "Blog posts" },
   event: { fa: "رویدادها", en: "Events" },
   drafts: { fa: "پیش‌نویس‌ها", en: "Drafts" },
+  newReq: { fa: "درخواست تازه از «تماس با ما»", en: "new requests from Contact us" },
+  noReq: { fa: "درخواست تازه‌ای نیست.", en: "No new requests." },
+  openReq: { fa: "دیدن درخواست‌ها", en: "Show requests" },
   h1: { fa: "آگهی‌ها", en: "Ads" },
   h2: { fa: "مطالب و کاربران", en: "Posts and people" },
 };
 
-export function OverviewTab({ lang, onOpenPending, onForbidden }: { lang: Locale; onOpenPending: () => void; onForbidden: () => void }) {
+export function OverviewTab({ lang, onOpenPending, onOpenRequests, onForbidden }: { lang: Locale; onOpenPending: () => void; onOpenRequests: () => void; onForbidden: () => void }) {
   const [counts, setCounts] = useState<AdminCounts | null>(null);
   const [err, setErr] = useState("");
   const load = useCallback(async () => {
@@ -55,6 +58,13 @@ export function OverviewTab({ lang, onOpenPending, onForbidden }: { lang: Locale
           <h2 id="adm-pend">{p > 0 ? T.pending[lang] : T.live[lang]}</h2>
         </div>
         {p > 0 && <button type="button" className="btn btn--primary" onClick={onOpenPending}>{T.review[lang]}</button>}
+      </section>
+      <section className={`adm-pending${(counts.requests?.new ?? 0) > 0 ? " adm-pending--on" : ""}`} aria-labelledby="adm-req-h">
+        <div>
+          <span className="adm-stat__n">{n.format(counts.requests?.new ?? 0)}</span>
+          <h2 id="adm-req-h">{(counts.requests?.new ?? 0) > 0 ? T.newReq[lang] : T.noReq[lang]}</h2>
+        </div>
+        {(counts.requests?.new ?? 0) > 0 && <button type="button" className="btn btn--primary" onClick={onOpenRequests}>{T.openReq[lang]}</button>}
       </section>
       <h2 className="adm-h">{T.h1[lang]}</h2>
       <ul className="adm-stats">{card(T.approved[lang], live)}{card(T.archived[lang], counts.listings.archived ?? 0)}{card(T.rejected[lang], counts.listings.rejected)}{card(T.removed[lang], counts.listings.removed)}</ul>

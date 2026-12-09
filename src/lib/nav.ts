@@ -15,6 +15,7 @@ const routeLabels: Record<string, L> = {
   references: { fa: "راهنما و منابع", en: "Guide and sources" },
   credits: { fa: "منبع عکس‌ها", en: "Photo credits" },
   contribute: { fa: "مشارکت", en: "Contribute" },
+  contact: { fa: "تماس با ما", en: "Contact us" },
   my: { fa: "آگهی‌های من", en: "My ads" },
   profile: { fa: "مشخصات من", en: "My profile" },
   login: { fa: "ورود", en: "Log in" },
@@ -42,8 +43,8 @@ export const navGroups: NavGroupDef[] = [
   {
     id: "guide",
     label: { fa: "راهنما", en: "Guide" },
-    description: { fa: "گویش، منابع و مشارکت.", en: "Dialect, sources, contributing." },
-    items: [{ slug: "words" }, { slug: "resources" }, { slug: "references" }, { slug: "credits" }, { slug: "contribute" }],
+    description: { fa: "گویش، منابع، مشارکت و تماس.", en: "Dialect, sources, contributing, contact." },
+    items: [{ slug: "words" }, { slug: "resources" }, { slug: "references" }, { slug: "credits" }, { slug: "contribute" }, { slug: "contact" }],
   },
 ];
 

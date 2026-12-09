@@ -20,6 +20,9 @@ Rules that apply to every row:
 | `MANAGE_CODE_SALT` | *retired* | Not needed: **delete it** | Not needed | No | No | Nothing (manage codes no longer exist) |
 | `CRON_SECRET` | **secret** | **Yes, Sensitive, Production** | Only to test the keep-alive route by hand | No | No | The daily keep-alive job that stops Supabase pausing |
 | `ADMIN_API_KEY` | **secret** | Optional, Sensitive, Production | Only when calling the API by hand | No | No | Static key that lets scripts call `/api/admin/*` as an admin (see docs/ADMIN-API.md) |
+| `RESEND_API_KEY` | **secret** | Optional, Sensitive, Production | No | No | No | Sends the "new request" email from the Contact us page (section 7) |
+| `CONTACT_NOTIFY_EMAIL` | private (not public) | Optional, Production | No | No | No | The address(es) that get that email; comma separated (section 7) |
+| `CONTACT_FROM_EMAIL` | private | Optional | No | No | No | The "from" of that email; default `Soh Village <onboarding@resend.dev>` (section 7) |
 
 Not environment variables, but settings you must make elsewhere (details in sections 4 to 6):
 
@@ -139,3 +142,18 @@ Open https://supabase.com/dashboard → project **soh-village** for all of these
 | A short password is accepted or refused unexpectedly | Supabase's minimum length differs from the site's 8 | Authentication → Email → Minimum password length = 8 |
 | Login, confirmation or reset link ends on an error page ("requested path is invalid") | The redirect URL is not in Supabase's list | Section 4, Redirect URLs (all four addresses) |
 | Old manage codes do not work | Manage codes are retired on purpose | The owner logs in; ads posted without an account have no owner and can be edited only in the Table Editor |
+
+---
+
+## 7. Contact us: the notification email (optional)
+
+The Contact us page (`/fa/contact`, `/en/contact`) **always saves** what a visitor sends, and admins read it in the admin area under **Requests**. The email is an extra: it tells you straight away. Without the settings below nothing breaks; each request just says "Notification email not sent" and you can send it later with one button.
+
+1. Create a free account at https://resend.com (100 emails a day, 3,000 a month on the free plan) and, in **API Keys**, make a key with "Sending access".
+2. In Vercel > the project > Settings > Environment Variables add (Production, then redeploy):
+   - `RESEND_API_KEY` = that key (mark **Sensitive**). Never paste it in chat or in the repo.
+   - `CONTACT_NOTIFY_EMAIL` = the address that should get the emails (several: separate with commas).
+   - `CONTACT_FROM_EMAIL` = optional. If you leave it out, the mail comes from `Soh Village <onboarding@resend.dev>`. **Resend only allows that sender towards the email address you registered with** (fine when you are the one being notified). To send to any other address, add and verify your own domain in Resend and use an address on it, for example `Soh Village <contact@soh-village.site>`.
+3. Send a test request from the Contact us page. It shows in Requests with "Notification email sent", and the email arrives with the visitor's address as Reply-To, so replying goes straight to them.
+
+Where the values are used: only on the server (`src/lib/mail.ts`). `RESEND_API_URL` is for the tests only.

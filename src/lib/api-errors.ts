@@ -32,6 +32,11 @@ export const API_ERRORS = {
   bad_comment: { fa: "نظر را بنویسید (تا ۲۰۰۰ حرف).", en: "Write the comment (up to 2000 characters)." },
   too_many_site_photos: { fa: "برای این بخش یا این جعبه عکس به اندازه‌ی کافی گذاشته شده؛ اول یکی را بردارید.", en: "This section or box already has the most photos allowed. Remove one first." },
   too_many_places: { fa: "برای این بخش جای کافی اضافه شده؛ اول یکی را بردارید.", en: "This section already has the most places allowed. Remove one first." },
+  request_name_required: { fa: "نام خود را بنویسید.", en: "Write your name." },
+  request_contact_required: { fa: "یک راه تماس بنویسید: ایمیل یا شماره‌ی تلفن.", en: "Give a way to reach you: an email or a phone number." },
+  bad_request_phone: { fa: "شماره‌ی تلفن درست نیست (فقط رقم، با + برای شماره‌ی خارجی).", en: "That phone number does not look right (digits only, with + for a foreign number)." },
+  request_message_required: { fa: "پیام را بنویسید.", en: "Write your message." },
+  mail_failed: { fa: "ایمیل فرستاده نشد. تنظیم‌های ایمیل را بررسی کنید و دوباره امتحان کنید.", en: "The email could not be sent. Check the mail settings and try again." },
   too_long: { fa: "متن از حد مجاز بلندتر است.", en: "That text is longer than allowed." },
   // ---- listing fields ----
   bad_board: { fa: "این بخش درست نیست.", en: "That section is not valid." },

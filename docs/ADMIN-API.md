@@ -46,6 +46,9 @@ curl -s https://www.soh-village.site/api/admin/overview -X POST \
 | | `{"action":"create","section":"tourism","placeKey":"tourism/imamzadeh-yusuf",...}` | put the photo on a place card: `placeKey` is `<section>/<title slug>` for cards in the code or `p:<place id>` for added places (instead of `shotId`) |
 | `/api/admin/site-places` | `{"action":"create","section":"food","fields":{"titleFa":"..","titleEn":"..","textFa":"..","textEn":"..","status":"reported","source":".."}}` | add a place (card) to a section; texts are Markdown |
 | | `{"action":"update","id":"<uuid>","fields":{...}}` / `{"action":"delete","id":"<uuid>"}` | edit / delete a place (delete also removes its photos) |
+| `/api/admin/requests` | `{"action":"list","status":"new","q":"text"}` | the Contact us requests (status `new` / `read` / `done` / `all`) |
+| | `{"action":"set_status","id":"<uuid>","status":"read"}` / `{"action":"set_note","id":"<uuid>","note":".."}` | mark a request, write your note |
+| | `{"action":"resend","id":"<uuid>"}` / `{"action":"delete","id":"<uuid>"}` | try the notification email again / delete the request |
 | `/api/admin/users` | `{"action":"list","q":"name","verified":false}` | list users (with private address) |
 | | `{"action":"remove_avatar","userId":"<uuid>"}` | remove a profile picture (moderation) |
 | | `{"action":"set_verified","userId":"<uuid>","verified":true}` | verified-seller badge on / off |

@@ -14,16 +14,18 @@ import { OverviewTab } from "./overview-tab";
 import { AdsTab } from "./ads-tab";
 import { PostsTab } from "./posts-tab";
 import { PlaygroundTab } from "./playground-tab";
+import { RequestsTab } from "./requests-tab";
 import { UsersTab } from "./users-tab";
 import { GuideTab } from "./guide-tab";
 
-const TABS = ["overview", "ads", "posts", "playground", "users", "guide"] as const;
+const TABS = ["overview", "ads", "posts", "requests", "playground", "users", "guide"] as const;
 type Tab = (typeof TABS)[number];
 const T = {
   tabs: { fa: "بخش‌های مدیریت", en: "Admin sections" },
   overview: { fa: "نمای کلی", en: "Overview" },
   ads: { fa: "آگهی‌ها", en: "Ads" },
   posts: { fa: "مطالب", en: "Posts" },
+  requests: { fa: "درخواست‌ها", en: "Requests" },
   playground: { fa: "زمین بازی", en: "Playground" },
   users: { fa: "کاربران", en: "Users" },
   guide: { fa: "راهنما", en: "Guide" },
@@ -49,6 +51,7 @@ export function AdminApp({ lang }: { lang: Locale }) {
   const [tab, setTab] = useState<Tab>(fromHash);
   const [visited, setVisited] = useState<Tab[]>(() => [fromHash()]);
   const [adsKey, setAdsKey] = useState(0);
+  const [reqKey, setReqKey] = useState(0);
   const [adsStatus, setAdsStatus] = useState<ListingStatus | "all">("approved");
   const [forbidden, setForbidden] = useState(false);
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -135,9 +138,10 @@ export function AdminApp({ lang }: { lang: Locale }) {
       </div>
       {TABS.filter((t) => visited.includes(t)).map((t) => (
         <div key={t} id={`adm-panel-${t}`} role="tabpanel" aria-labelledby={`adm-tab-${t}`} className="adm-panel" hidden={tab !== t}>
-          {t === "overview" && <OverviewTab lang={lang} onForbidden={onForbidden} onOpenPending={() => { setAdsStatus("pending"); setAdsKey((k) => k + 1); go("ads"); }} />}
+          {t === "overview" && <OverviewTab lang={lang} onForbidden={onForbidden} onOpenPending={() => { setAdsStatus("pending"); setAdsKey((k) => k + 1); go("ads"); }} onOpenRequests={() => { setReqKey((k) => k + 1); go("requests"); }} />}
           {t === "ads" && <AdsTab key={adsKey} lang={lang} initialStatus={adsStatus} onForbidden={onForbidden} />}
           {t === "posts" && <PostsTab lang={lang} onForbidden={onForbidden} />}
+          {t === "requests" && <RequestsTab key={reqKey} lang={lang} initialStatus="new" onForbidden={onForbidden} />}
           {t === "playground" && <PlaygroundTab lang={lang} onForbidden={onForbidden} />}
           {t === "guide" && <GuideTab lang={lang} />}
           {t === "users" && <UsersTab lang={lang} onForbidden={onForbidden} />}

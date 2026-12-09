@@ -33,6 +33,8 @@ export type AdminCounts = {
   users: number;
   admins: number;
   posts: { news: number; blog: number; event: number; drafts: number };
+  /** Contact us requests by status */
+  requests: { new: number; read: number; done: number };
 };
 
 // POST /api/admin/listings
@@ -53,6 +55,13 @@ export type AdminCounts = {
 //   removes the previous cover's objects and any leftovers; { cover: null } removes the cover. delete also removes the cover objects.
 //   fields.priority: "normal" | "featured" | "urgent" (any kind of post). The home page shows urgent posts as a top banner and featured ones as a lower band.
 //   Publishing (published: true) sets published_at the first time only. author_id = the admin's user id on create.
+
+// POST /api/admin/requests   (Contact us requests; private data: names, emails, phones, messages)
+//   body { action: "list", status?: ContactStatus | "all", q?: string, offset?: number }  (page size 50, newest first) -> { ok: true, requests: ContactRequest[], total: number }
+//   body { action: "set_status", id, status: "new" | "read" | "done" } -> { ok: true, request }
+//   body { action: "set_note", id, note: string }   (admin's own note, <= 500 chars, "" clears it) -> { ok: true, request }
+//   body { action: "resend", id }   try the notification email again -> { ok: true, request }   (400 mail_failed when it fails again; the reason is on the request)
+//   body { action: "delete", id } -> { ok: true }
 
 // POST /api/admin/users
 //   body { action: "list", q?: string, offset?: number }  (page size 50)  -> { ok: true, users: AdminUser[], total: number }

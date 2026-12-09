@@ -44,7 +44,7 @@ export const queryOf = (v: unknown): string => (typeof v === "string" ? v.replac
 export const digitsOf = (q: string): string => toAsciiDigits(q).replace(/\D/g, "");
 
 /** Counts rows with one request (count=exact, one row). Returns the number, or the 502 Response. */
-export async function countRows(sb: Sb, table: "listings" | "profiles" | "posts", filter = ""): Promise<number | Response> {
+export async function countRows(sb: Sb, table: "listings" | "profiles" | "posts" | "contact_requests", filter = ""): Promise<number | Response> {
   const res = await fetch(`${sb.url}/rest/v1/${table}?select=${table === "profiles" ? "user_id" : "id"}${filter ? "&" + filter : ""}`, {
     headers: { ...sbHeaders(sb), Prefer: "count=exact", Range: "0-0" },
     cache: "no-store",

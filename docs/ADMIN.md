@@ -181,3 +181,13 @@ Logged in as an admin, on every section page (Tourism, History, Traditions, Food
 - Limits: 12 photos per card, 150 photos and 100 added places per section.
 - Photos attached to a card are shown in that card, not in the page's Photos band; they appear in the gallery.
 - Only admins add and change these; visitors see the result. (A way for the public to send material for review is a separate feature.)
+
+## 21. Contact us and the Requests tab (migration 015)
+
+**Run `database/migrations/015-contact-requests.sql` once** (Supabase, SQL Editor), AFTER 014 and BEFORE deploying this version. Safe to run again. It creates the private table `contact_requests`.
+
+- Visitors write to you from **Contact us** (Explore > Guide menu and the footer, `/fa/contact`). They choose a topic, give a name, an email or a phone number (at least one) and a message of up to 2000 characters. If they are logged in, their name and email are filled in.
+- Every request is **saved** and shows in the **Requests** tab (new ones first; the Overview tab also counts the new ones with a button). For each request you can mark it **New / Read / Done**, write a private **note**, **delete** it, and search.
+- An **email** is also sent to the address(es) in `CONTACT_NOTIFY_EMAIL` (set up in `docs/ENV-VARIABLES.md` section 7). The visitor's email is the Reply-To, so you can answer from your mail app. If the email was not sent (settings missing, the mail service was down), the request says so and has **"Send the email again"**.
+- Spam: a hidden field that bots fill (those requests are dropped), and at most 10 requests an hour from one network address (6 per logged-in user).
+- The messages are private: only admins can read them, and the table cannot be read with the public key. Delete requests you no longer need.

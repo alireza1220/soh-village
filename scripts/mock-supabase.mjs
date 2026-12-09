@@ -36,7 +36,9 @@ const SVC = "svc-key";
 const ANON = "anon-key";
 const DAY = 86_400_000;
 
-const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [] };
+const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [] };
+const resendMail = []; // mail the site "sent" through the Resend API (POST /__resend/emails)
+const resendState = { fail: null }; // HTTP status every send answers (e.g. 500), or null
 let rateSeq = 0;
 const otpLog = []; // magic-link requests
 const mails = []; // every mail Supabase would have sent: { kind: "magiclink"|"signup"|"recovery", email, redirect_to, at }
@@ -51,6 +53,7 @@ const COLUMNS = {
   rate_events: ["id", "ip_hash", "user_id", "kind", "created_at"],
   playground_pages: ["id", "title", "body", "lang", "author_id", "author_name", "created_at", "updated_at"],
   site_photos: ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "author_id", "created_at", "group_id", "place_key"],
+  contact_requests: ["id", "topic", "name", "email", "phone", "message", "lang", "user_id", "ip_hash", "status", "admin_note", "emailed", "email_error", "created_at", "updated_at"],
   site_places: ["id", "section", "title_fa", "title_en", "text_fa", "text_en", "status", "source", "author_id", "created_at", "updated_at"],
   playground_comments: ["id", "page_id", "author_id", "author_name", "quote", "body", "resolved", "created_at"],
 };
@@ -261,6 +264,20 @@ const validSitePlace = (r) => {
   if (r.source != null && (typeof r.source !== "string" || r.source.length > 200)) return "source";
   return null;
 };
+const validContact = (r) => {
+  if (!["question", "suggestion", "problem", "share", "other"].includes(r.topic)) return "topic";
+  if (typeof r.name !== "string" || r.name.length < 1 || r.name.length > 80) return "name";
+  if (r.email != null && (typeof r.email !== "string" || r.email.length > 120)) return "email";
+  if (r.phone != null && (typeof r.phone !== "string" || r.phone.length > 20)) return "phone";
+  if (r.email == null && r.phone == null) return "contact_has_way_to_reply";
+  if (typeof r.message !== "string" || r.message.length < 1 || r.message.length > 2000) return "message";
+  if (!["fa", "en"].includes(r.lang)) return "lang";
+  if (!["new", "read", "done"].includes(r.status)) return "status";
+  if (r.admin_note != null && (typeof r.admin_note !== "string" || r.admin_note.length > 500)) return "admin_note";
+  if (r.email_error != null && (typeof r.email_error !== "string" || r.email_error.length > 100)) return "email_error";
+  if (typeof r.emailed !== "boolean") return "emailed";
+  return null;
+};
 const validComment = (r) => {
   if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 2000) return "body";
   if (r.quote != null && (typeof r.quote !== "string" || r.quote.length > 300)) return "quote";
@@ -295,7 +312,7 @@ async function rest(req, res, url) {
   const key = req.headers["apikey"];
   const bearer = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
   const isView = table in VIEWS;
-  if (!isView && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos", "site_places"].includes(table)) return send(res, 404, { message: "no such table" });
+  if (!isView && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos", "site_places", "contact_requests"].includes(table)) return send(res, 404, { message: "no such table" });
   if (isView) {
     if (![SVC, ANON].includes(key)) return send(res, 401, { message: "Invalid API key" });
   } else if (key !== SVC || (bearer !== "" && bearer !== SVC)) {
@@ -372,6 +389,12 @@ async function rest(req, res, url) {
         const bad = validSitePhoto(row);
         if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
         out.push(row);
+      } else if (table === "contact_requests") {
+        const row = { email: null, phone: null, lang: "fa", user_id: null, ip_hash: null, status: "new", admin_note: null, emailed: false, email_error: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now, updated_at: now };
+        const bad = validContact(row);
+        if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
+        if (row.user_id && ![...users.values()].some((u) => u.id === row.user_id)) return send(res, 409, { code: "23503", message: "violates foreign key constraint: auth.users" });
+        out.push(row);
       } else if (table === "site_places") {
         const row = { title_fa: "", title_en: "", text_fa: "", text_en: "", status: null, source: null, author_id: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now, updated_at: now };
         const bad = validSitePlace(row);
@@ -421,7 +444,7 @@ async function rest(req, res, url) {
     const hit = db[table].filter((r) => matches(r, filters));
     for (const r of hit) {
       const merged = { ...r, ...body };
-      const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : table === "site_photos" ? validSitePhoto(merged) : table === "site_places" ? validSitePlace(merged) : null;
+      const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : table === "site_photos" ? validSitePhoto(merged) : table === "site_places" ? validSitePlace(merged) : table === "contact_requests" ? validContact(merged) : null;
       if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
     }
     for (const r of hit) {
@@ -762,7 +785,7 @@ function admin(req, res, url) {
   const flag = (v) => v === "1" || v === "true";
   if (p === "/__admin/dump") {
     return send(res, 200, {
-      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places,
+      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places, contact_requests: db.contact_requests, resend_mail: resendMail,
       users: [...users.values()].map((u) => ({ id: u.id, email: u.email, has_password: !!u.password, confirmed: u.confirmed })),
       otp: otpLog, mails, confirm_email: authState.confirm,
       storage: [...BUCKETS["listing-images"].store.keys()], avatars: [...BUCKETS.avatars.store.keys()], post_images: [...BUCKETS["post-images"].store.keys()], playground_images: [...BUCKETS["playground-images"].store.keys()], site_photos_files: [...BUCKETS["site-photos"].store.keys()],
@@ -776,11 +799,12 @@ function admin(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === "/__admin/reset") {
-    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
+    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
     for (const b of Object.values(BUCKETS)) b.store.clear();
     authState.fail = null;
     return send(res, 200, { ok: true });
   }
+  if (p === "/__admin/resend-fail") { resendState.fail = sp.get("status") ? Number(sp.get("status")) : null; return send(res, 200, { ok: true, fail: resendState.fail }); } // every mail send answers this status (or ok again)
   if (p === "/__admin/clear-rate") { db.rate_events.length = 0; return send(res, 200, { ok: true }); }
   // Auth switches
   if (p === "/__admin/set-confirm") { authState.confirm = flag(sp.get("on")); return send(res, 200, { ok: true, confirm: authState.confirm }); } // Confirm email ON / OFF
@@ -843,6 +867,14 @@ http
       if (url.pathname.startsWith("/rest/v1/")) return await rest(req, res, url);
       if (url.pathname.startsWith("/auth/v1/")) return await auth(req, res, url);
       if (url.pathname.startsWith("/storage/v1/")) return await storageRoute(req, res, url);
+      if (url.pathname === "/__resend/emails" && req.method === "POST") { // the Resend send-email API: needs "Bearer re_test", records the mail
+        if (req.headers["authorization"] !== "Bearer re_test") return send(res, 401, { name: "missing_api_key", message: "bad key" });
+        if (resendState.fail) return send(res, resendState.fail, { name: "application_error", message: "mock failure" });
+        const body = await readBody(req);
+        if (!body || !Array.isArray(body.to) || typeof body.subject !== "string" || typeof body.text !== "string" || typeof body.from !== "string") return send(res, 422, { name: "validation_error", message: "bad body" });
+        resendMail.push(body);
+        return send(res, 200, { id: randomUUID() });
+      }
       return send(res, 404, { message: "not found" });
     } catch (e) {
       return send(res, 500, { message: String(e) });

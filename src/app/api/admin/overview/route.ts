@@ -15,6 +15,7 @@ export async function POST(req: Request) {
       countRows(sb, "profiles", "role=eq.admin"),
       ...POST_KINDS.map((k) => countRows(sb, "posts", `kind=eq.${k}`)),
       countRows(sb, "posts", "published=eq.false"),
+      ...(["new", "read", "done"] as const).map((st) => countRows(sb, "contact_requests", `status=eq.${st}`)),
     ];
     const out = await Promise.all(jobs);
     const bad = out.find((x): x is Response => x instanceof Response);
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
       users: n[LISTING_STATUSES.length],
       admins: n[LISTING_STATUSES.length + 1],
       posts: { news: n[LISTING_STATUSES.length + 2], blog: n[LISTING_STATUSES.length + 3], event: n[LISTING_STATUSES.length + 4], drafts: n[LISTING_STATUSES.length + 5] },
+      requests: { new: n[LISTING_STATUSES.length + 6], read: n[LISTING_STATUSES.length + 7], done: n[LISTING_STATUSES.length + 8] },
     };
     return json({ ok: true, counts });
   } catch (e) {
