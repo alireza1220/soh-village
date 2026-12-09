@@ -19,6 +19,7 @@ const T = {
   credit: { fa: "عکاس / صاحب عکس", en: "Photographer / owner" },
   license: { fa: "مجوز", en: "Licence" },
   own: { fa: "این عکس مال خودم یا خانواده است، یا اجازه‌ی نشرش را دارم.", en: "This photo is mine or my family's, or I have permission to publish it." },
+  sets: { fa: "می‌توانید چند عکس را با هم انتخاب کنید (زاویه‌های مختلف یک رویداد): در صفحه یک کارت با یک زیرنویس می‌شوند، ولی در گالری هر عکس جداگانه دیده می‌شود.", en: "You can pick several photos at once (different angles of one event): on the page they become one card with one caption, but the gallery shows each photo on its own." },
   hint: { fa: "عکس در مرورگر کوچک می‌شود و مکان و مشخصات دوربین از آن پاک می‌شود. اگر انسان‌ها، به‌ویژه کودکان، در عکس‌اند اول اجازه بگیرید.", en: "The photo is shrunk in the browser, and location and camera details are removed. Ask before showing people, especially children." },
   send: { fa: "بارگذاری", en: "Upload" },
   sending: { fa: "در حال بارگذاری…", en: "Uploading…" },
@@ -29,7 +30,7 @@ const T = {
 
 type Signed = { name: string };
 
-export function SitePhotoUpload({ lang, section, shotId, label }: { lang: Locale; section: string; shotId?: string; label?: string }) {
+export function SitePhotoUpload({ lang, section, shotId, groupId, label }: { lang: Locale; section: string; shotId?: string; /** add angles to this existing photo's set: no captions or credit are asked (the set's are used) */ groupId?: string; label?: string }) {
   const uid = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const [credit, setCredit] = useState(() => { try { return localStorage.getItem("soh.photoCredit") ?? ""; } catch { return ""; } });
@@ -40,39 +41,47 @@ export function SitePhotoUpload({ lang, section, shotId, label }: { lang: Locale
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
+  const [progress, setProgress] = useState("");
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const file = fileRef.current?.files?.[0];
+    const files = Array.from(fileRef.current?.files ?? []);
     setErr(""); setOk("");
-    if (!file) { setErr(T.pick[lang]); return; }
+    if (!files.length) { setErr(T.pick[lang]); return; }
     if (!own) { setErr(T.tick[lang]); return; }
     setBusy(true);
-    let img;
+    // Several files = several angles of one event: the first starts the set (or joins `groupId`), the rest join it.
+    let setId = groupId ?? null;
+    let saved = 0;
     try {
-      img = await processImage(file);
-      URL.revokeObjectURL(img.previewUrl);
-      const sg = await adminCall("site-photos", { action: "sign", section, ext: img.ext });
-      if (!sg.ok) { setErr(errorText(sg.error, lang)); return; }
-      const name = (sg.data as unknown as Signed).name;
-      const up = sg.data.upload as { url?: string } | undefined;
-      if (!up?.url || !name) { setErr(errorText("upload_failed", lang)); return; }
-      const ue = await uploadBlob(up.url, img.full, () => {});
-      if (ue) { setErr(errorText(ue, lang)); return; }
-      const r = await adminCall("site-photos", {
-        action: "create", section, shotId: shotId ?? null,
-        fields: { file: name, width: img.width, height: img.height, captionFa: capFa, captionEn: capEn, credit, license },
-      });
-      if (!r.ok) { setErr(errorText(r.error, lang)); return; }
-      void (r.data.photo as SitePhoto);
-      try { localStorage.setItem("soh.photoCredit", credit); } catch { /* ignore */ }
+      for (let i = 0; i < files.length; i++) {
+        setProgress(files.length > 1 ? `${i + 1} / ${files.length}` : "");
+        const img = await processImage(files[i]);
+        URL.revokeObjectURL(img.previewUrl);
+        const sg = await adminCall("site-photos", { action: "sign", section, ext: img.ext });
+        if (!sg.ok) { setErr(errorText(sg.error, lang)); return; }
+        const name = (sg.data as unknown as Signed).name;
+        const up = sg.data.upload as { url?: string } | undefined;
+        if (!up?.url || !name) { setErr(errorText("upload_failed", lang)); return; }
+        const ue = await uploadBlob(up.url, img.full, () => {});
+        if (ue) { setErr(errorText(ue, lang)); return; }
+        const body: Record<string, unknown> = setId
+          ? { action: "create", section, groupId: setId, fields: { file: name, width: img.width, height: img.height } }
+          : { action: "create", section, shotId: shotId ?? null, fields: { file: name, width: img.width, height: img.height, captionFa: capFa, captionEn: capEn, credit, license } };
+        const r = await adminCall("site-photos", body);
+        if (!r.ok) { setErr(errorText(r.error, lang)); return; }
+        const made = r.data.photo as SitePhoto;
+        if (!setId && files.length > 1) setId = made.id;
+        saved++;
+        if (i === 0 && !groupId) { try { localStorage.setItem("soh.photoCredit", credit); } catch { /* ignore */ } }
+      }
       setOk(T.done[lang]); setCapFa(""); setCapEn(""); setOwn(false);
       if (fileRef.current) fileRef.current.value = "";
-      reloadSitePhotos();
     } catch (x) {
       setErr(errorText(x instanceof PhotoError ? x.code : "unreadable", lang));
     } finally {
-      setBusy(false);
+      setBusy(false); setProgress("");
+      if (saved > 0) reloadSitePhotos();
     }
   };
 
@@ -82,9 +91,10 @@ export function SitePhotoUpload({ lang, section, shotId, label }: { lang: Locale
       <form className="pg-add__form adm" onSubmit={submit} noValidate>
         <div className="field">
           <label className="label" htmlFor={`${uid}-f`}>{T.file[lang]}</label>
-          <input id={`${uid}-f`} ref={fileRef} className="input" type="file" accept="image/*" disabled={busy} aria-describedby={`${uid}-h`} />
-          <span id={`${uid}-h`} className="field-hint">{T.hint[lang]}</span>
+          <input id={`${uid}-f`} ref={fileRef} className="input" type="file" accept="image/*" multiple disabled={busy} aria-describedby={`${uid}-h`} />
+          <span id={`${uid}-h`} className="field-hint">{T.hint[lang]} {!groupId && T.sets[lang]}</span>
         </div>
+        {!groupId && <>
         <div className="field">
           <label className="label" htmlFor={`${uid}-cf`}>{T.capFa[lang]}</label>
           <textarea id={`${uid}-cf`} className="textarea" rows={4} lang="fa" dir="rtl" maxLength={SITE_PHOTO_LIMITS.caption} aria-describedby={`${uid}-md`} value={capFa} onChange={(e) => setCapFa(e.target.value)} disabled={busy} />
@@ -102,8 +112,9 @@ export function SitePhotoUpload({ lang, section, shotId, label }: { lang: Locale
           <label className="label" htmlFor={`${uid}-li`}>{T.license[lang]}</label>
           <input id={`${uid}-li`} className="input" type="text" dir="auto" maxLength={SITE_PHOTO_LIMITS.license} value={license} onChange={(e) => setLicense(e.target.value)} disabled={busy} />
         </div>
+        </>}
         <label className="pg-add__own"><input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} disabled={busy} /> <span>{T.own[lang]}</span></label>
-        <button type="submit" className="btn btn--primary" disabled={busy || !credit.trim()}>{busy ? T.sending[lang] : T.send[lang]}</button>
+        <button type="submit" className="btn btn--primary" disabled={busy || (!groupId && !credit.trim())}>{busy ? `${T.sending[lang]} ${progress}` : T.send[lang]}</button>
         {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
         <p className="adm-msg" role="status" aria-live="polite">{ok}</p>
       </form>

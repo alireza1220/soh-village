@@ -162,3 +162,11 @@ h2.pg-eyebrow:lang(fa) { font-size: 14px; }
 .pg-add > summary { cursor: pointer; font-weight: 600; color: var(--accent-text); min-block-size: 44px; display: flex; align-items: center; }
 .pg-add__form { padding-block: 12px; }
 .pg-add__own { display: flex; align-items: flex-start; gap: 8px; line-height: 1.5; }
+
+/* One event with several photos (angles): thumbnails under the main photo */
+.pg-set__thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 10px 16px 0; list-style: none; }
+.pg-set__thumb { display: block; padding: 0; border: 2px solid var(--line); background: var(--mist); cursor: pointer; }
+.pg-set__thumb img { display: block; inline-size: 56px; block-size: 42px; object-fit: cover; }
+.pg-set__thumb[aria-pressed="true"] { border-color: var(--action); }
+.pg-set__thumb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (pointer: coarse) { .pg-set__thumb img { inline-size: 64px; block-size: 48px; } }

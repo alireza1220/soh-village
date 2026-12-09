@@ -7,7 +7,7 @@ import { isImageName } from "@/lib/listing-images";
 export const SITE_PHOTO_BUCKET = "site-photos";
 export const SITE_PHOTO_MAX_PER_SHOT = 6;
 export const SITE_PHOTO_MAX_PER_SECTION = 30;
-export const SITE_PHOTO_COLUMNS = "id,section,shot_id,file,width,height,caption_fa,caption_en,credit,license,created_at";
+export const SITE_PHOTO_COLUMNS = "id,section,shot_id,file,width,height,caption_fa,caption_en,credit,license,created_at,group_id";
 /** Captions may run to several lines and use Markdown (rendered by the safe <Markdown>: no raw HTML). */
 export const SITE_PHOTO_LIMITS = { caption: 1000, credit: 80, license: 80 } as const;
 export const DEFAULT_LICENSE = "Used with permission";
@@ -18,12 +18,31 @@ export const sitePhotoUrl = (supabaseUrl: string, section: string, name: string)
 export type SitePhoto = {
   id: string; section: string; /** the box it fills, or null for an extra photo */ shotId: string | null; file: string; width: number; height: number;
   captionFa: string | null; captionEn: string | null; credit: string; license: string; createdAt: string;
+  /** photos of one event (angles) share this id (the first photo's id); null = on its own */
+  groupId: string | null;
 };
+
+/** The key a photo belongs to: its set's id, or its own id when it is on its own. */
+export const groupKey = (p: Pick<SitePhoto, "id" | "groupId">): string => p.groupId ?? p.id;
+
+/** Photos grouped into sets (one set per event), in the order of each set's first photo; inside a set oldest first. */
+export function groupSitePhotos(list: SitePhoto[]): SitePhoto[][] {
+  const order: string[] = [];
+  const by = new Map<string, SitePhoto[]>();
+  for (const p of list) {
+    const k = groupKey(p);
+    if (!by.has(k)) { by.set(k, []); order.push(k); }
+    by.get(k)!.push(p);
+  }
+  return order.map((k) => by.get(k)!);
+}
 
 // POST /api/admin/site-photos  (admins only; login or ADMIN_API_KEY)
 //   { action: "sign", section, ext: "webp"|"jpg" }  -> { ok, name, upload: { url, method: "PUT" } }   (one file, <= 600 KB, long edge <= 1280)
-//   { action: "create", section, shotId?, fields: { file, width, height, captionFa?, captionEn?, credit, license? } } -> { ok, photo }   (the file must already be uploaded)
-//   { action: "update", id, fields: { captionFa?, captionEn?, credit?, license? } } -> { ok, photo }
+//   { action: "create", section, shotId?, groupId?, fields: { file, width, height, captionFa?, captionEn?, credit, license? } } -> { ok, photo }   (the file must already be uploaded)
+//        groupId = the id of a photo of the same section: the new photo joins that photo's set (another angle of the same event) and
+//        takes its box, captions, credit and licence (those fields are then not needed). Counts toward the same per-box and per-section limits.
+//   { action: "update", id, fields: { captionFa?, captionEn?, credit?, license? } } -> { ok, photo }   (applies to every photo of the set)
 //   { action: "delete", id } -> { ok }   (row and file)
 // section is "village" or a section slug. shotId (optional) must be a box of that section in `shots`; at most SITE_PHOTO_MAX_PER_SHOT per box and SITE_PHOTO_MAX_PER_SECTION per section.
 export type SitePhotoError = "bad_fields" | "too_long" | "bad_cover";
@@ -83,6 +102,6 @@ const sn = (x: unknown) => (typeof x === "string" && x ? x : null);
 export function sitePhotoFromRow(r: Record<string, unknown>): SitePhoto {
   return {
     id: String(r.id), section: s(r.section), shotId: sn(r.shot_id), file: s(r.file), width: Number(r.width) || 0, height: Number(r.height) || 0,
-    captionFa: sn(r.caption_fa), captionEn: sn(r.caption_en), credit: s(r.credit), license: s(r.license) || DEFAULT_LICENSE, createdAt: s(r.created_at),
+    captionFa: sn(r.caption_fa), captionEn: sn(r.caption_en), credit: s(r.credit), license: s(r.license) || DEFAULT_LICENSE, createdAt: s(r.created_at), groupId: sn(r.group_id),
   };
 }

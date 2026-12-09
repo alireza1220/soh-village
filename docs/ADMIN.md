@@ -160,3 +160,12 @@ In the **Users** tab, a person who has a profile picture shows it next to their 
 **Run `database/migrations/012-site-photo-captions.sql` once** (Supabase, SQL Editor), AFTER 011 and BEFORE deploying this version. Safe to run again.
 
 Captions of photos uploaded from section pages (the "photo needed" boxes and extra photos) are now text boxes: several lines, up to 1000 characters, with **Markdown** (`**bold**`, `*italic*`, `- list`, `[link](https://...)`; no raw HTML). They show formatted on the section page, in the gallery and in the enlarged photo. The photos written in the code and the cover / in-text captions of posts are unchanged.
+
+## 19. Several photos for one event (migration 013) and list markers
+
+**Run `database/migrations/013-site-photo-sets.sql` once** (Supabase, SQL Editor), AFTER 012 and BEFORE deploying this version. Safe to run again. It adds `site_photos.group_id` and exposes it in the public view.
+
+- In the upload form you can now **choose several photos at once** (different angles of the same event). They become one **set**: one card on the section page with one caption and credit, and small thumbnails to switch between the angles. In the **gallery** each photo is still its own tile (with the same caption).
+- Under a card, **"Add more photos of this event (admin)"** adds angles later; the new photos take the set's caption, credit and licence. **"Edit caption and credit"** changes the whole set. **"Remove this photo"** removes only the photo being shown; the others stay together.
+- Limits are unchanged: 6 photos per box and 30 per section (each angle counts).
+- Markdown lists now show their markers everywhere on the site (bullets for `-` lists, numbers for `1.` lists; Persian digits on Persian pages). Before, the base styles hid them.

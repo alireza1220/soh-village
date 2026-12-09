@@ -50,13 +50,13 @@ const COLUMNS = {
   posts: ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published", "published_at", "author_id", "created_at", "updated_at", "priority", "cover", "cover_caption_fa", "cover_caption_en"],
   rate_events: ["id", "ip_hash", "user_id", "kind", "created_at"],
   playground_pages: ["id", "title", "body", "lang", "author_id", "author_name", "created_at", "updated_at"],
-  site_photos: ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "author_id", "created_at"],
+  site_photos: ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "author_id", "created_at", "group_id"],
   playground_comments: ["id", "page_id", "author_id", "author_name", "quote", "body", "resolved", "created_at"],
 };
 const PUBLIC_COLS = ["id", "type", "category", "title", "quantity", "price", "area", "available", "details", "contact_kind", "contact_value", "created_at", "expires_at", "images", "board", "poster_first_name", "poster_avatar", "poster_verified"];
 COLUMNS.public_listings = PUBLIC_COLS;
 const PUBLIC_POST_COLS = ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published_at", "created_at", "priority", "cover", "cover_caption_fa", "cover_caption_en"];
-COLUMNS.public_site_photos = ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "created_at"];
+COLUMNS.public_site_photos = ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "created_at", "group_id"];
 COLUMNS.public_posts = PUBLIC_POST_COLS; // the view: no author_id, no published flag, published rows only
 const TYPES = ["sell", "need", "service", "seeking", "hiring", "offer", "rent"];
 const BOARD_IDS = ["market", "careers", "needs", "property"];
@@ -240,6 +240,7 @@ const validPage = (r) => {
 const validSitePhoto = (r) => {
   if (!/^[a-z0-9-]{2,40}$/.test(r.section ?? "")) return "section";
   if (r.shot_id != null && !/^[a-z0-9-]{2,40}$/.test(r.shot_id)) return "shot_id";
+  if (r.group_id != null && !UUID_RE.test(String(r.group_id))) return "group_id"; // migration 013
   if (!/^[a-z0-9]{10,16}\.(webp|jpg)$/.test(r.file ?? "")) return "file";
   for (const k of ["width", "height"]) if (!Number.isInteger(r[k]) || r[k] < 1 || r[k] > 6000) return k;
   for (const k of ["caption_fa", "caption_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 1000)) return k; // migration 012: 1000
@@ -354,7 +355,7 @@ async function rest(req, res, url) {
         if (row.author_id && ![...users.values()].some((u) => u.id === row.author_id)) return send(res, 409, { code: "23503", message: "violates foreign key constraint: auth.users" });
         out.push(row);
       } else if (table === "site_photos") {
-        const row = { shot_id: null, caption_fa: null, caption_en: null, license: "Used with permission", author_id: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now };
+        const row = { shot_id: null, group_id: null, caption_fa: null, caption_en: null, license: "Used with permission", author_id: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now };
         const bad = validSitePhoto(row);
         if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
         out.push(row);

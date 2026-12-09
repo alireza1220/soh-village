@@ -40,14 +40,27 @@ export async function POST(req: Request) {
         return json({ ok: true, name, upload: { url, method: "PUT" } });
       }
 
-      // create: the box (if any) must belong to this section; limits; the file must really be in storage.
+      // create: the box (if any) must belong to this section; a groupId joins an existing set (another angle of the same event).
       let shotId: string | null = null;
-      if (b.shotId !== undefined && b.shotId !== null) {
+      let setKey: string | null = null;
+      let fieldsIn: unknown = b.fields;
+      if (b.groupId !== undefined && b.groupId !== null) {
+        if (typeof b.groupId !== "string" || !UUID.test(b.groupId)) return json({ error: "bad_fields" }, 400);
+        const hr = await fetch(`${base}?select=*&id=eq.${b.groupId}&limit=1`, { headers, cache: "no-store" });
+        if (!hr.ok) return failure("admin_site_photo_head", hr);
+        const head = ((await hr.json()) as Row[])[0];
+        if (!head || head.section !== section) return json({ error: "bad_fields" }, 400);
+        setKey = typeof head.group_id === "string" ? head.group_id : String(head.id);
+        shotId = typeof head.shot_id === "string" ? head.shot_id : null;
+        const f = b.fields && typeof b.fields === "object" && !Array.isArray(b.fields) ? (b.fields as Record<string, unknown>) : {};
+        // The new angle takes the set's box, captions, credit and licence; only the file and its size come from the request.
+        fieldsIn = { file: f.file, width: f.width, height: f.height, captionFa: head.caption_fa, captionEn: head.caption_en, credit: head.credit, license: head.license };
+      } else if (b.shotId !== undefined && b.shotId !== null) {
         const shot = shots.find((s) => s.id === b.shotId);
         if (!shot || shot.section !== section) return json({ error: "bad_fields" }, 400);
         shotId = shot.id;
       }
-      const parsed = parseSitePhotoInput(b.fields, "create");
+      const parsed = parseSitePhotoInput(fieldsIn, "create");
       if (!parsed.ok) return json({ error: parsed.error }, 400);
       const nSection = await countRows(sb, `section=eq.${section}`);
       const nShot = shotId ? await countRows(sb, `shot_id=eq.${shotId}`) : 0;
@@ -58,7 +71,7 @@ export async function POST(req: Request) {
       if (!present) return json({ error: "upload_failed" }, 502);
       const o = present.find((x) => x.name === file);
       if (!o || o.size > MAX_FILE_BYTES || !OK_MIME.includes(o.mimetype)) return json({ error: "bad_cover" }, 400);
-      const row = { ...parsed.value, section, shot_id: shotId, author_id: user.id || null };
+      const row = { ...parsed.value, section, shot_id: shotId, group_id: setKey, author_id: user.id || null };
       const res = await fetch(base, { method: "POST", headers: writeHeaders(headers), body: JSON.stringify(row), cache: "no-store" });
       if (!res.ok) return failure("admin_site_photo_create", res);
       const r = ((await res.json()) as Row[])[0];
@@ -80,9 +93,16 @@ export async function POST(req: Request) {
       const parsed = parseSitePhotoInput(b.fields, "update");
       if (!parsed.ok) return json({ error: parsed.error }, 400);
       if (Object.keys(parsed.value).length === 0) return json({ error: "bad_fields" }, 400);
-      const res = await fetch(`${base}?id=eq.${id}`, { method: "PATCH", headers: writeHeaders(headers), body: JSON.stringify(parsed.value), cache: "no-store" });
+      // Captions, credit and licence belong to the whole set: every angle of the event gets the change.
+      const gr = await fetch(`${base}?select=id,group_id&id=eq.${id}&limit=1`, { headers, cache: "no-store" });
+      if (!gr.ok) return failure("admin_site_photo_find", gr);
+      const cur = ((await gr.json()) as Row[])[0];
+      if (!cur) return json({ error: "not_found" }, 404);
+      const key = typeof cur.group_id === "string" ? cur.group_id : id;
+      const res = await fetch(`${base}?or=${encodeURIComponent(`(id.eq.${key},group_id.eq.${key})`)}`, { method: "PATCH", headers: writeHeaders(headers), body: JSON.stringify(parsed.value), cache: "no-store" });
       if (!res.ok) return failure("admin_site_photo_update", res);
-      const r = ((await res.json()) as Row[])[0];
+      const rows = (await res.json()) as Row[];
+      const r = rows.find((x) => String(x.id) === id) ?? rows[0];
       if (!r) return json({ error: "not_found" }, 404);
       return json({ ok: true, photo: sitePhotoFromRow(r) });
     }

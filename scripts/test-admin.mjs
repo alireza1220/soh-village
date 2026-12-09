@@ -938,6 +938,29 @@ async function scenarioSitePhotos() {
   check("delete removes the row and its file", del.status === 200 && (await view()).length === 3 && (await files()).length === before - 1, String((await files()).length));
   check("delete again -> 404", (await S({ action: "delete", id: ex.data.photo.id })).status === 404);
 
+  // sets: several angles of one event share one caption (one card on the page), but each is its own row (own gallery tile)
+  const h = await upload("tourism");
+  const head = await S({ action: "create", section: "tourism", shotId: "yusuf", fields: { file: h.name, width: 1280, height: 720, captionFa: "نمای اول", captionEn: "View one", credit: "Al", license: "CC BY 4.0" } });
+  check("a first photo has no set yet", head.status === 200 && head.data.photo.groupId === null);
+  const a1 = await upload("tourism"), a2 = await upload("tourism");
+  const ang1 = await S({ action: "create", section: "tourism", groupId: head.data.photo.id, fields: { file: a1.name, width: 800, height: 600, captionEn: "IGNORED", credit: "Someone else" } });
+  check("an angle joins the set and takes its box, captions, credit and licence", ang1.status === 200 && ang1.data.photo.groupId === head.data.photo.id && ang1.data.photo.shotId === "yusuf" && ang1.data.photo.captionEn === "View one" && ang1.data.photo.captionFa === "نمای اول" && ang1.data.photo.credit === "Al" && ang1.data.photo.license === "CC BY 4.0", JSON.stringify(ang1.data).slice(0, 300));
+  const ang2 = await S({ action: "create", section: "tourism", groupId: ang1.data.photo.id, fields: { file: a2.name, width: 800, height: 600 } });
+  check("joining through another member of the set uses the same set id", ang2.status === 200 && ang2.data.photo.groupId === head.data.photo.id);
+  const wrong = await upload("stay");
+  check("an angle of a photo from another section -> 400", (await S({ action: "create", section: "stay", groupId: head.data.photo.id, fields: { file: wrong.name, width: 10, height: 10 } })).status === 400);
+  check("an unknown or malformed groupId -> 400", (await S({ action: "create", section: "tourism", groupId: "66666666-6666-4666-8666-666666666666", fields: { file: a1.name, width: 10, height: 10 } })).status === 400 && (await S({ action: "create", section: "tourism", groupId: "nope", fields: { file: a1.name, width: 10, height: 10 } })).status === 400);
+  const setRows = (await view("&shot_id=eq.yusuf")).sort((x, y) => x.created_at < y.created_at ? -1 : 1);
+  check("the public view lists every angle as its own row (gallery tiles) with the set id", setRows.length === 3 && setRows.filter((r) => r.group_id === head.data.photo.id).length === 2 && new Set(setRows.map((r) => r.file)).size === 3, JSON.stringify(setRows.map((r) => [r.file, r.group_id])));
+  const edit = await S({ action: "update", id: ang2.data.photo.id, fields: { captionEn: "View one (all angles)", credit: "Al's archive" } });
+  const after = await view("&shot_id=eq.yusuf");
+  check("editing one angle changes the whole set", edit.status === 200 && after.length === 3 && after.every((r) => r.caption_en === "View one (all angles)" && r.credit === "Al's archive" && r.caption_fa === "نمای اول"), JSON.stringify(after.map((r) => [r.caption_en, r.credit])));
+  const delHead = await S({ action: "delete", id: head.data.photo.id });
+  check("removing the first photo keeps the other angles together", delHead.status === 200 && (await view("&shot_id=eq.yusuf")).length === 2);
+  const a3 = await upload("tourism");
+  const ang3 = await S({ action: "create", section: "tourism", groupId: ang1.data.photo.id, fields: { file: a3.name, width: 800, height: 600 } });
+  check("a new angle can still join after the first photo is gone", ang3.status === 200 && ang3.data.photo.groupId === head.data.photo.id && ang3.data.photo.captionEn === "View one (all angles)", JSON.stringify(ang3.data).slice(0, 200));
+
   // limits
   const cap = await mkUser("cap", { role: "admin" });
   let last = null;

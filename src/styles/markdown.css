@@ -8,6 +8,9 @@
 .md h3 { font-size: 1.15em; }
 .md h4 { font-size: 1.02em; }
 .md ul, .md ol { padding-inline-start: 1.4em; }
+.md ul { list-style: disc; }
+.md ol { list-style: decimal; }
+.md[lang="fa"] ol { list-style-type: persian; }
 .md li { margin-block: 0.25em; }
 .md a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
 .md blockquote { padding: 4px 16px; border-inline-start: 4px solid var(--turq); background: var(--mist); color: var(--text); }
