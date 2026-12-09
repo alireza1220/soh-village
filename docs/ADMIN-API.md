@@ -43,6 +43,9 @@ curl -s https://www.soh-village.site/api/admin/overview -X POST \
 | `/api/admin/site-photos` | `{"action":"sign","section":"tourism","ext":"webp"}` | signed upload URL for a section photo (`section` is `village` or a section slug) |
 | | `{"action":"create","section":"tourism","shotId":"golileh","fields":{"file":"<name>","width":1280,"height":720,"credit":"..","captionFa":"..","captionEn":"..","license":".."}}` | publish the uploaded file; `shotId` (optional) fills a "photo needed" box |
 | | `{"action":"update","id":"<uuid>","fields":{...}}` / `{"action":"delete","id":"<uuid>"}` | edit captions, credit, licence / remove photo and file |
+| | `{"action":"create","section":"tourism","placeKey":"tourism/imamzadeh-yusuf",...}` | put the photo on a place card: `placeKey` is `<section>/<title slug>` for cards in the code or `p:<place id>` for added places (instead of `shotId`) |
+| `/api/admin/site-places` | `{"action":"create","section":"food","fields":{"titleFa":"..","titleEn":"..","textFa":"..","textEn":"..","status":"reported","source":".."}}` | add a place (card) to a section; texts are Markdown |
+| | `{"action":"update","id":"<uuid>","fields":{...}}` / `{"action":"delete","id":"<uuid>"}` | edit / delete a place (delete also removes its photos) |
 | `/api/admin/users` | `{"action":"list","q":"name","verified":false}` | list users (with private address) |
 | | `{"action":"remove_avatar","userId":"<uuid>"}` | remove a profile picture (moderation) |
 | | `{"action":"set_verified","userId":"<uuid>","verified":true}` | verified-seller badge on / off |

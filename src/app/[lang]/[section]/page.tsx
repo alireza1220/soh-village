@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Blocks, cardAnchors } from "@/components/blocks";
 import { PageBanner, bannerPhoto } from "@/components/page-banner";
 import { PhotoStrip } from "@/components/photo-strip";
+import { SectionPlaces } from "@/components/section-places";
 import { MarketBoard } from "@/components/market-board";
 import { AuthGate } from "@/components/auth-gate";
 import { ListingForm } from "@/components/listing-form";
@@ -72,7 +73,8 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
                 </Link>
               </p>
             )}
-            <Blocks blocks={blocks} lang={lang} />
+            <Blocks blocks={blocks} lang={lang} section={s.slug} />
+            {!board && <SectionPlaces section={s.slug} lang={lang} />}
             <MediaBlock section={s.slug} lang={lang} items={media} />
             {board && (
               <section className="pg-form" aria-labelledby="pg-form-title">

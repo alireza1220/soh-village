@@ -24,8 +24,8 @@ export const navGroups: NavGroupDef[] = [
   {
     id: "explore",
     label: { fa: "کاوش", en: "Explore" },
-    description: { fa: "تاریخ، مردم، آیین‌ها، عکس‌ها و ویدیوها.", en: "History, people, traditions, photos and videos." },
-    items: [{ slug: "news" }, { slug: "history" }, { slug: "tourism" }, { slug: "people" }, { slug: "traditions" }, { slug: "photos" }, { slug: "map" }],
+    description: { fa: "تاریخ، مردم، آیین‌ها، غذا، عکس‌ها و ویدیوها.", en: "History, people, traditions, food, photos and videos." },
+    items: [{ slug: "news" }, { slug: "history" }, { slug: "tourism" }, { slug: "people" }, { slug: "traditions" }, { slug: "food" }, { slug: "photos" }, { slug: "map" }],
   },
   {
     id: "plan",

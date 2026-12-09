@@ -55,6 +55,14 @@ const ITEMS: Item[] = [
     ],
   },
   {
+    title: { fa: "جاهای هر بخش: عکس، توضیح و جای تازه (از جمله غذا و میوه‌ها)", en: "Places on each page: photos, notes and new places (including Food and fruits)" },
+    steps: [
+      { fa: "هر کارت جا (مثل «امامزاده یوسف») پایین‌اش «افزودن عکس و توضیح» دارد. یک یا چند عکس انتخاب کنید و زیرنویس چندخطی با مارک‌داون، نام عکاس و مجوز را بنویسید. عکس‌ها داخل همان کارت می‌آیند و در گالری جداگانه دیده می‌شوند.", en: "Every place card (like “Imamzadeh Yusuf”) has “Add photos with an explanation” at its bottom. Pick one or several photos and write the multi-line Markdown caption, credit and licence. The photos show inside that card and, in the gallery, each on its own." },
+      { fa: "«افزودن جای تازه» در پایین هر صفحه یک کارت تازه می‌سازد: نام فارسی و انگلیسی، توضیح چندخطی (مارک‌داون)، برچسب اعتبار (گزارش‌شده، تأییدنشده، از خانواده) و منبع. هر جای تازه «ویرایش» و «حذف این جا» دارد؛ حذف، عکس‌هایش را هم پاک می‌کند.", en: "“Add a place” at the bottom of each page creates a new card: Persian and English name, multi-line Markdown description, a label (reported, unverified, from family) and a source. Each new place has “Edit” and “Delete this place”; deleting also removes its photos." },
+      { fa: "بخش تازه‌ی «غذا و میوه‌ها» (منوی کاوش) برای هر غذا و میوه است: هر کدام را جای تازه‌ای با عکس و توضیح اضافه کنید.", en: "The new “Food and fruits” page (Explore menu) is for each dish and fruit: add each as a place with photos and notes." },
+    ],
+  },
+  {
     title: { fa: "کاربران (تأیید فروشنده و عکس پروفایل)", en: "Users (verified sellers and profile pictures)" },
     steps: [
       { fa: "نشانی را فقط مدیران می‌بینند. به دیدن فرد بروید، بررسی کنید، سپس «تأیید به‌عنوان فروشنده» را بزنید تا نشان تأیید کنار آگهی‌هایش بیاید.", en: "Only admins see the address. Visit the person, check them, then press “Mark as verified seller” to show the verified badge on their ads." },

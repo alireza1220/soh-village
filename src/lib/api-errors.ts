@@ -31,6 +31,7 @@ export const API_ERRORS = {
   too_many_page_images: { fa: "حداکثر ۴۰ عکس در یک صفحه‌ی زمین بازی می‌شود گذاشت.", en: "A playground page can hold up to 40 images." },
   bad_comment: { fa: "نظر را بنویسید (تا ۲۰۰۰ حرف).", en: "Write the comment (up to 2000 characters)." },
   too_many_site_photos: { fa: "برای این بخش یا این جعبه عکس به اندازه‌ی کافی گذاشته شده؛ اول یکی را بردارید.", en: "This section or box already has the most photos allowed. Remove one first." },
+  too_many_places: { fa: "برای این بخش جای کافی اضافه شده؛ اول یکی را بردارید.", en: "This section already has the most places allowed. Remove one first." },
   too_long: { fa: "متن از حد مجاز بلندتر است.", en: "That text is longer than allowed." },
   // ---- listing fields ----
   bad_board: { fa: "این بخش درست نیست.", en: "That section is not valid." },

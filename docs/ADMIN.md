@@ -169,3 +169,15 @@ Captions of photos uploaded from section pages (the "photo needed" boxes and ext
 - Under a card, **"Add more photos of this event (admin)"** adds angles later; the new photos take the set's caption, credit and licence. **"Edit caption and credit"** changes the whole set. **"Remove this photo"** removes only the photo being shown; the others stay together.
 - Limits are unchanged: 6 photos per box and 30 per section (each angle counts).
 - Markdown lists now show their markers everywhere on the site (bullets for `-` lists, numbers for `1.` lists; Persian digits on Persian pages). Before, the base styles hid them.
+
+## 20. Photos and notes on every place card, new places, Food and fruits (migration 014)
+
+**Run `database/migrations/014-site-places.sql` once** (Supabase, SQL Editor), AFTER 013 and BEFORE deploying this version. Safe to run again. It adds `site_photos.place_key`, the table `site_places` and the public views.
+
+Logged in as an admin, on every section page (Tourism, History, Traditions, Food and fruits, ...):
+- **Every place card** (the cards written in the code, such as "Imamzadeh Yusuf") has **"Add photos with an explanation (admin)"** at its bottom. Choose one or several photos (angles), write the caption in each language (several lines, Markdown), the credit and licence. The photos show inside that card as one set with thumbnails; each photo is also a separate tile in the gallery.
+- **"Add a place (admin)"** at the end of the page creates a new card: Persian and English name, description (several lines, Markdown), a label (reported / unverified / from family) and a source. It looks like the other cards. Each added place has **Edit** and **Delete this place** (delete also removes its photos), and its own "Add photos with an explanation".
+- The new section **Food and fruits** (غذا و میوه‌ها, under Explore) works the same way: add each dish or fruit as a place with photos. It starts with the existing "Local foods and games" card.
+- Limits: 12 photos per card, 150 photos and 100 added places per section.
+- Photos attached to a card are shown in that card, not in the page's Photos band; they appear in the gallery.
+- Only admins add and change these; visitors see the result. (A way for the public to send material for review is a separate feature.)

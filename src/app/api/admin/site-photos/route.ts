@@ -5,11 +5,18 @@ import { newCoverName } from "@/lib/post-images";
 import { failure, json, sbHeaders, UUID, type Row, type Sb } from "@/lib/server-guard";
 import { sectionBySlug } from "@/lib/site";
 import { listObjects, removeObjects, signUpload } from "@/lib/storage";
-import { parseSitePhotoInput, SITE_PHOTO_BUCKET, SITE_PHOTO_MAX_PER_SECTION, SITE_PHOTO_MAX_PER_SHOT, sitePhotoFromRow, sitePhotoPath } from "@/lib/site-photos";
+import { isPlaceKey, staticCardKey } from "@/lib/place-keys";
+import { parseSitePhotoInput, SITE_PHOTO_BUCKET, SITE_PHOTO_MAX_PER_PLACE, SITE_PHOTO_MAX_PER_SECTION, SITE_PHOTO_MAX_PER_SHOT, sitePhotoFromRow, sitePhotoPath } from "@/lib/site-photos";
 
 // POST /api/admin/site-photos  (admins only; see src/lib/site-photos.ts)  photos for the "photo needed" boxes and extra photos of a section.
 const writeHeaders = (h: Record<string, string>) => ({ ...h, "Content-Type": "application/json", Prefer: "return=representation" });
 const OK_MIME = ["image/webp", "image/jpeg"];
+/** Keys of the cards written in the code for one section (e.g. "tourism/imamzadeh-yusuf"). */
+function staticKeys(section: string): Set<string> {
+  const out = new Set<string>();
+  for (const b of sectionBySlug(section)?.blocks ?? []) if (b.t === "cards") for (const c of b.items) out.add(staticCardKey(section, c.title.en));
+  return out;
+}
 const validSection = (v: unknown): v is string => typeof v === "string" && (v === "village" || !!sectionBySlug(v));
 
 async function countRows(sb: Sb, filter: string): Promise<number | null> {
@@ -43,6 +50,7 @@ export async function POST(req: Request) {
       // create: the box (if any) must belong to this section; a groupId joins an existing set (another angle of the same event).
       let shotId: string | null = null;
       let setKey: string | null = null;
+      let placeKey: string | null = null;
       let fieldsIn: unknown = b.fields;
       if (b.groupId !== undefined && b.groupId !== null) {
         if (typeof b.groupId !== "string" || !UUID.test(b.groupId)) return json({ error: "bad_fields" }, 400);
@@ -52,9 +60,21 @@ export async function POST(req: Request) {
         if (!head || head.section !== section) return json({ error: "bad_fields" }, 400);
         setKey = typeof head.group_id === "string" ? head.group_id : String(head.id);
         shotId = typeof head.shot_id === "string" ? head.shot_id : null;
+        placeKey = typeof head.place_key === "string" ? head.place_key : null;
         const f = b.fields && typeof b.fields === "object" && !Array.isArray(b.fields) ? (b.fields as Record<string, unknown>) : {};
         // The new angle takes the set's box, captions, credit and licence; only the file and its size come from the request.
         fieldsIn = { file: f.file, width: f.width, height: f.height, captionFa: head.caption_fa, captionEn: head.caption_en, credit: head.credit, license: head.license };
+      } else if (b.placeKey !== undefined && b.placeKey !== null) {
+        // A card: one written in the code (it must exist in this section) or a place an admin added to this section. Not together with a box.
+        if (b.shotId !== undefined && b.shotId !== null) return json({ error: "bad_fields" }, 400);
+        if (!isPlaceKey(b.placeKey)) return json({ error: "bad_fields" }, 400);
+        if (b.placeKey.startsWith("p:")) {
+          const pr = await fetch(`${sb.url}/rest/v1/site_places?select=id,section&id=eq.${b.placeKey.slice(2)}&limit=1`, { headers, cache: "no-store" });
+          if (!pr.ok) return failure("admin_site_photo_place", pr);
+          const pl = ((await pr.json()) as Row[])[0];
+          if (!pl || pl.section !== section) return json({ error: "bad_fields" }, 400);
+        } else if (!staticKeys(section).has(b.placeKey)) return json({ error: "bad_fields" }, 400);
+        placeKey = b.placeKey;
       } else if (b.shotId !== undefined && b.shotId !== null) {
         const shot = shots.find((s) => s.id === b.shotId);
         if (!shot || shot.section !== section) return json({ error: "bad_fields" }, 400);
@@ -64,14 +84,19 @@ export async function POST(req: Request) {
       if (!parsed.ok) return json({ error: parsed.error }, 400);
       const nSection = await countRows(sb, `section=eq.${section}`);
       const nShot = shotId ? await countRows(sb, `shot_id=eq.${shotId}`) : 0;
-      if (nSection === null || nShot === null) return json({ error: "store_failed" }, 502);
-      if (nSection >= SITE_PHOTO_MAX_PER_SECTION || nShot >= SITE_PHOTO_MAX_PER_SHOT) return json({ error: "too_many_site_photos" }, 400);
+      const nPlace = placeKey ? await countRows(sb, `place_key=eq.${encodeURIComponent(placeKey)}`) : 0;
+      if (nSection === null || nShot === null || nPlace === null) return json({ error: "store_failed" }, 502);
+      if (nSection >= SITE_PHOTO_MAX_PER_SECTION || nShot >= SITE_PHOTO_MAX_PER_SHOT || nPlace >= SITE_PHOTO_MAX_PER_PLACE) return json({ error: "too_many_site_photos" }, 400);
       const file = String(parsed.value.file);
       const present = await listObjects(sb, section, SITE_PHOTO_BUCKET);
       if (!present) return json({ error: "upload_failed" }, 502);
       const o = present.find((x) => x.name === file);
       if (!o || o.size > MAX_FILE_BYTES || !OK_MIME.includes(o.mimetype)) return json({ error: "bad_cover" }, 400);
-      const row = { ...parsed.value, section, shot_id: shotId, group_id: setKey, author_id: user.id || null };
+      // One stored file belongs to one photo row (a double submit must not create two rows that share, and later lose, the file).
+      const dup = await fetch(`${base}?select=id&section=eq.${section}&file=eq.${encodeURIComponent(file)}&limit=1`, { headers, cache: "no-store" });
+      if (!dup.ok) return failure("admin_site_photo_dup", dup);
+      if (((await dup.json()) as Row[]).length) return json({ error: "bad_cover" }, 400);
+      const row = { ...parsed.value, section, shot_id: shotId, place_key: placeKey, group_id: setKey, author_id: user.id || null };
       const res = await fetch(base, { method: "POST", headers: writeHeaders(headers), body: JSON.stringify(row), cache: "no-store" });
       if (!res.ok) return failure("admin_site_photo_create", res);
       const r = ((await res.json()) as Row[])[0];

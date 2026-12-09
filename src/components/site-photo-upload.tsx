@@ -25,12 +25,13 @@ const T = {
   sending: { fa: "در حال بارگذاری…", en: "Uploading…" },
   done: { fa: "عکس بارگذاری شد و همین حالا دیده می‌شود.", en: "Photo uploaded. It shows now." },
   pick: { fa: "یک عکس انتخاب کنید.", en: "Choose a photo." },
+  savedSoFar: { fa: "ذخیره شد؛ بقیه را دوباره بفرستید", en: "saved; send the rest again" },
   tick: { fa: "تأیید کنید که اجازه‌ی نشر عکس را دارید.", en: "Confirm that you may publish this photo." },
 };
 
 type Signed = { name: string };
 
-export function SitePhotoUpload({ lang, section, shotId, groupId, label }: { lang: Locale; section: string; shotId?: string; /** add angles to this existing photo's set: no captions or credit are asked (the set's are used) */ groupId?: string; label?: string }) {
+export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, label }: { lang: Locale; section: string; shotId?: string; /** the card the photos belong to (see place-keys.ts) */ placeKey?: string; /** add angles to this existing photo's set: no captions or credit are asked (the set's are used) */ groupId?: string; label?: string }) {
   const uid = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const [credit, setCredit] = useState(() => { try { return localStorage.getItem("soh.photoCredit") ?? ""; } catch { return ""; } });
@@ -42,6 +43,7 @@ export function SitePhotoUpload({ lang, section, shotId, groupId, label }: { lan
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
   const [progress, setProgress] = useState("");
+  const setRef = useRef<string | null>(null); // the set a partly failed upload already started, so a retry joins it instead of starting another
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -51,34 +53,44 @@ export function SitePhotoUpload({ lang, section, shotId, groupId, label }: { lan
     if (!own) { setErr(T.tick[lang]); return; }
     setBusy(true);
     // Several files = several angles of one event: the first starts the set (or joins `groupId`), the rest join it.
-    let setId = groupId ?? null;
+    let setId = groupId ?? setRef.current ?? null;
     let saved = 0;
+    const leave = (msg: string) => {
+      // Keep only the photos that did not get saved in the file box, so pressing Upload again does not repeat the ones that did.
+      setErr(saved > 0 ? `${msg} (${saved} / ${files.length} ${T.savedSoFar[lang]})` : msg);
+      if (saved > 0 && fileRef.current) {
+        const dt = new DataTransfer();
+        files.slice(saved).forEach((f) => dt.items.add(f));
+        fileRef.current.files = dt.files;
+      }
+    };
     try {
       for (let i = 0; i < files.length; i++) {
         setProgress(files.length > 1 ? `${i + 1} / ${files.length}` : "");
         const img = await processImage(files[i]);
         URL.revokeObjectURL(img.previewUrl);
         const sg = await adminCall("site-photos", { action: "sign", section, ext: img.ext });
-        if (!sg.ok) { setErr(errorText(sg.error, lang)); return; }
+        if (!sg.ok) { leave(errorText(sg.error, lang)); return; }
         const name = (sg.data as unknown as Signed).name;
         const up = sg.data.upload as { url?: string } | undefined;
-        if (!up?.url || !name) { setErr(errorText("upload_failed", lang)); return; }
+        if (!up?.url || !name) { leave(errorText("upload_failed", lang)); return; }
         const ue = await uploadBlob(up.url, img.full, () => {});
-        if (ue) { setErr(errorText(ue, lang)); return; }
+        if (ue) { leave(errorText(ue, lang)); return; }
         const body: Record<string, unknown> = setId
           ? { action: "create", section, groupId: setId, fields: { file: name, width: img.width, height: img.height } }
-          : { action: "create", section, shotId: shotId ?? null, fields: { file: name, width: img.width, height: img.height, captionFa: capFa, captionEn: capEn, credit, license } };
+          : { action: "create", section, shotId: shotId ?? null, placeKey: placeKey ?? null, fields: { file: name, width: img.width, height: img.height, captionFa: capFa, captionEn: capEn, credit, license } };
         const r = await adminCall("site-photos", body);
-        if (!r.ok) { setErr(errorText(r.error, lang)); return; }
+        if (!r.ok) { leave(errorText(r.error, lang)); return; }
         const made = r.data.photo as SitePhoto;
-        if (!setId && files.length > 1) setId = made.id;
+        if (!setId && files.length > 1) { setId = made.id; setRef.current = made.id; }
         saved++;
         if (i === 0 && !groupId) { try { localStorage.setItem("soh.photoCredit", credit); } catch { /* ignore */ } }
       }
+      setRef.current = null;
       setOk(T.done[lang]); setCapFa(""); setCapEn(""); setOwn(false);
       if (fileRef.current) fileRef.current.value = "";
     } catch (x) {
-      setErr(errorText(x instanceof PhotoError ? x.code : "unreadable", lang));
+      leave(errorText(x instanceof PhotoError ? x.code : "unreadable", lang));
     } finally {
       setBusy(false); setProgress("");
       if (saved > 0) reloadSitePhotos();

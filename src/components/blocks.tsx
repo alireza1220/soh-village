@@ -1,6 +1,8 @@
 import "@/styles/pages.css";
 import type { Block, Status } from "@/lib/site";
 import type { L, Locale } from "@/lib/i18n";
+import { staticCardKey } from "@/lib/place-keys";
+import { CardPhotos } from "./card-photos";
 
 function slug(en: string) {
   return en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "item";
@@ -46,7 +48,8 @@ function ExternalGlyph() {
   );
 }
 
-export function Blocks({ blocks, lang }: { blocks: Block[]; lang: Locale }) {
+/** `section`: the section these blocks belong to. With it every card can show photos (with explanations) that admins attached to it. */
+export function Blocks({ blocks, lang, section }: { blocks: Block[]; lang: Locale; section?: string }) {
   const anchors = cardAnchors(blocks);
   let card = 0;
   return (
@@ -78,6 +81,7 @@ export function Blocks({ blocks, lang }: { blocks: Block[]; lang: Locale }) {
                           ) : c.source}
                         </p>
                       )}
+                      {section && <CardPhotos section={section} placeKey={staticCardKey(section, c.title.en)} lang={lang} />}
                     </article>
                   );
                 })}

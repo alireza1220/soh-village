@@ -136,7 +136,7 @@ const postRow = async (id) => (await dump()).posts.find((r) => r.id === id);
 const storageKeys = async (id) => (await dump()).storage.filter((k) => k.startsWith(id + "/"));
 
 // ---------- scenarios ----------
-const ROUTES = ["/api/admin/overview", "/api/admin/listings", "/api/admin/posts", "/api/admin/users", "/api/admin/playground", "/api/admin/site-photos"];
+const ROUTES = ["/api/admin/overview", "/api/admin/listings", "/api/admin/posts", "/api/admin/users", "/api/admin/playground", "/api/admin/site-photos", "/api/admin/site-places"];
 const SAMPLE_BODIES = [
   ["/api/admin/overview", {}],
   ["/api/admin/listings", { action: "list", status: "all" }],
@@ -148,6 +148,7 @@ const SAMPLE_BODIES = [
   ["/api/admin/posts", { action: "delete", id: "11111111-1111-4111-8111-111111111111" }],
   ["/api/admin/posts", { action: "image_sign", id: "11111111-1111-4111-8111-111111111111", ext: "webp" }],
   ["/api/admin/playground", { action: "list" }],
+  ["/api/admin/site-places", { action: "create", section: "tourism", fields: { titleEn: "x" } }],
   ["/api/admin/site-photos", { action: "sign", section: "tourism", ext: "webp" }],
   ["/api/admin/playground", { action: "create", fields: { title: "x" } }],
   ["/api/admin/playground", { action: "comment_add", id: "11111111-1111-4111-8111-111111111111", body: "x" }],
@@ -900,7 +901,9 @@ async function scenarioSitePhotos() {
   // fills the box "golileh" (a shot of the tourism section)
   const mk = await S({ action: "create", section: "tourism", shotId: "golileh", fields: { file: a.name, width: 1280, height: 720, captionFa: "  بقعه  ", captionEn: "The shrine", credit: "Al", license: "CC BY 4.0" } });
   check("create fills a box", mk.status === 200 && mk.data.photo.shotId === "golileh" && mk.data.photo.captionFa === "بقعه" && mk.data.photo.license === "CC BY 4.0", JSON.stringify(mk.data).slice(0, 250));
-  const mk2 = await S({ action: "create", section: "tourism", shotId: "golileh", fields: { file: a.name, width: 1280, height: 720, credit: "Al" } });
+  check("the same stored file cannot be used by a second photo -> 400 bad_cover", (await S({ action: "create", section: "tourism", shotId: "golileh", fields: { file: a.name, width: 1280, height: 720, credit: "Al" } })).data.error === "bad_cover");
+  const a2f = await upload("tourism");
+  const mk2 = await S({ action: "create", section: "tourism", shotId: "golileh", fields: { file: a2f.name, width: 1280, height: 720, credit: "Al" } });
   check("create works with the default licence", mk2.status === 200 && mk2.data.photo.license === "Used with permission", JSON.stringify(mk2.data).slice(0, 250));
   const id1 = mk2.data.photo?.id;
 
@@ -997,6 +1000,83 @@ async function scenarioRemoveAvatar() {
   check("removing again is fine", (await U({ action: "remove_avatar", userId: target.id })).status === 200);
 }
 
+async function scenarioSitePlaces() {
+  section("admin: places on cards, extra places, food section");
+  await mock("reset");
+  const boss = await mkUser("boss", { role: "admin" });
+  const normal = await mkUser("plain");
+  const P = (body, u = boss) => adm("/api/admin/site-places", body, u);
+  const S = (body, u = boss) => adm("/api/admin/site-photos", body, u);
+  const pview = async (q = "") => (await (await anonView("public_site_places", q)).json());
+  const phview = async (q = "") => (await (await anonView("public_site_photos", q)).json());
+  const upload = async (sec) => {
+    const sg = await S({ action: "sign", section: sec, ext: "webp" });
+    await putSigned(sg.data.upload.url, 3000);
+    return sg.data.name;
+  };
+
+  check("non-admin -> 403", (await P({ action: "create", section: "food", fields: { titleEn: "x" } }, normal)).status === 403);
+  check("no login -> 401", (await api("/api/admin/site-places", { action: "create", section: "food", fields: { titleEn: "x" } })).status === 401);
+  check("an unknown section -> 400", (await P({ action: "create", section: "nope", fields: { titleEn: "x" } })).status === 400);
+  check("a place without a name -> 400 title_required", (await P({ action: "create", section: "food", fields: { textEn: "only text" } })).data.error === "title_required");
+  check("a name over 120 -> 400 too_long", (await P({ action: "create", section: "food", fields: { titleEn: "n".repeat(121) } })).data.error === "too_long");
+  check("a text over 3000 -> 400 too_long", (await P({ action: "create", section: "food", fields: { titleFa: "نام", textFa: "ن".repeat(3001) } })).data.error === "too_long");
+  check("a bad status -> 400", (await P({ action: "create", section: "food", fields: { titleEn: "x", status: "maybe" } })).status === 400);
+
+  // create a place with a multi-line Markdown text
+  const md = "**Kaleh-joosh**\n\nA soup of walnut and kashk.\n\n- served hot\n- with bread";
+  const mk = await P({ action: "create", section: "food", fields: { titleFa: "  کله‌جوش ", titleEn: "Kaleh-joosh", textFa: "سوپ", textEn: `  ${md}\n\n\n\n`, status: "family", source: "  Grandma " } });
+  const pid = mk.data.place?.id;
+  check("create a place: trimmed, Markdown kept, status and source stored", mk.status === 200 && mk.data.place.titleFa === "کله‌جوش" && mk.data.place.textEn === md && mk.data.place.status === "family" && mk.data.place.source === "Grandma", JSON.stringify(mk.data).slice(0, 300));
+  const v = await pview();
+  check("the public view lists it without author_id", v.length === 1 && v[0].id === pid && !("author_id" in v[0]) && v[0].section === "food", JSON.stringify(v).slice(0, 200));
+  const up = await P({ action: "update", id: pid, fields: { textEn: "Changed", status: null } });
+  check("update text, clear the status", up.status === 200 && up.data.place.textEn === "Changed" && up.data.place.status === null && up.data.place.titleEn === "Kaleh-joosh");
+  check("an update cannot leave the place without a name", (await P({ action: "update", id: pid, fields: { titleFa: "", titleEn: "" } })).data.error === "title_required");
+  check("update of an unknown place -> 404", (await P({ action: "update", id: "66666666-6666-4666-8666-666666666666", fields: { titleEn: "x" } })).status === 404);
+
+  // photos on a card written in the code
+  const f1 = await upload("tourism");
+  const onStatic = await S({ action: "create", section: "tourism", placeKey: "tourism/imamzadeh-yusuf", fields: { file: f1, width: 800, height: 600, captionFa: "نمای **اول**\n\n- الف\n- ب", captionEn: "Front", credit: "Al" } });
+  check("a photo with a multi-line caption on a card from the code", onStatic.status === 200 && onStatic.data.photo.placeKey === "tourism/imamzadeh-yusuf" && onStatic.data.photo.shotId === null && onStatic.data.photo.captionFa.includes("\n- الف"), JSON.stringify(onStatic.data).slice(0, 300));
+  const f2 = await upload("tourism");
+  check("a card that does not exist in the section -> 400", (await S({ action: "create", section: "tourism", placeKey: "tourism/nope", fields: { file: f2, width: 10, height: 10, credit: "x" } })).status === 400);
+  check("a card of another section -> 400", (await S({ action: "create", section: "tourism", placeKey: "history/imamzadeh-yusuf", fields: { file: f2, width: 10, height: 10, credit: "x" } })).status === 400);
+  check("a malformed key -> 400", (await S({ action: "create", section: "tourism", placeKey: "Tourism/../x", fields: { file: f2, width: 10, height: 10, credit: "x" } })).status === 400);
+  check("a box and a card together -> 400", (await S({ action: "create", section: "tourism", shotId: "yusuf", placeKey: "tourism/imamzadeh-yusuf", fields: { file: f2, width: 10, height: 10, credit: "x" } })).status === 400);
+  // angles of the same card
+  const a1 = await S({ action: "create", section: "tourism", groupId: onStatic.data.photo.id, fields: { file: f2, width: 800, height: 600 } });
+  check("another angle joins the set on the same card with the same caption", a1.status === 200 && a1.data.photo.placeKey === "tourism/imamzadeh-yusuf" && a1.data.photo.groupId === onStatic.data.photo.id && a1.data.photo.captionEn === "Front");
+
+  // photos on an admin-added place
+  const f3 = await upload("food");
+  const onPlace = await S({ action: "create", section: "food", placeKey: `p:${pid}`, fields: { file: f3, width: 800, height: 600, captionEn: "The soup", credit: "Grandma" } });
+  check("a photo on a place an admin added", onPlace.status === 200 && onPlace.data.photo.placeKey === `p:${pid}`, JSON.stringify(onPlace.data).slice(0, 200));
+  const f4 = await upload("tourism");
+  check("a place of another section -> 400", (await S({ action: "create", section: "tourism", placeKey: `p:${pid}`, fields: { file: f4, width: 10, height: 10, credit: "x" } })).status === 400);
+  check("an unknown place -> 400", (await S({ action: "create", section: "food", placeKey: "p:66666666-6666-4666-8666-666666666666", fields: { file: f3, width: 10, height: 10, credit: "x" } })).status === 400);
+  const pv = await phview();
+  check("the gallery view lists every photo separately, with place_key", pv.length === 3 && pv.filter((r) => r.place_key === "tourism/imamzadeh-yusuf").length === 2 && pv.filter((r) => r.place_key === `p:${pid}`).length === 1, JSON.stringify(pv.map((r) => [r.section, r.place_key])));
+
+  // per-card cap (12)
+  let last = null;
+  let okCount = 0;
+  for (let i = 0; i < 13; i++) {
+    const f = await upload("tourism");
+    last = await S({ action: "create", section: "tourism", placeKey: "tourism/imamzadeh-golileh", fields: { file: f, width: 10, height: 10, credit: "x" } });
+    if (last.status === 200) okCount++;
+  }
+  check("more than 12 photos on one card -> 400 too_many_site_photos", okCount === 12 && last.status === 400 && last.data.error === "too_many_site_photos", JSON.stringify(last.data));
+
+  // deleting a place deletes its photos (rows and files)
+  const filesBefore = (await dump()).site_photos_files.length;
+  const del = await P({ action: "delete", id: pid });
+  const after = await phview(`&place_key=eq.p:${pid}`);
+  check("deleting a place removes its photos and files", del.status === 200 && (await pview()).length === 0 && after.length === 0 && (await dump()).site_photos_files.length === filesBefore - 1, String((await dump()).site_photos_files.length));
+  check("deleting again -> 404", (await P({ action: "delete", id: pid })).status === 404);
+  check("photos on other cards stay", (await phview("&place_key=eq.tourism/imamzadeh-yusuf")).length === 2);
+}
+
 async function scenarioApiKey() {
   section("static admin API key");
   const KEY = ENV.ADMIN_API_KEY;
@@ -1034,6 +1114,7 @@ async function main() {
     await scenarioAdPhotos();
     await scenarioSitePhotos();
     await scenarioRemoveAvatar();
+    await scenarioSitePlaces();
     await scenarioUsers();
     await scenarioRate();
     await scenarioApiKey();

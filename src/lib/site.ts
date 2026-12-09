@@ -379,6 +379,37 @@ export const sections: Section[] = [
     ],
   },
   {
+    slug: "food",
+    title: { fa: "غذا و میوه‌ها", en: "Food and fruits" },
+    intro: {
+      fa: "غذاها، میوه‌ها و فرآورده‌های محلی سُه. هر مورد را با عکس و توضیح می‌شود اضافه کرد.",
+      en: "Dishes, fruits and local products of Soh. Each can be added with photos and notes.",
+    },
+    blocks: [
+      {
+        t: "cards",
+        items: [
+          {
+            title: { fa: "غذا و بازی‌های محلی", en: "Local foods and games" },
+            text: {
+              fa: "کله‌جوش، کشک مامه، آبگوشت تنوری، گلمیشه، شامی، سمنو، کشک، دوغ و کره. بازی: قاب‌بازی و «شاه‌بازی».",
+              en: "Kalleh-joosh, kashk-e mama, tanoori abgoosht, golmisheh, shami, semnu, kashk, doogh and butter. Games: knucklebones and “shah bazi”.",
+            },
+            status: "reported",
+            source: "Kojaro, a 2021 blog",
+          },
+        ],
+      },
+      {
+        t: "p",
+        text: {
+          fa: "فرآورده‌ها و میوه‌های فروشی در بخش «خرید» و بازارچه است. این صفحه برای شناخت و عکس غذاها و میوه‌هاست.",
+          en: "Products and fruit for sale are under Shop and the Market. This page is for knowing the dishes and fruits, with photos.",
+        },
+      },
+    ],
+  },
+  {
     slug: "market",
     title: { fa: "بازارچه", en: "Village market" },
     intro: {
