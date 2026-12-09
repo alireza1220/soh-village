@@ -36,7 +36,7 @@ const SVC = "svc-key";
 const ANON = "anon-key";
 const DAY = 86_400_000;
 
-const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [] };
+const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [], forum_threads: [], forum_comments: [], forum_votes: [] };
 const resendMail = []; // mail the site "sent" through the Resend API (POST /__resend/emails)
 const resendState = { fail: null }; // HTTP status every send answers (e.g. 500), or null
 let rateSeq = 0;
@@ -54,6 +54,9 @@ const COLUMNS = {
   playground_pages: ["id", "title", "body", "lang", "author_id", "author_name", "created_at", "updated_at"],
   site_photos: ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "author_id", "created_at", "group_id", "place_key"],
   contact_requests: ["id", "topic", "name", "email", "phone", "message", "lang", "user_id", "ip_hash", "status", "admin_note", "emailed", "email_error", "created_at", "updated_at"],
+  forum_threads: ["id", "author_id", "category", "title", "body", "status", "pinned", "locked", "created_at", "updated_at", "last_activity_at"],
+  forum_comments: ["id", "thread_id", "author_id", "body", "status", "created_at"],
+  forum_votes: ["user_id", "target_type", "target_id", "value", "created_at"],
   site_places: ["id", "section", "title_fa", "title_en", "text_fa", "text_en", "status", "source", "author_id", "created_at", "updated_at"],
   playground_comments: ["id", "page_id", "author_id", "author_name", "quote", "body", "resolved", "created_at"],
 };
@@ -62,6 +65,8 @@ COLUMNS.public_listings = PUBLIC_COLS;
 const PUBLIC_POST_COLS = ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published_at", "created_at", "priority", "cover", "cover_caption_fa", "cover_caption_en"];
 COLUMNS.public_site_photos = ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "created_at", "group_id", "place_key"];
 COLUMNS.public_site_places = ["id", "section", "title_fa", "title_en", "text_fa", "text_en", "status", "source", "created_at"];
+COLUMNS.public_forum_threads = ["id", "category", "title", "body", "author_name", "pinned", "locked", "created_at", "last_activity_at", "up", "down", "score", "comments"];
+COLUMNS.public_forum_comments = ["id", "thread_id", "body", "author_name", "created_at", "up", "down"];
 COLUMNS.public_posts = PUBLIC_POST_COLS; // the view: no author_id, no published flag, published rows only
 const TYPES = ["sell", "need", "service", "seeking", "hiring", "offer", "rent"];
 const BOARD_IDS = ["market", "careers", "needs", "property"];
@@ -197,7 +202,14 @@ const publicView = () =>
 
 // public.public_posts: published rows only, explicit columns (no author_id, no published flag, no drafts).
 const postsView = () => db.posts.filter((r) => r.published === true).map((r) => Object.fromEntries(PUBLIC_POST_COLS.map((c) => [c, r[c] ?? null])));
-const VIEWS = { public_listings: publicView, public_posts: postsView, public_site_photos: () => db.site_photos.map((r) => Object.fromEntries(COLUMNS.public_site_photos.map((c) => [c, r[c] ?? null]))),
+const voteCount = (type, id, v) => db.forum_votes.filter((x) => x.target_type === type && x.target_id === id && x.value === v).length;
+const forumAuthor = (uid) => { const p = uid ? profileOf(uid) : null; return p && p.show_on_ads !== false ? p.first_name : null; };
+const forumThreadsView = () => db.forum_threads.filter((t) => t.status === "open").map((t) => {
+  const up = voteCount("thread", t.id, 1), down = voteCount("thread", t.id, -1);
+  return { id: t.id, category: t.category, title: t.title, body: t.body, author_name: forumAuthor(t.author_id), pinned: t.pinned, locked: t.locked, created_at: t.created_at, last_activity_at: t.last_activity_at, up, down, score: up - down, comments: db.forum_comments.filter((c) => c.thread_id === t.id && c.status === "ok").length };
+});
+const forumCommentsView = () => db.forum_comments.filter((c) => c.status === "ok" && db.forum_threads.some((t) => t.id === c.thread_id && t.status === "open")).map((c) => ({ id: c.id, thread_id: c.thread_id, body: c.body, author_name: forumAuthor(c.author_id), created_at: c.created_at, up: voteCount("comment", c.id, 1), down: voteCount("comment", c.id, -1) }));
+const VIEWS = { public_forum_threads: forumThreadsView, public_forum_comments: forumCommentsView, public_listings: publicView, public_posts: postsView, public_site_photos: () => db.site_photos.map((r) => Object.fromEntries(COLUMNS.public_site_photos.map((c) => [c, r[c] ?? null]))),
   public_site_places: () => db.site_places.map((r) => Object.fromEntries(COLUMNS.public_site_places.map((c) => [c, r[c] ?? null]))) };
 
 function project(rows, select) {
@@ -278,6 +290,19 @@ const validContact = (r) => {
   if (typeof r.emailed !== "boolean") return "emailed";
   return null;
 };
+const validForumThread = (r) => {
+  if (!["question", "discussion", "suggestion", "village", "other"].includes(r.category)) return "category";
+  if (typeof r.title !== "string" || r.title.length < 1 || r.title.length > 150) return "title";
+  if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 4000) return "body";
+  if (!["open", "removed"].includes(r.status)) return "status";
+  if (typeof r.pinned !== "boolean" || typeof r.locked !== "boolean") return "flags";
+  return null;
+};
+const validForumComment = (r) => {
+  if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 2000) return "body";
+  if (!["ok", "removed"].includes(r.status)) return "status";
+  return null;
+};
 const validComment = (r) => {
   if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 2000) return "body";
   if (r.quote != null && (typeof r.quote !== "string" || r.quote.length > 300)) return "quote";
@@ -312,7 +337,7 @@ async function rest(req, res, url) {
   const key = req.headers["apikey"];
   const bearer = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
   const isView = table in VIEWS;
-  if (!isView && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos", "site_places", "contact_requests"].includes(table)) return send(res, 404, { message: "no such table" });
+  if (!isView && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos", "site_places", "contact_requests", "forum_threads", "forum_comments", "forum_votes"].includes(table)) return send(res, 404, { message: "no such table" });
   if (isView) {
     if (![SVC, ANON].includes(key)) return send(res, 401, { message: "Invalid API key" });
   } else if (key !== SVC || (bearer !== "" && bearer !== SVC)) {
@@ -329,13 +354,13 @@ async function rest(req, res, url) {
   if (req.method === "GET") {
     if (isView && url.searchParams.get("select") === null) return send(res, 400, { message: "select required" });
     const sel = sp.get("select");
-    const bad = unknown([...(sel && sel !== "*" ? sel.split(",").map((s) => s.trim()) : []), ...filters.map(([k]) => k).filter((k) => !["or", "and", "not"].includes(k)), ...(sp.get("order") ? [sp.get("order").split(".")[0]] : [])]);
+    const bad = unknown([...(sel && sel !== "*" ? sel.split(",").map((s) => s.trim()) : []), ...filters.map(([k]) => k).filter((k) => !["or", "and", "not"].includes(k)), ...(sp.get("order") ? sp.get("order").split(",").map((o) => o.split(".")[0]) : [])]);
     if (bad) return badCol(bad);
     let rows = (isView ? VIEWS[table]() : db[table]).filter((r) => matches(r, filters));
     const order = sp.get("order");
     if (order) {
-      const [col, dir] = order.split(".");
-      rows = [...rows].sort((a, b) => cmp(a[col], b[col]) * (dir === "desc" ? -1 : 1));
+      const keys = order.split(",").map((o) => o.split("."));
+      rows = [...rows].sort((a, b) => { for (const [col, dir] of keys) { const c = cmp(a[col], b[col]) * (dir === "desc" ? -1 : 1); if (c) return c; } return 0; });
     }
     const total = rows.length;
     let start = Number(sp.get("offset") || 0);
@@ -388,6 +413,24 @@ async function rest(req, res, url) {
         const row = { shot_id: null, group_id: null, place_key: null, caption_fa: null, caption_en: null, license: "Used with permission", author_id: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now };
         const bad = validSitePhoto(row);
         if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
+        out.push(row);
+      } else if (table === "forum_threads") {
+        const row = { author_id: null, status: "open", pinned: false, locked: false, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now, updated_at: now, last_activity_at: now };
+        const bad = validForumThread(row);
+        if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
+        out.push(row);
+      } else if (table === "forum_comments") {
+        const row = { author_id: null, status: "ok", ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now };
+        const bad = validForumComment(row);
+        if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
+        if (!db.forum_threads.some((t) => t.id === row.thread_id)) return send(res, 409, { code: "23503", message: "violates foreign key constraint: forum_threads" });
+        out.push(row);
+      } else if (table === "forum_votes") {
+        const row = { ...it, created_at: now };
+        if (!UUID_RE.test(String(row.user_id)) || !["thread", "comment"].includes(row.target_type) || !UUID_RE.test(String(row.target_id)) || ![1, -1].includes(row.value)) return send(res, 400, { code: "23514", message: "check violation: vote" });
+        const dupVote = db.forum_votes.find((v) => v.user_id === row.user_id && v.target_type === row.target_type && v.target_id === row.target_id);
+        if (dupVote && prefer.includes("resolution=merge-duplicates")) { dupVote.value = row.value; continue; } // upsert on the primary key
+        if (dupVote) return send(res, 409, { code: "23505", message: "duplicate key value violates unique constraint \"forum_votes_pkey\"" });
         out.push(row);
       } else if (table === "contact_requests") {
         const row = { email: null, phone: null, lang: "fa", user_id: null, ip_hash: null, status: "new", admin_note: null, emailed: false, email_error: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now, updated_at: now };
@@ -444,13 +487,13 @@ async function rest(req, res, url) {
     const hit = db[table].filter((r) => matches(r, filters));
     for (const r of hit) {
       const merged = { ...r, ...body };
-      const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : table === "site_photos" ? validSitePhoto(merged) : table === "site_places" ? validSitePlace(merged) : table === "contact_requests" ? validContact(merged) : null;
+      const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : table === "site_photos" ? validSitePhoto(merged) : table === "site_places" ? validSitePlace(merged) : table === "contact_requests" ? validContact(merged) : table === "forum_threads" ? validForumThread(merged) : table === "forum_comments" ? validForumComment(merged) : null;
       if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
     }
     for (const r of hit) {
       const old = { ...r };
       Object.assign(r, body);
-      if (table !== "rate_events" && table !== "playground_comments" && table !== "site_photos") touchOnUpdate(table, old, r);
+      if (table !== "rate_events" && table !== "playground_comments" && table !== "site_photos" && table !== "forum_comments" && table !== "forum_votes") touchOnUpdate(table, old, r);
     }
     if (prefer.includes("return=representation")) return send(res, 200, hit);
     res.writeHead(204, cors);
@@ -460,6 +503,7 @@ async function rest(req, res, url) {
   if (req.method === "DELETE") {
     const hit = db[table].filter((r) => matches(r, filters));
     db[table] = db[table].filter((r) => !hit.includes(r));
+    if (table === "forum_threads") db.forum_comments = db.forum_comments.filter((c) => !hit.some((t) => t.id === c.thread_id)); // on delete cascade
     if (table === "playground_pages") db.playground_comments = db.playground_comments.filter((c) => !hit.some((p) => p.id === c.page_id)); // on delete cascade
     if (prefer.includes("return=representation")) return send(res, 200, hit);
     res.writeHead(204, cors);
@@ -785,7 +829,7 @@ function admin(req, res, url) {
   const flag = (v) => v === "1" || v === "true";
   if (p === "/__admin/dump") {
     return send(res, 200, {
-      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places, contact_requests: db.contact_requests, resend_mail: resendMail,
+      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places, contact_requests: db.contact_requests, resend_mail: resendMail, forum_threads: db.forum_threads, forum_comments: db.forum_comments, forum_votes: db.forum_votes,
       users: [...users.values()].map((u) => ({ id: u.id, email: u.email, has_password: !!u.password, confirmed: u.confirmed })),
       otp: otpLog, mails, confirm_email: authState.confirm,
       storage: [...BUCKETS["listing-images"].store.keys()], avatars: [...BUCKETS.avatars.store.keys()], post_images: [...BUCKETS["post-images"].store.keys()], playground_images: [...BUCKETS["playground-images"].store.keys()], site_photos_files: [...BUCKETS["site-photos"].store.keys()],
@@ -799,7 +843,7 @@ function admin(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === "/__admin/reset") {
-    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
+    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; db.forum_threads.length = 0; db.forum_comments.length = 0; db.forum_votes.length = 0; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
     for (const b of Object.values(BUCKETS)) b.store.clear();
     authState.fail = null;
     return send(res, 200, { ok: true });

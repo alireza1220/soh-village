@@ -12,6 +12,7 @@ const T = {
   off: { fa: "ورود و ثبت آگهی هنوز فعال نیست.", en: "Login and posting are not available yet." },
   wait: { fa: "در حال بارگذاری...", en: "Loading..." },
   post: { fa: "برای گذاشتن آگهی باید وارد شوید یا حساب بسازید. دیدن آگهی‌ها نیازی به ورود ندارد.", en: "To post an ad, log in or create an account. Looking at ads needs no login." },
+  forum: { fa: "برای شروع گفت‌وگو، نظر دادن یا رأی دادن باید وارد شوید یا حساب بسازید. خواندن انجمن نیازی به ورود ندارد.", en: "To start a conversation, comment or vote, log in or create an account. Reading the forum needs no login." },
   my: { fa: "برای دیدن آگهی‌هایتان وارد شوید یا حساب بسازید.", en: "Log in or create an account to see your ads." },
   login: { fa: "ورود", en: "Log in" },
   signup: { fa: "ساخت حساب جدید", en: "Create an account" },
@@ -23,7 +24,7 @@ const T = {
 };
 
 /** Wraps anything that needs a login (and, by default, a finished profile). Reading pages never use it. */
-export function AuthGate({ lang, reason, next, requireProfile = true, children }: { lang: Locale; reason: "post" | "my"; next?: string; requireProfile?: boolean; children: ReactNode }) {
+export function AuthGate({ lang, reason, next, requireProfile = true, children }: { lang: Locale; reason: "post" | "my" | "forum"; next?: string; requireProfile?: boolean; children: ReactNode }) {
   const { session, ready } = useSession();
   const prof = useProfile();
   if (!publicSupabase()) return <p className="notice" role="status">{T.off[lang]}</p>;
@@ -31,7 +32,7 @@ export function AuthGate({ lang, reason, next, requireProfile = true, children }
   if (!session) {
     return (
       <div className="gate-card">
-        <p>{reason === "post" ? T.post[lang] : T.my[lang]}</p>
+        <p>{T[reason][lang]}</p>
         <div className="gate-card__btns">
           <Link className="btn btn--primary" href={loginHref(lang, next)} onClick={() => rememberNext(next)}>{T.login[lang]}</Link>
           <Link className="btn btn--ghost" href={`${loginHref(lang, next)}${loginHref(lang, next).includes("?") ? "&" : "?"}view=signup`} onClick={() => rememberNext(next)}>{T.signup[lang]}</Link>

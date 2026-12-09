@@ -15,10 +15,11 @@ import { AdsTab } from "./ads-tab";
 import { PostsTab } from "./posts-tab";
 import { PlaygroundTab } from "./playground-tab";
 import { RequestsTab } from "./requests-tab";
+import { ForumTab } from "./forum-tab";
 import { UsersTab } from "./users-tab";
 import { GuideTab } from "./guide-tab";
 
-const TABS = ["overview", "ads", "posts", "requests", "playground", "users", "guide"] as const;
+const TABS = ["overview", "ads", "posts", "requests", "forum", "playground", "users", "guide"] as const;
 type Tab = (typeof TABS)[number];
 const T = {
   tabs: { fa: "بخش‌های مدیریت", en: "Admin sections" },
@@ -26,6 +27,7 @@ const T = {
   ads: { fa: "آگهی‌ها", en: "Ads" },
   posts: { fa: "مطالب", en: "Posts" },
   requests: { fa: "درخواست‌ها", en: "Requests" },
+  forum: { fa: "انجمن", en: "Forum" },
   playground: { fa: "زمین بازی", en: "Playground" },
   users: { fa: "کاربران", en: "Users" },
   guide: { fa: "راهنما", en: "Guide" },
@@ -142,6 +144,7 @@ export function AdminApp({ lang }: { lang: Locale }) {
           {t === "ads" && <AdsTab key={adsKey} lang={lang} initialStatus={adsStatus} onForbidden={onForbidden} />}
           {t === "posts" && <PostsTab lang={lang} onForbidden={onForbidden} />}
           {t === "requests" && <RequestsTab key={reqKey} lang={lang} initialStatus="new" onForbidden={onForbidden} />}
+          {t === "forum" && <ForumTab lang={lang} onForbidden={onForbidden} />}
           {t === "playground" && <PlaygroundTab lang={lang} onForbidden={onForbidden} />}
           {t === "guide" && <GuideTab lang={lang} />}
           {t === "users" && <UsersTab lang={lang} onForbidden={onForbidden} />}

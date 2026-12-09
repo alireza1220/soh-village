@@ -71,6 +71,14 @@ const ITEMS: Item[] = [
     ],
   },
   {
+    title: { fa: "انجمن (مدیریت گفت‌وگوها)", en: "Forum (moderating conversations)" },
+    steps: [
+      { fa: "همه می‌توانند انجمن را بخوانند؛ فقط اعضا (کسانی که وارد شده‌اند) می‌توانند گفت‌وگو شروع کنند، نظر بدهند و پسند یا نپسند بزنند.", en: "Everyone can read the forum; only members (people who are logged in) can start a conversation, comment, and like or dislike." },
+      { fa: "در زبانه‌ی «انجمن» همه‌ی گفت‌وگوها را می‌بینید و می‌توانید جستجو کنید. «برداشتن» آن را از چشم همه پنهان می‌کند (برمی‌گردانید)، «سنجاق کردن» بالای فهرست نگه می‌دارد، «بستن نظرها» نظر تازه را می‌بندد و «حذف کامل» برای همیشه پاک می‌کند.", en: "The “Forum” tab lists every conversation, with search. “Remove” hides it from everyone (you can restore), “Pin” keeps it at the top, “Lock comments” stops new comments, and “Delete for good” erases it." },
+      { fa: "با «دیدن نظرها» نظرهای هر گفت‌وگو را می‌بینید و هر کدام را برمی‌دارید یا برمی‌گردانید. نام کامل نویسنده فقط برای مدیران دیده می‌شود.", en: "“Show comments” lists a conversation's comments so you can remove or restore each. The author's full name is visible only to admins." },
+    ],
+  },
+  {
     title: { fa: "کاربران (تأیید فروشنده و عکس پروفایل)", en: "Users (verified sellers and profile pictures)" },
     steps: [
       { fa: "نشانی را فقط مدیران می‌بینند. به دیدن فرد بروید، بررسی کنید، سپس «تأیید به‌عنوان فروشنده» را بزنید تا نشان تأیید کنار آگهی‌هایش بیاید.", en: "Only admins see the address. Visit the person, check them, then press “Mark as verified seller” to show the verified badge on their ads." },

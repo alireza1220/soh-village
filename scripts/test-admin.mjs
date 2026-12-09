@@ -89,6 +89,7 @@ async function sentMails() {
 }
 const failMail = async (on) => { if (MAILMODE === "smtp") smtpState.failRcpt = on; else await mock(on ? "resend-fail?status=500" : "resend-fail"); };
 const DAY = 86_400_000;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // ---------- harness ----------
 let passed = 0;
@@ -200,7 +201,7 @@ const postRow = async (id) => (await dump()).posts.find((r) => r.id === id);
 const storageKeys = async (id) => (await dump()).storage.filter((k) => k.startsWith(id + "/"));
 
 // ---------- scenarios ----------
-const ROUTES = ["/api/admin/overview", "/api/admin/listings", "/api/admin/posts", "/api/admin/users", "/api/admin/playground", "/api/admin/site-photos", "/api/admin/site-places", "/api/admin/requests"];
+const ROUTES = ["/api/admin/overview", "/api/admin/listings", "/api/admin/posts", "/api/admin/users", "/api/admin/playground", "/api/admin/site-photos", "/api/admin/site-places", "/api/admin/requests", "/api/admin/forum"];
 const SAMPLE_BODIES = [
   ["/api/admin/overview", {}],
   ["/api/admin/listings", { action: "list", status: "all" }],
@@ -212,6 +213,7 @@ const SAMPLE_BODIES = [
   ["/api/admin/posts", { action: "delete", id: "11111111-1111-4111-8111-111111111111" }],
   ["/api/admin/posts", { action: "image_sign", id: "11111111-1111-4111-8111-111111111111", ext: "webp" }],
   ["/api/admin/playground", { action: "list" }],
+  ["/api/admin/forum", { action: "list" }],
   ["/api/admin/requests", { action: "list" }],
   ["/api/admin/site-places", { action: "create", section: "tourism", fields: { titleEn: "x" } }],
   ["/api/admin/site-photos", { action: "sign", section: "tourism", ext: "webp" }],
@@ -1248,6 +1250,136 @@ async function scenarioContact() {
   check("more than 10 requests an hour from one IP -> 429 rate_limited", limited === 2, String(limited));
 }
 
+async function scenarioForum() {
+  section("forum: everyone reads, members write and vote, admins moderate");
+  await mock("reset");
+  const boss = await mkUser("boss", { role: "admin" });
+  const ann = await mkUser("ann");
+  const bob = await mkUser("bob");
+  const hidden = await mkUser("hid");
+  await mock("set-profile?" + qs({ email: hidden.email, field: "show_on_ads", value: "false" }));
+  const F = (body, u, o = {}) => api("/api/forum", body, { token: u?.token, ...o });
+  const V = (body, u) => api("/api/forum/vote", body, { token: u?.token });
+  const A = (body, u = boss) => adm("/api/admin/forum", body, u);
+  const threads = async (q = "") => (await (await anonView("public_forum_threads", q)).json());
+  const comments = async (q = "") => (await (await anonView("public_forum_comments", q)).json());
+  const good = { action: "thread_create", category: "question", title: "  Where is the bath?  ", body: "  I **cannot** find it.\n\n\n\nHelp  " };
+
+  // starting a thread: members only
+  check("no login -> 401", (await F(good)).status === 401);
+  const bad = async (over, code) => { const r = await F({ ...good, ...over }, ann); return r.status === 400 && r.data.error === code; };
+  check("a bad category -> bad_category", await bad({ category: "spam" }, "bad_category"));
+  check("no title -> forum_title_required", await bad({ title: "  " }, "forum_title_required"));
+  check("no body -> forum_body_required", await bad({ body: "" }, "forum_body_required"));
+  check("a title over 150 -> too_long", await bad({ title: "t".repeat(151) }, "too_long"));
+  check("a body over 4000 -> too_long", await bad({ body: "b".repeat(4001) }, "too_long"));
+  const t1 = await F(good, ann);
+  check("a member starts a thread", t1.status === 200 && UUID_RE.test(t1.data.id), JSON.stringify(t1.data));
+  const view1 = await threads("&id=eq." + t1.data.id);
+  check("everyone (no login) sees it, trimmed, with the author's first name and zero counts, and no author id", view1.length === 1 && view1[0].title === "Where is the bath?" && view1[0].body === "I **cannot** find it.\n\nHelp" && view1[0].author_name === "Firstann" && view1[0].up === 0 && view1[0].down === 0 && view1[0].comments === 0 && !("author_id" in view1[0]), JSON.stringify(view1[0]));
+  const th = await F({ ...good, title: "From a hidden name" }, hidden);
+  check("a member who hides their name on ads is shown without one", (await threads("&id=eq." + th.data.id))[0].author_name === null);
+  check("the base tables are not readable with the public key", (await Promise.all(["forum_threads", "forum_comments", "forum_votes"].map(async (t) => (await fetch(`${MOCK}/rest/v1/${t}?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } })).status))).every((x) => x === 401));
+
+  // comments
+  check("a comment without a login -> 401", (await F({ action: "comment_create", threadId: t1.data.id, body: "hi" })).status === 401);
+  check("a comment on an unknown thread -> 404", (await F({ action: "comment_create", threadId: "66666666-6666-4666-8666-666666666666", body: "hi" }, bob)).status === 404);
+  check("an empty comment -> forum_body_required", (await F({ action: "comment_create", threadId: t1.data.id, body: "  " }, bob)).data.error === "forum_body_required");
+  check("a comment over 2000 -> too_long", (await F({ action: "comment_create", threadId: t1.data.id, body: "c".repeat(2001) }, bob)).data.error === "too_long");
+  const t2 = await F({ ...good, title: "Second thread" }, bob);
+  const c1 = await F({ action: "comment_create", threadId: t1.data.id, body: "  Try the upper village.  " }, bob);
+  check("a member comments", c1.status === 200 && UUID_RE.test(c1.data.id));
+  const cv = await comments("&thread_id=eq." + t1.data.id);
+  check("everyone sees the comment with its author's first name, and the thread counts it", cv.length === 1 && cv[0].body === "Try the upper village." && cv[0].author_name === "Firstbob" && !("author_id" in cv[0]) && (await threads("&id=eq." + t1.data.id))[0].comments === 1, JSON.stringify(cv));
+  const latest = await threads("&order=pinned.desc,last_activity_at.desc");
+  check("a comment moves its thread to the top of the latest list", latest[0].id === t1.data.id && latest.some((x) => x.id === t2.data.id), JSON.stringify(latest.map((x) => x.title)));
+
+  // votes
+  check("a vote without a login -> 401", (await V({ action: "vote", target: "thread", id: t1.data.id, value: 1 })).status === 401);
+  check("a bad vote value -> 400 bad_vote", (await V({ action: "vote", target: "thread", id: t1.data.id, value: 5 }, ann)).data.error === "bad_vote");
+  check("a vote on an unknown thread -> 404", (await V({ action: "vote", target: "thread", id: "66666666-6666-4666-8666-666666666666", value: 1 }, ann)).status === 404);
+  const up = await V({ action: "vote", target: "thread", id: t1.data.id, value: 1 }, bob);
+  check("a member likes a thread", up.status === 200 && up.data.up === 1 && up.data.down === 0 && up.data.myVote === 1, JSON.stringify(up.data));
+  const again = await V({ action: "vote", target: "thread", id: t1.data.id, value: 1 }, bob);
+  check("the same like twice does not count twice", again.data.up === 1);
+  const sw = await V({ action: "vote", target: "thread", id: t1.data.id, value: -1 }, bob);
+  check("switching to a dislike replaces the like", sw.data.up === 0 && sw.data.down === 1 && sw.data.myVote === -1);
+  await V({ action: "vote", target: "thread", id: t1.data.id, value: 1 }, ann);
+  const both = (await threads("&id=eq." + t1.data.id))[0];
+  check("two members: counts and score in the public view", both.up === 1 && both.down === 1 && both.score === 0);
+  const clr = await V({ action: "vote", target: "thread", id: t1.data.id, value: 0 }, bob);
+  check("value 0 clears the vote", clr.data.down === 0 && clr.data.up === 1 && clr.data.myVote === 0);
+  const cvote = await V({ action: "vote", target: "comment", id: c1.data.id, value: 1 }, ann);
+  check("a member likes a comment", cvote.status === 200 && cvote.data.up === 1 && (await comments("&id=eq." + c1.data.id))[0].up === 1);
+  const mv = await V({ action: "my_votes", threadIds: [t1.data.id, t2.data.id], commentIds: [c1.data.id] }, ann);
+  check("my_votes returns only my own votes", mv.status === 200 && mv.data.votes[t1.data.id] === 1 && mv.data.votes[c1.data.id] === 1 && !(t2.data.id in mv.data.votes) && Object.keys((await V({ action: "my_votes", threadIds: [t1.data.id] }, bob)).data.votes).length === 0, JSON.stringify(mv.data));
+  const mp = await V({ action: "my_posts", threadId: t1.data.id }, bob);
+  check("my_posts lists my own comments, not the thread when it is not mine", mp.status === 200 && mp.data.thread === false && mp.data.comments.length === 1 && mp.data.comments[0] === c1.data.id && (await V({ action: "my_posts", threadId: t1.data.id }, ann)).data.thread === true, JSON.stringify(mp.data));
+  check("my_posts without a login -> 401", (await V({ action: "my_posts", threadId: t1.data.id })).status === 401);
+  check("my_votes without a login -> 401", (await V({ action: "my_votes", threadIds: [t1.data.id] })).status === 401);
+  const top = await threads("&order=score.desc,last_activity_at.desc");
+  check("the top list orders by score", top[0].id === t1.data.id);
+
+  // two fast clicks with different values leave exactly one stored vote (an atomic upsert, never none)
+  const race = await Promise.all([V({ action: "vote", target: "thread", id: th.data.id, value: 1 }, bob), V({ action: "vote", target: "thread", id: th.data.id, value: -1 }, bob)]);
+  const stored = (await dump()).forum_votes.filter((v) => v.user_id === bob.id && v.target_id === th.data.id);
+  check("two fast votes of one member end with exactly one stored vote", race.every((r) => r.status === 200) && stored.length === 1 && [1, -1].includes(stored[0].value), JSON.stringify(stored));
+
+  // deleting your own
+  check("someone else cannot delete my thread -> 404", (await F({ action: "delete", target: "thread", id: t1.data.id }, bob)).status === 404 && (await threads("&id=eq." + t1.data.id)).length === 1);
+  check("an author deletes their own comment (hidden)", (await F({ action: "delete", target: "comment", id: c1.data.id }, bob)).status === 200 && (await comments("&thread_id=eq." + t1.data.id)).length === 0 && (await threads("&id=eq." + t1.data.id))[0].comments === 0);
+  check("an author deletes their own thread (hidden)", (await F({ action: "delete", target: "thread", id: t2.data.id }, bob)).status === 200 && (await threads("&id=eq." + t2.data.id)).length === 0);
+  check("a vote on a hidden thread -> 404", (await V({ action: "vote", target: "thread", id: t2.data.id, value: 1 }, ann)).status === 404);
+
+  // admin
+  check("non-admin -> 403", (await A({ action: "list" }, ann)).status === 403);
+  const al = await A({ action: "list", status: "removed" });
+  check("admin sees removed threads with the author's full name", al.status === 200 && al.data.threads.length === 1 && al.data.threads[0].id === t2.data.id && al.data.threads[0].authorName === "Firstbob Familybob", JSON.stringify(al.data).slice(0, 250));
+  const all = await A({ action: "list", status: "all" });
+  check("admin list shows comment counts (removed ones included)", all.data.threads.find((x) => x.id === t1.data.id).comments === 1 && all.data.total === 3, JSON.stringify(all.data.threads.map((x) => [x.title, x.comments])));
+  check("a bad status filter -> 400", (await A({ action: "list", status: "x" })).status === 400);
+  check("admin search finds a thread", (await A({ action: "list", q: "hidden name" })).data.threads.length === 1);
+  const rs = await A({ action: "set_thread", id: t2.data.id, fields: { status: "open" } });
+  check("admin restores a removed thread", rs.status === 200 && rs.data.thread.status === "open" && (await threads("&id=eq." + t2.data.id)).length === 1);
+  const pin = await A({ action: "set_thread", id: t2.data.id, fields: { pinned: true } });
+  const pinned = await threads("&order=pinned.desc,last_activity_at.desc");
+  check("a pinned thread is listed first", pin.status === 200 && pinned[0].id === t2.data.id && pinned[0].pinned === true);
+  await A({ action: "set_thread", id: t1.data.id, fields: { locked: true } });
+  check("a locked thread refuses comments but still takes votes", (await F({ action: "comment_create", threadId: t1.data.id, body: "late" }, bob)).data.error === "thread_locked" && (await V({ action: "vote", target: "thread", id: t1.data.id, value: -1 }, bob)).status === 200);
+  check("set_thread with nothing to change -> 400", (await A({ action: "set_thread", id: t1.data.id, fields: {} })).status === 400);
+  check("set_thread with a bad flag -> 400", (await A({ action: "set_thread", id: t1.data.id, fields: { pinned: "yes" } })).status === 400);
+  const lc = await A({ action: "list_comments", threadId: t1.data.id });
+  check("admin lists every comment, removed included", lc.status === 200 && lc.data.comments.length === 1 && lc.data.comments[0].status === "removed" && lc.data.comments[0].authorName === "Firstbob Familybob");
+  const rc = await A({ action: "set_comment", id: c1.data.id, status: "ok" });
+  check("admin restores a comment", rc.status === 200 && (await comments("&thread_id=eq." + t1.data.id)).length === 1);
+  check("a comment status must be ok or removed -> 400", (await A({ action: "set_comment", id: c1.data.id, status: "gone" })).status === 400);
+  const votesBefore = (await dump()).forum_votes.length;
+  check("admin deletes a comment for good (its votes too)", (await A({ action: "delete_comment", id: c1.data.id })).status === 200 && (await dump()).forum_comments.length === 0 && (await dump()).forum_votes.length < votesBefore);
+  await F({ action: "comment_create", threadId: t1.data.id, body: "unlock first" }, bob).catch(() => null);
+  await A({ action: "set_thread", id: t1.data.id, fields: { locked: false } });
+  const c2 = await F({ action: "comment_create", threadId: t1.data.id, body: "another" }, ann);
+  await V({ action: "vote", target: "comment", id: c2.data.id, value: -1 }, bob);
+  check("admin deletes a thread for good: comments and votes go too", (await A({ action: "delete_thread", id: t1.data.id })).status === 200 && (await dump()).forum_comments.length === 0 && (await dump()).forum_votes.filter((v) => v.target_id === t1.data.id || v.target_id === c2.data.id).length === 0);
+  check("delete again -> 404", (await A({ action: "delete_thread", id: t1.data.id })).status === 404);
+
+  // a conversation holds at most 300 comments
+  const capT = await F({ ...good, title: "Cap thread" }, ann);
+  await svcRest("forum_comments", { method: "POST", body: JSON.stringify(Array.from({ length: 300 }, (_, i) => ({ thread_id: capT.data.id, author_id: ann.id, body: `c${i}` }))) });
+  const full = await F({ action: "comment_create", threadId: capT.data.id, body: "one too many" }, bob);
+  check("the 301st comment -> 400 thread_full", full.status === 400 && full.data.error === "thread_full", JSON.stringify(full.data));
+  check("admin comment counts are exact beyond a thousand rows too", (await A({ action: "list", q: "Cap thread" })).data.threads[0].comments === 300);
+
+  // limits: 10 threads a day, 20 posts an hour
+  const flood = await mkUser("flood");
+  let made = 0, last = null;
+  for (let i = 0; i < 11; i++) { last = await F({ ...good, title: `Flood ${i}` }, flood); if (last.status === 200) made++; }
+  check("more than 10 threads a day -> 400 too_many_threads", made === 10 && last.status === 400 && last.data.error === "too_many_threads", JSON.stringify(last.data));
+  const fid = (await threads("&title=eq.Flood%200"))[0].id;
+  let limited = 0;
+  for (let i = 0; i < 12; i++) if ((await F({ action: "comment_create", threadId: fid, body: `c${i}` }, flood)).status === 429) limited++;
+  check("more than 20 posts an hour per member -> 429", limited >= 1, String(limited));
+}
+
 async function scenarioApiKey() {
   section("static admin API key");
   const KEY = ENV.ADMIN_API_KEY;
@@ -1288,6 +1420,7 @@ async function main() {
     await scenarioRemoveAvatar();
     await scenarioSitePlaces();
     await scenarioContact();
+    await scenarioForum();
     await scenarioUsers();
     await scenarioRate();
     await scenarioApiKey();

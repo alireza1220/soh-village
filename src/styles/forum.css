@@ -1,0 +1,35 @@
+/* Forum (prefix fo-). Tokens only; logical properties; 44px touch targets. */
+.fo-page { padding-block: 24px 56px; }
+.fo { display: flex; flex-direction: column; gap: 16px; }
+.fo-intro { margin: 0; color: var(--muted); max-inline-size: 70ch; }
+.fo-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.fo-bar .btn { min-block-size: 44px; display: inline-flex; align-items: center; }
+.fo-sort { min-inline-size: 200px; }
+.fo-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fo-chips .tab[aria-pressed="true"] { background: var(--action); color: var(--on-action); border-color: var(--action); }
+.fo-list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.fo-card, .fo-comment { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--line); }
+.fo-card[data-pinned="true"] { border-inline-start-color: var(--amber); }
+.fo-card__title { margin: 0; font-size: 19px; line-height: 1.5; }
+.fo-card__title a { color: var(--ink); text-decoration: none; }
+.fo-card__title a:hover, .fo-card__title a:focus-visible { color: var(--accent-text); text-decoration: underline; }
+.fo-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; font-size: 14px; color: var(--muted); }
+.fo-pin { border-color: var(--amber); }
+.fo-thread { display: flex; flex-direction: column; gap: 14px; }
+.fo-back { align-self: flex-start; min-block-size: 44px; padding: 0 4px; background: none; border: 0; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fo-title { margin: 0; font-size: 26px; line-height: 1.4; color: var(--ink); }
+.fo-body { padding: 4px 0; }
+.fo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.fo-votes { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fo-vote { display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; min-inline-size: 44px; padding: 0 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--field-line); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; justify-content: center; }
+.fo-vote:hover:not(:disabled), .fo-vote:focus-visible { background: var(--mist); color: var(--accent-text); }
+.fo-vote[aria-pressed="true"] { background: var(--action); color: var(--on-action); border-color: var(--action); }
+.fo-vote:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fo-vote:disabled { opacity: .6; cursor: default; }
+.fo-link { min-block-size: 44px; padding: 0 4px; background: none; border: 0; color: var(--muted); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fo-comments { display: flex; flex-direction: column; gap: 14px; margin-block-start: 8px; }
+.fo-h { margin: 0; font-size: 20px; color: var(--ink); }
+.fo-form { display: flex; flex-direction: column; gap: 14px; max-inline-size: 720px; }
+.fo-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.fo-form .btn { min-block-size: 44px; }
+.fo-focus:focus { outline: none; }

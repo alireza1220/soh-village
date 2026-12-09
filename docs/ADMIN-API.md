@@ -49,6 +49,10 @@ curl -s https://www.soh-village.site/api/admin/overview -X POST \
 | `/api/admin/requests` | `{"action":"list","status":"new","q":"text"}` | the Contact us requests (status `new` / `read` / `done` / `all`) |
 | | `{"action":"set_status","id":"<uuid>","status":"read"}` / `{"action":"set_note","id":"<uuid>","note":".."}` | mark a request, write your note |
 | | `{"action":"resend","id":"<uuid>"}` / `{"action":"delete","id":"<uuid>"}` | try the notification email again / delete the request |
+| `/api/admin/forum` | `{"action":"list","status":"all","q":"text"}` | forum conversations with author names and comment counts (removed ones too) |
+| | `{"action":"set_thread","id":"<uuid>","fields":{"status":"removed","pinned":true,"locked":true}}` | remove / restore, pin, lock a conversation |
+| | `{"action":"list_comments","threadId":"<uuid>"}` / `{"action":"set_comment","id":"<uuid>","status":"removed"}` | all comments of a conversation / remove or restore one |
+| | `{"action":"delete_thread","id":"<uuid>"}` / `{"action":"delete_comment","id":"<uuid>"}` | delete for good (with comments and votes) |
 | `/api/admin/users` | `{"action":"list","q":"name","verified":false}` | list users (with private address) |
 | | `{"action":"remove_avatar","userId":"<uuid>"}` | remove a profile picture (moderation) |
 | | `{"action":"set_verified","userId":"<uuid>","verified":true}` | verified-seller badge on / off |

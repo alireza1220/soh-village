@@ -165,6 +165,14 @@ const guidePages: { path: string; title: L; text: L }[] = [
     text: join([contact.note]),
   },
   {
+    path: "forum",
+    title: { fa: "انجمن", en: "Forum" },
+    text: {
+      fa: "پرسش و گفت‌وگو میان مردم سُه؛ همه می‌خوانند، اعضا می‌نویسند و رأی می‌دهند.",
+      en: "Questions and conversation among Soh's people; everyone reads, members write and vote.",
+    },
+  },
+  {
     path: "contact",
     title: { fa: "تماس با ما", en: "Contact us" },
     text: {

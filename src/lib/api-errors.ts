@@ -37,6 +37,12 @@ export const API_ERRORS = {
   bad_request_phone: { fa: "شماره‌ی تلفن درست نیست (فقط رقم، با + برای شماره‌ی خارجی).", en: "That phone number does not look right (digits only, with + for a foreign number)." },
   request_message_required: { fa: "پیام را بنویسید.", en: "Write your message." },
   mail_failed: { fa: "ایمیل فرستاده نشد. تنظیم‌های ایمیل را بررسی کنید و دوباره امتحان کنید.", en: "The email could not be sent. Check the mail settings and try again." },
+  forum_title_required: { fa: "عنوان را بنویسید.", en: "Write a title." },
+  forum_body_required: { fa: "متن را بنویسید.", en: "Write some text." },
+  too_many_threads: { fa: "امروز به اندازه‌ی کافی گفت‌وگو شروع کرده‌اید. فردا دوباره امتحان کنید.", en: "You have started enough conversations today. Try again tomorrow." },
+  thread_locked: { fa: "این گفت‌وگو بسته شده و دیگر نظر نمی‌پذیرد.", en: "This conversation is closed to new comments." },
+  thread_full: { fa: "این گفت‌وگو به حداکثر تعداد نظر رسیده است. یک گفت‌وگوی تازه شروع کنید.", en: "This conversation has reached its comment limit. Start a new one." },
+  bad_vote: { fa: "رأی درست نیست.", en: "That vote is not valid." },
   too_long: { fa: "متن از حد مجاز بلندتر است.", en: "That text is longer than allowed." },
   // ---- listing fields ----
   bad_board: { fa: "این بخش درست نیست.", en: "That section is not valid." },

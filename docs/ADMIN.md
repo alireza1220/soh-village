@@ -195,3 +195,14 @@ Logged in as an admin, on every section page (Tourism, History, Traditions, Food
 ## 22. Instagram: three pages behind one icon
 
 The Instagram icon (header bar, mobile menu and footer) opens a small menu of three pages: @soh_village, @soh_nature and @nature_soh. Facebook and Telegram stay plain links. The list is in `src/lib/social.ts` (`accounts`); add or remove a page there.
+
+## 23. The Forum (migration 016)
+
+**Run `database/migrations/016-forum.sql` once** (Supabase, SQL Editor), AFTER 015 and BEFORE deploying this version. Safe to run again. It creates the forum tables (private, server only) and two public views.
+
+- **Everyone** can read the forum (`/fa/forum`, `/en/forum`; Explore menu). **Only members** (anyone logged in; no phone or address needed) can **start a conversation**, **comment** and **like / dislike** (pressing the same button again takes the vote back; changing it replaces it). Visitors see the counts and, where they press, are sent to log in and then come back.
+- A conversation has a topic (question, discussion, suggestion, about the village, other), a title (150 characters) and a Markdown text (4000); comments are up to 2000. No pictures and no HTML. Every conversation has its own link (`/fa/forum#t=<id>`).
+- **Names:** the author's first name is shown, unless they chose to hide their name on ads (profile setting); then it says "A member". Admins see the full name in the Forum tab. The author's own comments and conversations have a "delete my ..." link (it hides them; you can restore).
+- **Limits** (against spam): 10 new conversations per member per day, 20 posts per member per hour, votes are generous.
+- **Moderation, in the Forum tab:** search all conversations (removed ones too); **Remove / Restore** (hidden from everyone but you), **Pin** (stays at the top), **Lock comments** (votes still work), **Delete for good** (with comments and votes), and per comment Remove / Restore / Delete. There is no reporting button for members yet: you find things by reading the forum.
+- Not in this version: editing a post after sending, replies to a comment (comments are one flat list), notifications.
