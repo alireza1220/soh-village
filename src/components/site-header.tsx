@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { dirOf, type Locale } from "@/lib/i18n";
 import { resolveNav, ui } from "@/lib/nav";
-import { socialLinks } from "@/lib/social";
 import { siteName } from "@/lib/site";
 import { AccountControl } from "@/components/account-control";
 import { CreateMenu } from "@/components/create-menu";
-import { SocialIcon } from "@/components/icons";
+import { SocialLinks } from "@/components/social-links";
 import { LangSwitch } from "@/components/lang-switch";
 import { LogoBlock } from "@/components/logo-block";
 import { MobileDrawer } from "@/components/mobile-drawer";
@@ -22,11 +21,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
           <div className="ut-bar__group"><LangSwitch lang={lang} /></div>
           <div className="ut-bar__group">
             <span className="ut-bar__group" role="group" aria-label={ui.social[lang]}>
-              {socialLinks.map((s) => (
-                <a key={s.id} className="icon-btn" href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label[lang]}>
-                  <SocialIcon id={s.id} size={18} />
-                </a>
-              ))}
+              <SocialLinks lang={lang} size={18} />
             </span>
             <CreateMenu lang={lang} />
             <AccountControl lang={lang} className="ut-link" />

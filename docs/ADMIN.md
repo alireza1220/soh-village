@@ -188,6 +188,10 @@ Logged in as an admin, on every section page (Tourism, History, Traditions, Food
 
 - Visitors write to you from **Contact us** (Explore > Guide menu and the footer, `/fa/contact`). They choose a topic, give a name, an email or a phone number (at least one) and a message of up to 2000 characters. If they are logged in, their name and email are filled in.
 - Every request is **saved** and shows in the **Requests** tab (new ones first; the Overview tab also counts the new ones with a button). For each request you can mark it **New / Read / Done**, write a private **note**, **delete** it, and search.
-- An **email** is also sent to the address(es) in `CONTACT_NOTIFY_EMAIL` (set up in `docs/ENV-VARIABLES.md` section 7). The visitor's email is the Reply-To, so you can answer from your mail app. If the email was not sent (settings missing, the mail service was down), the request says so and has **"Send the email again"**.
+- An **email** is also sent to the address(es) in `CONTACT_NOTIFY_EMAIL`, through the same SMTP account the login emails use (set up in `docs/ENV-VARIABLES.md` section 7). The visitor's email is the Reply-To, so you can answer from your mail app. Email is optional: until the mail settings exist in Vercel nothing about email is shown and requests only appear in the Requests tab. If the settings exist but sending failed (wrong password, the mail service was down), the request says so and has **"Send the email again"**.
 - Spam: a hidden field that bots fill (those requests are dropped), and at most 10 requests an hour from one network address (6 per logged-in user).
 - The messages are private: only admins can read them, and the table cannot be read with the public key. Delete requests you no longer need.
+
+## 22. Instagram: three pages behind one icon
+
+The Instagram icon (header bar, mobile menu and footer) opens a small menu of three pages: @soh_village, @soh_nature and @nature_soh. Facebook and Telegram stay plain links. The list is in `src/lib/social.ts` (`accounts`); add or remove a page there.

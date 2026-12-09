@@ -20,7 +20,9 @@ Rules that apply to every row:
 | `MANAGE_CODE_SALT` | *retired* | Not needed: **delete it** | Not needed | No | No | Nothing (manage codes no longer exist) |
 | `CRON_SECRET` | **secret** | **Yes, Sensitive, Production** | Only to test the keep-alive route by hand | No | No | The daily keep-alive job that stops Supabase pausing |
 | `ADMIN_API_KEY` | **secret** | Optional, Sensitive, Production | Only when calling the API by hand | No | No | Static key that lets scripts call `/api/admin/*` as an admin (see docs/ADMIN-API.md) |
-| `RESEND_API_KEY` | **secret** | Optional, Sensitive, Production | No | No | No | Sends the "new request" email from the Contact us page (section 7) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` | private | Optional, Production | No | No | No | The SAME email account the login emails use in Supabase, used for the Contact us notification (section 7) |
+| `SMTP_PASS` | **secret** | Optional, Sensitive, Production | No | No | No | That account's SMTP password or key (section 7) |
+| `RESEND_API_KEY` | **secret** | Optional, Sensitive, Production | No | No | No | Alternative to SMTP: Resend's API (section 7). Not needed if SMTP is set |
 | `CONTACT_NOTIFY_EMAIL` | private (not public) | Optional, Production | No | No | No | The address(es) that get that email; comma separated (section 7) |
 | `CONTACT_FROM_EMAIL` | private | Optional | No | No | No | The "from" of that email; default `Soh Village <onboarding@resend.dev>` (section 7) |
 
@@ -149,11 +151,21 @@ Open https://supabase.com/dashboard → project **soh-village** for all of these
 
 The Contact us page (`/fa/contact`, `/en/contact`) **always saves** what a visitor sends, and admins read it in the admin area under **Requests**. The email is an extra: it tells you straight away. Without the settings below nothing breaks; each request just says "Notification email not sent" and you can send it later with one button.
 
-1. Create a free account at https://resend.com (100 emails a day, 3,000 a month on the free plan) and, in **API Keys**, make a key with "Sending access".
-2. In Vercel > the project > Settings > Environment Variables add (Production, then redeploy):
-   - `RESEND_API_KEY` = that key (mark **Sensitive**). Never paste it in chat or in the repo.
+**How it relates to the login emails.** The sign-up, magic-link and password-reset emails are sent by **Supabase**, through the SMTP account you set in Supabase (Authentication > Emails > SMTP Settings; section 4). Supabase can only send its own login templates, so it cannot carry this message. This site sends the notification itself, but through **the same email account**: you give Vercel the same SMTP values.
+
+1. Get the SMTP values from your email provider's own dashboard (Supabase keeps the saved password hidden; if you do not have it, create a new SMTP key or API key at the provider and, if you like, update Supabase with it too):
+   - **Resend**: host `smtp.resend.com`, port `465`, user `resend`, password = an API key (Resend > API Keys).
+   - **Brevo**: host `smtp-relay.brevo.com`, port `587`, user = the login Brevo shows under SMTP & API, password = the SMTP key.
+   - Any other provider (Gmail app password, etc.): its SMTP host, port, user and password.
+2. In Vercel > the project > Settings > Environment Variables add (Production), then redeploy:
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS` (mark **Sensitive**; never paste it in chat or in the repo).
+   - `CONTACT_FROM_EMAIL` = the sender your provider has verified, for example `Soh Village <noreply@soh-village.site>`. Use the same "Sender email" as in Supabase.
    - `CONTACT_NOTIFY_EMAIL` = the address that should get the emails (several: separate with commas).
-   - `CONTACT_FROM_EMAIL` = optional. If you leave it out, the mail comes from `Soh Village <onboarding@resend.dev>`. **Resend only allows that sender towards the email address you registered with** (fine when you are the one being notified). To send to any other address, add and verify your own domain in Resend and use an address on it, for example `Soh Village <contact@soh-village.site>`.
+   - `SMTP_SECURE` is optional: leave it out (port 465 uses TLS automatically, 587 upgrades to TLS by itself).
 3. Send a test request from the Contact us page. It shows in Requests with "Notification email sent", and the email arrives with the visitor's address as Reply-To, so replying goes straight to them.
 
-Where the values are used: only on the server (`src/lib/mail.ts`). `RESEND_API_URL` is for the tests only.
+If it does not work, the request in the Requests tab says why (`smtp_EAUTH` = wrong user or password, `smtp_ECONNECTION` / `smtp_ETIMEDOUT` = wrong host or port, `smtp_EENVELOPE` = the provider refused the sender or the recipient, `no_from_address` = set `CONTACT_FROM_EMAIL`). Fix the settings, redeploy, and press **Send the email again**.
+
+**Alternative: Resend's API instead of SMTP.** If `SMTP_HOST` is empty the site uses `RESEND_API_KEY` (a key with "Sending access"). Without `CONTACT_FROM_EMAIL` it sends from `onboarding@resend.dev`, which Resend only allows towards the address you registered with; verify your domain in Resend to use your own sender. `RESEND_API_URL` is for the tests only.
+
+Where the values are used: only on the server (`src/lib/mail.ts`). The tests run both ways: `node scripts/test-admin.mjs` (a fake SMTP server) and `node scripts/test-admin.mjs --resend`.

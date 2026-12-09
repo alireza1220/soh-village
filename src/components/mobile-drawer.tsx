@@ -5,9 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Locale } from "@/lib/i18n";
 import type { NavGroup } from "@/lib/nav";
-import { socialLinks } from "@/lib/social";
 import { AccountControl } from "@/components/account-control";
-import { Chevron, CloseIcon, MenuIcon, SocialIcon } from "@/components/icons";
+import { Chevron, CloseIcon, MenuIcon } from "@/components/icons";
+import { SocialLinks } from "@/components/social-links";
 import { LangSwitch } from "@/components/lang-switch";
 import { LogoBlock } from "@/components/logo-block";
 
@@ -85,11 +85,7 @@ export function MobileDrawer({ lang, groups, labels }: { lang: Locale; groups: N
             <LangSwitch lang={lang} />
             <AccountControl lang={lang} className="ut-link" variant="drawer" />
             <span className="ut-bar__group" role="group" aria-label={labels.social}>
-              {socialLinks.map((s) => (
-                <a key={s.id} className="icon-btn" href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label[lang]}>
-                  <SocialIcon id={s.id} size={20} />
-                </a>
-              ))}
+              <SocialLinks lang={lang} size={20} up />
             </span>
           </div>
         </div>

@@ -3,6 +3,7 @@
 // Run: node scripts/test-admin.mjs        (about 1-2 minutes; it starts its own servers: app on 3224, mock on 54397)
 // Never run "next build" for this.
 import { spawn, execFileSync } from "node:child_process";
+import net from "node:net";
 import { tmpdir } from "node:os";
 import { readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,6 +14,9 @@ const MOCK_PORT = 54397;
 const DEV_PORT = 3224;
 const MOCK = `http://localhost:${MOCK_PORT}`;
 const APP = `http://localhost:${DEV_PORT}`;
+// Mail path under test: node scripts/test-admin.mjs (SMTP, the same kind of account the login emails use) or node scripts/test-admin.mjs --resend (Resend API).
+const MAILMODE = process.argv.includes("--resend") ? "resend" : "smtp";
+const SMTP_PORT = 25251;
 const SVC = "svc-key";
 const ANON = "anon-key";
 const ENV = {
@@ -23,10 +27,67 @@ const ENV = {
   MANAGE_CODE_SALT: "",
   CRON_SECRET: "cron-t",
   ADMIN_API_KEY: "test-admin-api-key-0123456789abcdef",
-  RESEND_API_KEY: "re_test",
   CONTACT_NOTIFY_EMAIL: "owner@example.com, second@example.com",
-  RESEND_API_URL: `${MOCK}/__resend/emails`,
+  ...(MAILMODE === "resend"
+    ? { RESEND_API_KEY: "re_test", RESEND_API_URL: `${MOCK}/__resend/emails` }
+    : { SMTP_HOST: "127.0.0.1", SMTP_PORT: String(SMTP_PORT), SMTP_USER: "mailer@soh-village.site", SMTP_PASS: "pw-test", CONTACT_FROM_EMAIL: "Soh Village <noreply@soh-village.site>" }),
 };
+
+// ---------- a tiny fake SMTP server (AUTH PLAIN, no TLS): records every message it accepts ----------
+const smtpMail = [];
+const smtpState = { failRcpt: false, failAuth: false };
+const decodeWord = (v) => v.replace(/=\?UTF-8\?([BQ])\?([^?]*)\?=/gi, (_, k, t) => (k.toUpperCase() === "B" ? Buffer.from(t, "base64").toString("utf8") : Buffer.from(t.replace(/_/g, " ").replace(/=([0-9A-F]{2})/gi, (_m, h) => String.fromCharCode(parseInt(h, 16))), "latin1").toString("utf8")));
+function parseRaw(raw, rcpts) {
+  const i = raw.indexOf("\r\n\r\n");
+  const head = raw.slice(0, i).replace(/\r\n[ \t]+/g, " ");
+  const h = {};
+  for (const l of head.split("\r\n")) { const k = l.indexOf(":"); if (k > 0) h[l.slice(0, k).toLowerCase()] = decodeWord(l.slice(k + 1).trim()); }
+  let body = raw.slice(i + 4);
+  const enc = (h["content-transfer-encoding"] || "").toLowerCase();
+  if (enc === "base64") body = Buffer.from(body.replace(/\s+/g, ""), "base64").toString("utf8");
+  else if (enc === "quoted-printable") body = Buffer.from(body.replace(/=\r\n/g, "").replace(/=([0-9A-F]{2})/gi, (_m, x) => String.fromCharCode(parseInt(x, 16))), "latin1").toString("utf8");
+  return { to: rcpts, subject: h.subject, from: h.from, replyTo: h["reply-to"], text: body.replace(/\r\n/g, "\n").trimEnd() };
+}
+const smtpServer = net.createServer((sock) => {
+  let buf = "", data = null, rcpts = [];
+  sock.write("220 fake-smtp ready\r\n");
+  sock.on("data", (d) => {
+    buf += d.toString("latin1");
+    for (;;) {
+      if (data !== null) {
+        const e = buf.indexOf("\r\n.\r\n");
+        if (e === -1) return;
+        data = buf.slice(0, e); buf = buf.slice(e + 5);
+        smtpMail.push(parseRaw(data, rcpts)); data = null; rcpts = [];
+        sock.write("250 queued\r\n");
+        continue;
+      }
+      const nl = buf.indexOf("\r\n");
+      if (nl === -1) return;
+      const line = buf.slice(0, nl); buf = buf.slice(nl + 2);
+      const cmd = line.slice(0, 4).toUpperCase();
+      if (cmd === "EHLO" || cmd === "HELO") sock.write("250-fake-smtp\r\n250 AUTH PLAIN\r\n");
+      else if (cmd === "AUTH") {
+        const cred = Buffer.from(line.split(" ")[2] || "", "base64").toString("utf8").split("\0");
+        sock.write(!smtpState.failAuth && cred[1] === "mailer@soh-village.site" && cred[2] === "pw-test" ? "235 ok\r\n" : "535 bad credentials\r\n");
+      } else if (cmd === "MAIL") sock.write("250 ok\r\n");
+      else if (cmd === "RCPT") {
+        if (smtpState.failRcpt) sock.write("550 mailbox unavailable\r\n");
+        else { rcpts.push((/<([^>]+)>/.exec(line) || [])[1]); sock.write("250 ok\r\n"); }
+      } else if (cmd === "DATA") { data = ""; sock.write("354 go\r\n"); }
+      else if (cmd === "RSET") sock.write("250 ok\r\n");
+      else if (cmd === "QUIT") { sock.write("221 bye\r\n"); sock.end(); }
+      else sock.write("250 ok\r\n");
+    }
+  });
+  sock.on("error", () => {});
+});
+/** Every notification mail sent so far, whatever way the app sends it: { to[], subject, from, replyTo, text }. */
+async function sentMails() {
+  if (MAILMODE === "smtp") return smtpMail.map((m) => ({ ...m }));
+  return (await dump()).resend_mail.map((m) => ({ to: m.to, subject: m.subject, from: m.from, replyTo: m.reply_to, text: m.text }));
+}
+const failMail = async (on) => { if (MAILMODE === "smtp") smtpState.failRcpt = on; else await mock(on ? "resend-fail?status=500" : "resend-fail"); };
 const DAY = 86_400_000;
 
 // ---------- harness ----------
@@ -1089,14 +1150,15 @@ async function scenarioContact() {
   const R = (body, u = boss) => adm("/api/admin/requests", body, u);
   const send = (body, o = {}) => api("/api/contact", body, o);
   const good = { topic: "question", name: "  Reza  ", email: "reza@example.com", phone: "", message: "  Where can I stay in Soh?\n\n\n\nThanks  ", lang: "en", homepage: "" };
-  const mails = async () => (await dump()).resend_mail;
+  smtpMail.length = 0; smtpState.failRcpt = false; smtpState.failAuth = false;
+  const mails = sentMails;
   const rows = async () => (await dump()).contact_requests;
 
   check("a good request -> 200 ok", (await send(good)).status === 200);
   const r1 = (await rows())[0];
   check("it is stored trimmed, status new, emailed", r1?.name === "Reza" && r1.message === "Where can I stay in Soh?\n\nThanks" && r1.status === "new" && r1.emailed === true && r1.email_error === null && r1.phone === null && r1.user_id === null && typeof r1.ip_hash === "string", JSON.stringify(r1).slice(0, 300));
   const m = (await mails())[0];
-  check("the notification mail goes to every configured address, with reply-to", (await mails()).length === 1 && m.to.join() === "owner@example.com,second@example.com" && m.reply_to === "reza@example.com" && m.subject === "[Soh Village] Question: Reza" && m.text.includes("Where can I stay in Soh?") && m.text.includes("Name: Reza") && m.from.includes("Soh Village"), JSON.stringify(m).slice(0, 400));
+  check("the notification mail goes to every configured address, with reply-to", (await mails()).length === 1 && m.to.join() === "owner@example.com,second@example.com" && m.replyTo === "reza@example.com" && m.subject === "[Soh Village] Question: Reza" && m.text.includes("Where can I stay in Soh?") && m.text.includes("Name: Reza") && m.from.includes("Soh Village"), JSON.stringify(m).slice(0, 400));
 
   // validation
   const bad = async (over, code) => { const r = await send({ ...good, ...over }); return r.status === 400 && r.data.error === code; };
@@ -1115,7 +1177,7 @@ async function scenarioContact() {
   const ph = await send({ ...good, name: "علی", email: "", phone: "۰۹۱۲ ۱۲۳ ۴۵۶۷", message: "سلام", lang: "fa", topic: "share" });
   const r2 = (await rows()).find((r) => r.name === "علی");
   check("phone only with Persian digits is accepted and normalised", ph.status === 200 && r2.phone === "09121234567" && r2.email === null && r2.lang === "fa", JSON.stringify(r2));
-  check("a mail without a reply-to when there is no email", (await mails()).at(-1).reply_to === undefined);
+  check("a mail without a reply-to when there is no email", (await mails()).at(-1).replyTo === undefined);
 
   // honeypot
   const before = (await rows()).length;
@@ -1129,21 +1191,29 @@ async function scenarioContact() {
   check("an invalid token is ignored (still sent, no user)", badTok.status === 200 && (await rows()).find((r) => r.name === "BadToken")?.user_id === null);
 
   // the mail service failing never fails the visitor; the admin can retry
-  await mock("resend-fail?status=500");
+  await failMail(true);
   const fl = await send({ ...good, name: "MailDown" });
   const rf = (await rows()).find((r) => r.name === "MailDown");
-  check("a mail failure still saves the request and answers ok", fl.status === 200 && rf.emailed === false && rf.email_error === "http_500", JSON.stringify(rf));
+  check("a mail failure still saves the request and answers ok, with the reason recorded", fl.status === 200 && rf.emailed === false && (MAILMODE === "smtp" ? rf.email_error === "smtp_EENVELOPE" : rf.email_error === "http_500"), JSON.stringify(rf));
   const stillDown = await R({ action: "resend", id: rf.id });
   check("resend while the mail service is down -> 502 mail_failed", stillDown.status === 502 && stillDown.data.error === "mail_failed");
-  await mock("resend-fail");
+  await failMail(false);
   const retry = await R({ action: "resend", id: rf.id });
   check("resend after it recovers marks it emailed", retry.status === 200 && retry.data.request.emailed === true && retry.data.request.emailError === null && (await mails()).at(-1).subject.includes("MailDown"), JSON.stringify(retry.data).slice(0, 200));
+
+  if (MAILMODE === "smtp") {
+    smtpState.failAuth = true;
+    await send({ ...good, name: "BadAuth" });
+    const ba = (await rows()).find((r) => r.name === "BadAuth");
+    check("wrong SMTP credentials are recorded as smtp_EAUTH (request still saved)", ba?.emailed === false && ba.email_error === "smtp_EAUTH", JSON.stringify(ba));
+    smtpState.failAuth = false;
+  }
 
   // admin
   check("non-admin -> 403", (await R({ action: "list" }, normal)).status === 403);
   check("no login -> 401", (await api("/api/admin/requests", { action: "list" })).status === 401);
   const list = await R({ action: "list", status: "new" });
-  check("list shows new requests, newest first, with private fields", list.status === 200 && list.data.total === (await rows()).length && list.data.requests[0].name === "MailDown" && list.data.requests.every((x) => x.status === "new") && list.data.requests.some((x) => x.email === "reza@example.com"), JSON.stringify(list.data).slice(0, 300));
+  check("list shows new requests, newest first, with private fields", list.status === 200 && list.data.total === (await rows()).length && list.data.requests[0].name === (MAILMODE === "smtp" ? "BadAuth" : "MailDown") && list.data.requests.every((x) => x.status === "new") && list.data.requests.some((x) => x.email === "reza@example.com"), JSON.stringify(list.data).slice(0, 300));
   const q = await R({ action: "list", q: "سلام" });
   check("search finds the message text", q.data.requests.length === 1 && q.data.requests[0].name === "علی", JSON.stringify(q.data.requests?.map((x) => x.name)));
   const q2 = await R({ action: "list", q: "09121234567" });
@@ -1198,6 +1268,7 @@ async function scenarioApiKey() {
 }
 
 async function main() {
+  await new Promise((r) => smtpServer.listen(SMTP_PORT, "127.0.0.1", r));
   const m = start("node", ["scripts/mock-supabase.mjs"], { MOCK_PORT: String(MOCK_PORT) }, "mock");
   await waitFor(`${MOCK}/__health`, 10000, m);
   console.log("mock up");
@@ -1236,6 +1307,7 @@ try {
   failures.push({ name: "harness", detail: e.message });
   code = 2;
 } finally {
+  smtpServer.close();
   killAll();
 }
 console.log(`\n=== ${passed} passed, ${failures.length} failed ===`);

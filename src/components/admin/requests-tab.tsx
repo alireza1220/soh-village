@@ -31,7 +31,6 @@ const T = {
   emailed: { fa: "ایمیل اطلاع‌رسانی فرستاده شد", en: "Notification email sent" },
   notEmailed: { fa: "ایمیل اطلاع‌رسانی فرستاده نشد", en: "Notification email not sent" },
   why: { fa: "دلیل", en: "Reason" },
-  notConfigured: { fa: "تنظیم ایمیل کامل نیست (docs/ENV-VARIABLES.md)", en: "mail settings are not complete (docs/ENV-VARIABLES.md)" },
   resend: { fa: "فرستادن دوباره‌ی ایمیل", en: "Send the email again" },
   resent: { fa: "ایمیل فرستاده شد.", en: "Email sent." },
   del: { fa: "حذف", en: "Delete" },
@@ -84,15 +83,18 @@ function Row({ r, lang, onChange, onDelete, onForbidden }: { r: ContactRequest; 
         <span>{fmtDate(r.createdAt, lang, true)}</span>
       </p>
       <p className="adm-req__msg" dir="auto">{r.message}</p>
-      <p className="adm-quiet">
-        {r.emailed ? T.emailed[lang] : `${T.notEmailed[lang]}${r.emailError ? ` · ${T.why[lang]}: ${r.emailError === "not_configured" ? T.notConfigured[lang] : r.emailError}` : ""}`}
-      </p>
+      {/* Email notifications are optional: while the mail settings do not exist ("not_configured") nothing is shown about email at all. */}
+      {(r.emailed || (r.emailError && r.emailError !== "not_configured")) && (
+        <p className="adm-quiet">
+          {r.emailed ? T.emailed[lang] : `${T.notEmailed[lang]} · ${T.why[lang]}: ${r.emailError}`}
+        </p>
+      )}
       <div className="adm-row">
         <span className="adm-quiet">{T.mark[lang]}:</span>
         {CONTACT_STATUSES.filter((s) => s !== r.status).map((s) => (
           <button key={s} type="button" className="btn btn--ghost" disabled={busy} onClick={() => void setStatus(s)}>{T.st[s][lang]}</button>
         ))}
-        {!r.emailed && <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => void resend()}>{T.resend[lang]}</button>}
+        {!r.emailed && r.emailError && r.emailError !== "not_configured" && <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => void resend()}>{T.resend[lang]}</button>}
         <button type="button" className="btn btn--quiet-danger adm-end" disabled={busy} onClick={() => onDelete(r)}>{T.del[lang]}</button>
       </div>
       <form className="adm-req__note" onSubmit={saveNote} noValidate>
