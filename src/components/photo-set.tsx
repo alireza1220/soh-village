@@ -76,7 +76,10 @@ export function PhotoSet({ set, lang, admin, section }: { set: SitePhoto[]; lang
           </figure>
         </li>
       </ul>
-      {admin && <SitePhotoEdit key={cur.id} lang={lang} photo={cur} count={n} />}
+      {admin && set.map((sp) => (
+        // one form per photo, so text typed for one angle is still there after looking at another
+        <div key={sp.id} hidden={sp.id !== cur.id}><SitePhotoEdit lang={lang} photo={sp} count={n} /></div>
+      ))}
       {admin && <SitePhotoUpload lang={lang} section={section} groupId={set[0].id} label={T.angles[lang]} />}
       {admin && <button type="button" className="btn btn--quiet-danger pg-up__rm" onClick={() => setAsk(cur)}>{n > 1 ? T.removeThis[lang] : T.remove[lang]}</button>}
       {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}

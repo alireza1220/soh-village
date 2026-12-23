@@ -204,7 +204,7 @@ export async function applyAction(sb: Sb, row: Row, action: Action, fields: unkn
 
 
 // ---- signed uploads for a listing's photos (the poster's route and the admin route share this) ----
-const FOLDER_SLACK = 4; // objects beyond 2 per allowed photo that a folder may hold (one failed half-upload or two)
+const FOLDER_SLACK = 2 * MAX_IMAGES + 4; // room beyond 2 objects per allowed photo, so a failed batch can be retried at once
 const ID_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
 const newPhotoId = () => Array.from(randomBytes(12), (b) => ID_CHARS[b % 36]).join("");
 

@@ -31,6 +31,15 @@ export function SitePhotoEdit({ lang, photo, count = 1 }: { lang: Locale; photo:
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
   const [all, setAll] = useState(false);
+  // When the saved values change (e.g. "apply to all" from another photo), untouched fields follow; typed text is kept.
+  const [seen, setSeen] = useState(photo);
+  if (seen !== photo) {
+    setSeen(photo);
+    if (capFa === (seen.captionFa ?? "")) setCapFa(photo.captionFa ?? "");
+    if (capEn === (seen.captionEn ?? "")) setCapEn(photo.captionEn ?? "");
+    if (credit === seen.credit) setCredit(photo.credit);
+    if (license === seen.license) setLicense(photo.license);
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

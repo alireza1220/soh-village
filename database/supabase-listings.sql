@@ -374,11 +374,11 @@ alter table public.listings alter column status set default 'approved';
 alter table public.posts add column if not exists cover_caption_fa text;
 alter table public.posts add column if not exists cover_caption_en text;
 do $$ begin
-  if not exists (select 1 from pg_constraint where conname = 'posts_cover_caption_fa_check') then
-    alter table public.posts add constraint posts_cover_caption_fa_check check (cover_caption_fa is null or char_length(cover_caption_fa) <= 200);
+  if not exists (select 1 from pg_constraint where conname in ('posts_cover_caption_fa_check', 'posts_cover_caption_fa_len')) then
+    alter table public.posts add constraint posts_cover_caption_fa_len check (char_length(cover_caption_fa) <= 1000);
   end if;
-  if not exists (select 1 from pg_constraint where conname = 'posts_cover_caption_en_check') then
-    alter table public.posts add constraint posts_cover_caption_en_check check (cover_caption_en is null or char_length(cover_caption_en) <= 200);
+  if not exists (select 1 from pg_constraint where conname in ('posts_cover_caption_en_check', 'posts_cover_caption_en_len')) then
+    alter table public.posts add constraint posts_cover_caption_en_len check (char_length(cover_caption_en) <= 1000);
   end if;
 end $$;
 
@@ -501,8 +501,8 @@ do $$ declare c record; begin
   loop
     execute format('alter table public.site_photos drop constraint %I', c.conname);
   end loop;
-  alter table public.site_photos add constraint site_photos_caption_fa_check check (caption_fa is null or char_length(caption_fa) <= 1000);
-  alter table public.site_photos add constraint site_photos_caption_en_check check (caption_en is null or char_length(caption_en) <= 1000);
+  alter table public.site_photos add constraint site_photos_caption_fa_check check (caption_fa is null or char_length(caption_fa) <= 20000);
+  alter table public.site_photos add constraint site_photos_caption_en_check check (caption_en is null or char_length(caption_en) <= 20000);
 end $$;
 
 -- ===== Migration 013 (same SQL as database/migrations/013-site-photo-sets.sql): site photo sets =====

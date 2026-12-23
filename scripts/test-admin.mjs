@@ -812,9 +812,9 @@ async function scenarioTextImages() {
   check("the text is stored verbatim with the image line", (await postRow(id)).body_en.includes(`![The valley](img:${used})`));
 
   // cap per post
-  for (let i = 0; i < 20; i++) await mock("put-object?" + qs({ bucket: "post-images", path: `b/${id}/cap${String(i).padStart(9, "0")}.webp`, type: "image/webp" }));
+  for (let i = 0; i < 40; i++) await mock("put-object?" + qs({ bucket: "post-images", path: `b/${id}/cap${String(i).padStart(9, "0")}.webp`, type: "image/webp" }));
   const over = await post({ action: "image_sign", id, ext: "webp" });
-  check("more than 20 text images -> 400 too_many_post_images", over.status === 400 && over.data.error === "too_many_post_images", JSON.stringify(over.data));
+  check("more than 40 text images -> 400 too_many_post_images", over.status === 400 && over.data.error === "too_many_post_images", JSON.stringify(over.data));
 
   // delete removes everything
   const del = await post({ action: "delete", id });

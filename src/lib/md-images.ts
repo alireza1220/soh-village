@@ -4,7 +4,7 @@
 import { IMAGE_NAME_RE, isImageName } from "@/lib/listing-images";
 
 export const IMG_SCHEME = "img:";
-export const CAPTION_MAX = 200;
+export const CAPTION_MAX = 2000;
 
 /** A caption that is safe between the brackets: one line, no brackets, no angle brackets, at most CAPTION_MAX characters. */
 export const cleanCaption = (v: string): string =>

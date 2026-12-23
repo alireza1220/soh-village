@@ -7,6 +7,7 @@ import type { Photo } from "@/lib/photos";
 import { sitePhotoAsPhoto, useSitePhotos } from "@/lib/use-site-photos";
 import { Markdown } from "./markdown";
 import { LongText } from "./long-text";
+import { mainLang } from "@/lib/forum";
 import { Credit } from "./credit";
 import { MediaCard } from "./media-preview";
 import "@/styles/misc.css";
@@ -100,7 +101,7 @@ export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGr
                     {p.scope === "region" && <span className="region-badge">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
                   </button>
                   <div className="ms-tile__body">
-                    {p.url ? <LongText text={p.caption[lang]} lang={lang} limit={200} /> : <p>{p.caption[lang]}</p>}
+                    {p.url ? <LongText text={p.caption[lang]} lang={lang} /> : <p>{p.caption[lang]}</p>}
                     <Credit p={p} lang={lang} />
                   </div>
                 </li>
@@ -127,7 +128,7 @@ export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGr
             <Image src={open.url ?? `/photos/${open.file}`} unoptimized={!!open.url} alt={open.alt[lang]} width={open.width} height={open.height} className="ms-lightbox__img" sizes="96vw" />
             <figcaption className="ms-lightbox__cap">
               {open.scope === "region" && <span className="chip">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
-              {open.url ? <Markdown text={open.caption[lang]} lang={lang} className="md--caption" /> : <span>{open.caption[lang]}</span>}
+              {open.url ? <Markdown text={open.caption[lang]} lang={mainLang(open.caption[lang])} className="md--caption" /> : <span>{open.caption[lang]}</span>}
               <Credit p={open} lang={lang} />
               <button type="button" ref={closeRef} className="btn btn--dark" onClick={() => ref.current?.close()}>{fa ? "بستن" : "Close"}</button>
             </figcaption>

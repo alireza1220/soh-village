@@ -1,6 +1,7 @@
 // SHARED CONTRACT (server routes, client components, tests). Pure TypeScript: no browser-only or Node-only APIs.
 // News, blog posts and events written by admins. Table public.posts (server only), public view public.public_posts (published only).
 // Owned by the architect: builders must not edit this file (report needed changes instead).
+import { imageNamesIn } from "@/lib/md-images";
 import type { Locale } from "@/lib/i18n";
 import { isImageName } from "@/lib/listing-images";
 
@@ -23,7 +24,7 @@ export const postImageUrl = (supabaseUrl: string, postId: string, name: string, 
 // Images INSIDE a post's text (admin uploads, same public bucket, a separate folder so the cover cleanup never touches them):
 //   b/<post uuid>/<id>.<ext>   one file each (long edge <= 1280 px, <= 600 KB). The Markdown refers to it as ![caption](img:<id>.<ext>);
 //   the caption is the text between the brackets. Nothing in the database points at them: the text itself is the reference.
-export const POST_BODY_IMAGE_MAX = 20;
+export const POST_BODY_IMAGE_MAX = 40;
 export const postBodyImagePath = (postId: string, name: string) => `b/${postId}/${name}`;
 export const postBodyImageUrl = (supabaseUrl: string, postId: string, name: string) =>
   `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${POST_IMAGE_BUCKET}/${postBodyImagePath(postId, name)}`;
@@ -221,6 +222,10 @@ export function adminPostFromRow(r: Record<string, unknown>): AdminPost {
   return { ...publicPostFromRow(r), published: r.published === true, authorId: sn(r.author_id), updatedAt: s(r.updated_at) };
 }
 
+const IMAGE_LINE = /!\[[^\]]*\]\(img:[^)\s]+\)/g;
+const imageLines = (text: string): string[] => text.match(IMAGE_LINE) ?? [];
+const hasWords = (text: string): boolean => text.replace(IMAGE_LINE, "").trim().length > 0;
+
 /** The post's text in the reader's language, falling back to the other language when one is missing. */
 export function postText(p: PublicPost, lang: Locale): {
   title: string; body: string; place: string | null; fellBack: boolean; titleLang: Locale; bodyLang: Locale; placeLang: Locale;
@@ -229,14 +234,19 @@ export function postText(p: PublicPost, lang: Locale): {
   const other: Locale = fa ? "en" : "fa";
   const title = (fa ? p.titleFa : p.titleEn) || (fa ? p.titleEn : p.titleFa);
   const wantBody = fa ? p.bodyFa : p.bodyEn;
-  const body = wantBody || (fa ? p.bodyEn : p.bodyFa);
+  const otherBody = fa ? p.bodyEn : p.bodyFa;
+  // A body that is only pictures is not a text: the other language's words are shown rather than a lone photo.
+  const own = hasWords(wantBody) || (!!wantBody && !hasWords(otherBody));
+  const picked = own ? wantBody : otherBody;
+  // A language whose text has no picture at all borrows the other one's (photos added before the translation was written).
+  const body = picked && imageNamesIn(picked).length === 0 ? [picked, ...imageLines(own ? otherBody : wantBody)].join("\n\n") : picked;
   const wantPlace = fa ? p.placeFa : p.placeEn;
   const place = wantPlace || (fa ? p.placeEn : p.placeFa);
-  const fellBack = !(fa ? p.titleFa : p.titleEn) || (!!body && !wantBody);
+  const fellBack = !(fa ? p.titleFa : p.titleEn) || (!!body && !own);
   return {
     title, body, place, fellBack,
     titleLang: (fa ? p.titleFa : p.titleEn) ? lang : other,
-    bodyLang: wantBody ? lang : other,
+    bodyLang: own ? lang : other,
     placeLang: wantPlace ? lang : other,
   };
 }

@@ -121,7 +121,7 @@ Only admins can change `verified` (the profile routes never write it, and an ext
 **Run `database/migrations/010-post-images-playground.sql` once** (Supabase, SQL Editor), AFTER 009 and BEFORE deploying this version. Safe to run again. It adds the cover caption columns, the playground tables and the private bucket `playground-images`.
 
 - **Cover caption:** when a post has a cover, two small boxes (Persian, English) appear under it in the editor. The caption shows under the cover on the news page.
-- **Pictures inside the text:** save the post once, then press **Add image** under the text box. The picture is shrunk in the browser (1280 px, under 600 KB, location data removed) and uploaded. Pick it, write a **caption** (shown under the picture, in that text's language; it may stay empty) and press **Put in text**. In the text it looks like `![caption](img:abc123def456.webp)`; you can move or delete that line like any other. Each language has its own text, so each has its own captions. Up to 20 pictures per post. Pictures no longer mentioned in either text are removed automatically about a day after the text is saved.
+- **Pictures inside the text:** save the post once, then press **Add image** under the text box. The picture is shrunk in the browser (1280 px, under 600 KB, location data removed) and uploaded. Pick it, write a **caption** (shown under the picture, in that text's language; it may stay empty) and press **Put in text**. In the text it looks like `![caption](img:abc123def456.webp)`; you can move or delete that line like any other. Each language has its own text, so each has its own captions. Up to 40 pictures per post. Pictures no longer mentioned in either text are removed automatically about a day after the text is saved.
 
 ## 14. Playground (admin-only draft pages)
 
@@ -144,7 +144,7 @@ In the **Ads** tab every ad (except removed ones) has **Add photos** and a × on
 
 When you are logged in as an admin, every section page (for example Tourism) shows upload forms in its Photos band:
 - **A "photo needed" box** has "Upload a photo for this box (admin)". After the upload the box turns into the photo (up to 20 photos per box), with its caption and credit.
-- **"Add another photo (admin)"** at the end adds an extra photo to the section (up to 30 per section).
+- **"Add another photo (admin)"** at the end adds an extra photo to the section (up to 600 per section).
 - Fill in the photographer or owner (required, remembered for next time), the licence ("Used with permission" by default), optional Persian and English captions, and tick that you may publish the photo (only photos Al or the family own or have permission to publish; ask before showing people, especially children).
 - Each uploaded photo has **Edit caption and credit** (captions, photographer, licence) and **Remove photo** for admins (removing deletes the photo and its file; to change the picture itself, remove it and upload again).
 - Uploaded photos also appear in the **gallery** (/photos) under their section, with a lightbox, and the box leaves the "photos we need" list.

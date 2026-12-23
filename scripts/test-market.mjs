@@ -923,7 +923,7 @@ async function scenarioPublicView() {
   }
   check("sql: the fresh-install file does not create manage_hash / poster_name / manage_code", !/create table[^;]*(manage_hash|poster_name)/s.test(noComments(sql)) && !/manage_code\s/i.test(noComments(sql)));
   check("sql: the fresh-install file creates listings.board and profiles itself (complete end state)", /create table if not exists public\.listings/.test(sql) && /board/.test(sql.slice(sql.indexOf("create table if not exists public.listings"), sql.indexOf("create table if not exists public.listings") + 1500)));
-  check("sql: images column, cap 10, listing-images bucket 614400, no storage.objects policies", /images\s+text\[\]\s+not null default '\{\}'/.test(sql) && /cardinality\(images\)\s*<=\s*10/.test(sql) && /'listing-images', 'listing-images', true/.test(sql) && /614400/.test(sql) && !/create policy/i.test(sql));
+  check("sql: images column, cap 20, listing-images bucket 614400, no storage.objects policies", /images\s+text\[\]\s+not null default '\{\}'/.test(sql) && /cardinality\(images\)\s*<=\s*20/.test(sql) && /'listing-images', 'listing-images', true/.test(sql) && /614400/.test(sql) && !/create policy/i.test(sql));
   for (const f of ["002-manage-codes-and-login.sql", "003-listing-images.sql", "004-service-role-grants.sql", "005-accounts-boards.sql"]) check(`migration ${f} exists`, existsSync(join(ROOT, "database/migrations", f)));
 }
 
@@ -1072,11 +1072,14 @@ async function scenarioPhotos() {
   await clearRate();
   const fcSign = await signPhotos(F, fcId, Array.from({ length: 20 }, () => ({ ext: "jpg" })));
   for (const f of fcSign.data.files) { await putPhoto(f.full.url); await putPhoto(f.thumb.url); }
+  const again = await signPhotos(F, fcId, Array.from({ length: 20 }, () => ({ ext: "jpg" })));
+  check("folder cap: a failed batch of 20 can be retried at once", again.status === 200, JSON.stringify(again.data).slice(0, 200));
+  for (const f of again.data.files) { await putPhoto(f.full.url); await putPhoto(f.thumb.url); }
   const fcMore = await signPhotos(F, fcId, [{ ext: "jpg" }, { ext: "jpg" }, { ext: "jpg" }]);
-  check("folder cap: 40 fresh unsaved files + 3 more photos -> 400 too_many_images", fcMore.status === 400 && fcMore.data.error === "too_many_images", JSON.stringify(fcMore));
-  check("folder cap: 1 more photo still fits (40 + 2 <= 44)", (await signPhotos(F, fcId, [{ ext: "jpg" }])).status === 200);
+  check("folder cap: 80 fresh unsaved files + 3 more photos -> 400 too_many_images", fcMore.status === 400 && fcMore.data.error === "too_many_images", JSON.stringify(fcMore));
+  check("folder cap: 1 more photo still fits (80 + 2 <= 84)", (await signPhotos(F, fcId, [{ ext: "jpg" }])).status === 200);
   const age = (p) => admin(`put-object?path=${encodeURIComponent(fcId + "/" + p)}&age_min=60`);
-  for (const f of fcSign.data.files) { await age(f.name); await age(f.name.replace(".jpg", "-t.jpg")); }
+  for (const f of [...fcSign.data.files, ...again.data.files]) { await age(f.name); await age(f.name.replace(".jpg", "-t.jpg")); }
   const fcStale = await signPhotos(F, fcId, [{ ext: "jpg" }, { ext: "jpg" }, { ext: "jpg" }]);
   check("folder cap: old unsaved files are cleaned up so a real retry fits", fcStale.status === 200 && (await stored()).filter((k) => k.startsWith(fcId + "/")).length === 0, JSON.stringify(fcStale));
 

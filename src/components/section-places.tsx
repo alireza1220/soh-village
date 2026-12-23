@@ -124,7 +124,7 @@ function PlaceCard({ place, lang, admin }: { place: SitePlace; lang: Locale; adm
   return (
     <article className="pg-card" id={`place-${place.id}`}>
       <h3 className="pg-card__title" dir="auto">{placeTitle(place, lang)}</h3>
-      {text && <div className="pg-card__text"><LongText text={text} lang={lang} limit={900} /></div>}
+      {text && <div className="pg-card__text"><LongText text={text} lang={lang} /></div>}
       {(place.status || place.source) && (
         <p className="pg-card__foot">
           {place.status && <span className={`chip chip-${place.status}`}>{STATUS[place.status][lang]}</span>}

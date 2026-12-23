@@ -71,6 +71,12 @@ export function commentFromRow(r: Record<string, unknown>): ForumComment {
 /** Language of a user's text (for direction and fonts): Persian when it has Arabic-script letters, else English. */
 export const textLang = (t: string): "fa" | "en" => (/[؀-ۿ]/.test(t) ? "fa" : "en");
 
+/** Direction of a longer text that may quote the other script: whichever script has more letters wins. */
+export const mainLang = (t: string): "fa" | "en" => {
+  const seen = t.replace(/\]\([^\s]*\)/g, "]").replace(/https?:\/\/\S+/g, ""); // addresses are not words the reader sees
+  return (seen.match(/[\u0621-\u06ff]/g)?.length ?? 0) > (seen.match(/[A-Za-z]/g)?.length ?? 0) ? "fa" : "en";
+};
+
 // Admin side: POST /api/admin/forum (admins only)
 //   { action: "list", status?: "open"|"removed"|"all", q?, offset? } -> { ok, threads: AdminForumThread[], total }   (page of 50, newest activity first; includes removed ones)
 //   { action: "set_thread", id, fields: { status?, pinned?, locked? } } -> { ok, thread }

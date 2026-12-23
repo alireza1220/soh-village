@@ -7,12 +7,25 @@ import { captionAlt, SITE_PHOTO_COLUMNS, sitePhotoFromRow, sitePhotoUrl, type Si
 import { keyHeaders, publicSupabase } from "@/lib/supabase";
 
 const EVENT = "soh-site-photos";
+const PAGE = 1000;
+/** All rows, a page at a time (the database answers with at most PAGE rows per request). */
+async function fetchAllRows(sb: { url: string; anon: string }): Promise<Record<string, unknown>[]> {
+  const all: Record<string, unknown>[] = [];
+  for (let offset = 0; offset < 20 * PAGE; offset += PAGE) {
+    const r = await fetch(`${sb.url}/rest/v1/public_site_photos?select=${SITE_PHOTO_COLUMNS}&order=created_at.asc,id.asc&limit=${PAGE}&offset=${offset}`, { headers: keyHeaders(sb.anon), cache: "no-store" });
+    if (!r.ok) throw new Error(String(r.status));
+    const rows: unknown = await r.json();
+    if (!Array.isArray(rows)) throw new Error("bad");
+    all.push(...(rows as Record<string, unknown>[]));
+    if (rows.length < PAGE) break;
+  }
+  return all;
+}
 let inflight: Promise<SitePhoto[]> | null = null;
 function fetchPhotos(sb: { url: string; anon: string }): Promise<SitePhoto[]> {
   if (inflight) return inflight;
-  const p = fetch(`${sb.url}/rest/v1/public_site_photos?select=${SITE_PHOTO_COLUMNS}&order=created_at.asc&limit=500`, { headers: keyHeaders(sb.anon), cache: "no-store" })
-    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-    .then((rows: unknown) => { if (!Array.isArray(rows)) throw new Error("bad"); return (rows as Record<string, unknown>[]).map(sitePhotoFromRow); })
+  const p = fetchAllRows(sb)
+    .then((rows) => rows.map(sitePhotoFromRow))
     .finally(() => { inflight = null; });
   inflight = p;
   return p;
