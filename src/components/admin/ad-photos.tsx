@@ -15,8 +15,8 @@ import { ConfirmDialog } from "./confirm-dialog";
 const T = {
   title: { fa: "عکس‌های آگهی", en: "Ad photos" },
   add: { fa: "افزودن عکس", en: "Add photos" },
-  hint: { fa: "عکس در مرورگر کوچک می‌شود و مکان و مشخصات دوربین از آن پاک می‌شود. تا ۱۰ عکس.", en: "Photos are shrunk in the browser, and location and camera details are removed. Up to 10." },
-  full: { fa: "این آگهی ۱۰ عکس دارد؛ اول یکی را بردارید.", en: "This ad has 10 photos; remove one first." },
+  hint: { fa: "عکس در مرورگر کوچک می‌شود و مکان و مشخصات دوربین از آن پاک می‌شود. تا ۲۰ عکس.", en: "Photos are shrunk in the browser, and location and camera details are removed. Up to 20." },
+  full: { fa: "این آگهی ۲۰ عکس دارد؛ اول یکی را بردارید.", en: "This ad has 20 photos; remove one first." },
   sending: { fa: "در حال فرستادن عکس‌ها…", en: "Sending photos…" },
   done: { fa: "عکس‌ها ذخیره شد.", en: "Photos saved." },
   removed: { fa: "عکس برداشته شد.", en: "Photo removed." },

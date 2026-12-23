@@ -3,7 +3,7 @@
 import type { Status } from "@/lib/site";
 
 export const SITE_PLACE_COLUMNS = "id,section,title_fa,title_en,text_fa,text_en,status,source,created_at";
-export const SITE_PLACE_LIMITS = { title: 120, text: 3000, source: 200, perSection: 100 } as const;
+export const SITE_PLACE_LIMITS = { title: 120, text: 50000, source: 200, perSection: 100 } as const;
 export const PLACE_STATUSES = ["reported", "unverified", "family"] as const satisfies readonly Status[];
 export const isPlaceStatus = (v: unknown): v is Status => typeof v === "string" && (PLACE_STATUSES as readonly string[]).includes(v);
 

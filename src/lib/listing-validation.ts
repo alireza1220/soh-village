@@ -62,7 +62,7 @@ export function parseListingInput(
   }
   if (create || has(b, "price")) v.price = clip(b.price, 80) || null;
   if (create || has(b, "available")) v.available = clip(b.available, 80) || null;
-  if (create || has(b, "details")) v.details = clip(b.details, 800) || null;
+  if (create || has(b, "details")) v.details = clip(b.details, 10000) || null;
   // Contact: clients cannot choose it any more (contactKind / contactValue / contactPublic are ignored). A new ad stores the poster's
   // profile phone as a private, legacy contact; the real number is handed out by POST /api/listings/contact from the CURRENT profile.
   // An update never touches these columns.

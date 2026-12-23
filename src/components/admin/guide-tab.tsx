@@ -40,7 +40,7 @@ const ITEMS: Item[] = [
     title: { fa: "آگهی‌ها (مدیریت و عکس)", en: "Ads (moderation and photos)" },
     steps: [
       { fa: "آگهی‌ها بلافاصله منتشر می‌شوند و با برچسب «تأییدنشده توسط مدیر» دیده می‌شوند. اگر مشکلی داشت «پایین آوردن» یا «حذف کامل» را بزنید؛ پایین‌آورده را می‌توانید برگردانید.", en: "Ads go live at once with an “unverified by admin” ribbon. If one is a problem press “Take down” or “Remove”; a taken-down ad can be restored." },
-      { fa: "زیر هر آگهی «افزودن عکس» (تا ۱۰ عکس) و × روی هر عکس برای برداشتن آن است.", en: "Under each ad “Add photos” (up to 10) and a × on each photo to remove it." },
+      { fa: "زیر هر آگهی «افزودن عکس» (تا ۲۰ عکس) و × روی هر عکس برای برداشتن آن است.", en: "Under each ad “Add photos” (up to 20) and a × on each photo to remove it." },
     ],
   },
   {

@@ -143,7 +143,7 @@ In the **Ads** tab every ad (except removed ones) has **Add photos** and a × on
 **Run `database/migrations/011-site-photos.sql` once** (Supabase, SQL Editor), AFTER 010 and BEFORE deploying this version. Safe to run again. It creates `site_photos`, the public view `public_site_photos` and the public bucket `site-photos` (600 KB, webp/jpeg).
 
 When you are logged in as an admin, every section page (for example Tourism) shows upload forms in its Photos band:
-- **A "photo needed" box** has "Upload a photo for this box (admin)". After the upload the box turns into the photo (up to 6 photos per box), with its caption and credit.
+- **A "photo needed" box** has "Upload a photo for this box (admin)". After the upload the box turns into the photo (up to 20 photos per box), with its caption and credit.
 - **"Add another photo (admin)"** at the end adds an extra photo to the section (up to 30 per section).
 - Fill in the photographer or owner (required, remembered for next time), the licence ("Used with permission" by default), optional Persian and English captions, and tick that you may publish the photo (only photos Al or the family own or have permission to publish; ask before showing people, especially children).
 - Each uploaded photo has **Edit caption and credit** (captions, photographer, licence) and **Remove photo** for admins (removing deletes the photo and its file; to change the picture itself, remove it and upload again).
@@ -159,7 +159,7 @@ In the **Users** tab, a person who has a profile picture shows it next to their 
 
 **Run `database/migrations/012-site-photo-captions.sql` once** (Supabase, SQL Editor), AFTER 011 and BEFORE deploying this version. Safe to run again.
 
-Captions of photos uploaded from section pages (the "photo needed" boxes and extra photos) are now text boxes: several lines, up to 1000 characters, with **Markdown** (`**bold**`, `*italic*`, `- list`, `[link](https://...)`; no raw HTML). They show formatted on the section page, in the gallery and in the enlarged photo. The photos written in the code and the cover / in-text captions of posts are unchanged.
+Captions of photos uploaded from section pages (the "photo needed" boxes and extra photos) are now text boxes: several lines, up to 20,000 characters, with **Markdown** (`**bold**`, `*italic*`, `- list`, `[link](https://...)`; no raw HTML). They show formatted on the section page, in the gallery and in the enlarged photo. The photos written in the code and the cover / in-text captions of posts are unchanged.
 
 ## 19. Several photos for one event (migration 013) and list markers
 
@@ -167,7 +167,7 @@ Captions of photos uploaded from section pages (the "photo needed" boxes and ext
 
 - In the upload form you can now **choose several photos at once** (different angles of the same event). They become one **set**: one card on the section page with one caption and credit, and small thumbnails to switch between the angles. In the **gallery** each photo is still its own tile (with the same caption).
 - Under a card, **"Add more photos of this event (admin)"** adds angles later; the new photos take the set's caption, credit and licence. **"Edit caption and credit"** changes the whole set. **"Remove this photo"** removes only the photo being shown; the others stay together.
-- Limits are unchanged: 6 photos per box and 30 per section (each angle counts).
+- Limits are unchanged: 20 photos per box and 600 per section (each angle counts).
 - Markdown lists now show their markers everywhere on the site (bullets for `-` lists, numbers for `1.` lists; Persian digits on Persian pages). Before, the base styles hid them.
 
 ## 20. Photos and notes on every place card, new places, Food and fruits (migration 014)
@@ -178,7 +178,7 @@ Logged in as an admin, on every section page (Tourism, History, Traditions, Food
 - **Every place card** (the cards written in the code, such as "Imamzadeh Yusuf") has **"Add photos with an explanation (admin)"** at its bottom. Choose one or several photos (angles), write the caption in each language (several lines, Markdown), the credit and licence. The photos show inside that card as one set with thumbnails; each photo is also a separate tile in the gallery.
 - **"Add a place (admin)"** at the end of the page creates a new card: Persian and English name, description (several lines, Markdown), a label (reported / unverified / from family) and a source. It looks like the other cards. Each added place has **Edit** and **Delete this place** (delete also removes its photos), and its own "Add photos with an explanation".
 - The new section **Food and fruits** (غذا و میوه‌ها, under Explore) works the same way: add each dish or fruit as a place with photos. It starts with the existing "Local foods and games" card.
-- Limits: 12 photos per card, 150 photos and 100 added places per section.
+- Limits: 20 photos per card, 600 photos and 100 added places per section.
 - Photos attached to a card are shown in that card, not in the page's Photos band; they appear in the gallery.
 - Only admins add and change these; visitors see the result. (A way for the public to send material for review is a separate feature.)
 
@@ -201,8 +201,27 @@ The Instagram icon (header bar, mobile menu and footer) opens a small menu of th
 **Run `database/migrations/016-forum.sql` once** (Supabase, SQL Editor), AFTER 015 and BEFORE deploying this version. Safe to run again. It creates the forum tables (private, server only) and two public views.
 
 - **Everyone** can read the forum (`/fa/forum`, `/en/forum`; Explore menu). **Only members** (anyone logged in; no phone or address needed) can **start a conversation**, **comment** and **like / dislike** (pressing the same button again takes the vote back; changing it replaces it). Visitors see the counts and, where they press, are sent to log in and then come back.
-- A conversation has a topic (question, discussion, suggestion, about the village, other), a title (150 characters) and a Markdown text (4000); comments are up to 2000. No pictures and no HTML. Every conversation has its own link (`/fa/forum#t=<id>`).
+- A conversation has a topic (question, discussion, suggestion, about the village, other), a title (150 characters) and a Markdown text (50,000); comments are up to 2000. No pictures and no HTML. Every conversation has its own link (`/fa/forum#t=<id>`).
 - **Names:** the author's first name is shown, unless they chose to hide their name on ads (profile setting); then it says "A member". Admins see the full name in the Forum tab. The author's own comments and conversations have a "delete my ..." link (it hides them; you can restore).
 - **Limits** (against spam): 10 new conversations per member per day, 20 posts per member per hour, votes are generous.
 - **Moderation, in the Forum tab:** search all conversations (removed ones too); **Remove / Restore** (hidden from everyone but you), **Pin** (stays at the top), **Lock comments** (votes still work), **Delete for good** (with comments and votes), and per comment Remove / Restore / Delete. There is no reporting button for members yet: you find things by reading the forum.
 - Not in this version: editing a post after sending, replies to a comment (comments are one flat list), notifications.
+
+## 24. Longer texts, 20 photos, one photo at a time
+
+**Run `database/migrations/017-bigger-limits.sql` once** (Supabase > SQL Editor). Until then, texts and ad photos over the old limits are refused by the database.
+
+| What | Limit |
+|---|---|
+| Photos per card, per box, per ad | 20 |
+| Photo caption | 20,000 |
+| News / blog / event text (per language) | 100,000 |
+| Added place text (per language) | 50,000 |
+| Forum conversation / comment | 50,000 / 10,000 |
+| Playground page / comment | 200,000 / 10,000 |
+| Contact message, ad details | 10,000 |
+
+- **Removing one photo** ("Remove only this photo") removes just that photo. "Delete the whole card" is a separate, marked area under an added place.
+- **Editing a photo's caption** changes only that photo. Tick "Apply the same to all photos of this event" to change them all.
+- **Images in a post's text:** "Put in text" and "Remove only this image" also do the same in the other language's text (untick to change one only).
+- A caption or place text written in one language shows on both the Farsi and the English page. Long ones start folded with "Show more".

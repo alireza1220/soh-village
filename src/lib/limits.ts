@@ -9,7 +9,7 @@ export type RateKind = (typeof RATE_KINDS)[number];
 export const LIMITS: Record<RateKind, { ip: number; user: number }> = {
   post: { ip: 30, user: 6 }, // POST /api/listings (create)
   manage: { ip: 120, user: 60 }, // POST /api/my/listings (list / update / renew / delete)
-  images: { ip: 60, user: 12 }, // POST /api/listings/images (one call may sign up to 10 photos)
+  images: { ip: 60, user: 12 }, // POST /api/listings/images (one call may sign up to 20 photos)
   profile: { ip: 600, user: 120 }, // POST /api/profile get / save (every full page load of a logged-in visitor does one get, and carrier IPs are shared, so this is high)
   avatar: { ip: 40, user: 10 }, // POST /api/profile avatar_sign
   reveal: { ip: 300, user: 300 }, // POST /api/listings/contact ("Show phone"; public, only the IP limit applies; carrier IPs are shared so it is high, it just stops bulk scraping)

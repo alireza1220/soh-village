@@ -6,7 +6,7 @@ import { useState, type CSSProperties } from "react";
 import "@/styles/pages.css";
 import { adminCall } from "@/components/admin/admin-api";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
-import { Markdown } from "@/components/markdown";
+import { LongText } from "@/components/long-text";
 import { errorText } from "@/lib/api-errors";
 import type { Locale } from "@/lib/i18n";
 import type { SitePhoto } from "@/lib/site-photos";
@@ -21,7 +21,7 @@ const T = {
   nth: { fa: "عکس", en: "Photo" },
   of: { fa: "از", en: "of" },
   remove: { fa: "برداشتن عکس", en: "Remove photo" },
-  removeThis: { fa: "برداشتن این عکس", en: "Remove this photo" },
+  removeThis: { fa: "برداشتن فقط این عکس", en: "Remove only this photo" },
   rmTitle: { fa: "این عکس برداشته شود؟", en: "Remove this photo?" },
   rmText: { fa: "عکس از سایت و از فضای ذخیره پاک می‌شود و برگشتی ندارد.", en: "The photo is deleted from the site and from storage. It cannot be undone." },
   rmGo: { fa: "بله، بردار", en: "Yes, remove" },
@@ -70,13 +70,13 @@ export function PhotoSet({ set, lang, admin, section }: { set: SitePhoto[]; lang
               </ul>
             )}
             <figcaption className="pg-shot__body">
-              {p.caption[lang] && <div className="pg-shot__caption"><Markdown text={p.caption[lang]} lang={lang} className="md--caption" /></div>}
+              {p.caption[lang] && <div className="pg-shot__caption"><LongText key={cur.id} text={p.caption[lang]} lang={lang} /></div>}
               <Credit p={p} lang={lang} />
             </figcaption>
           </figure>
         </li>
       </ul>
-      {admin && <SitePhotoEdit lang={lang} photo={set[0]} />}
+      {admin && <SitePhotoEdit key={cur.id} lang={lang} photo={cur} count={n} />}
       {admin && <SitePhotoUpload lang={lang} section={section} groupId={set[0].id} label={T.angles[lang]} />}
       {admin && <button type="button" className="btn btn--quiet-danger pg-up__rm" onClick={() => setAsk(cur)}>{n > 1 ? T.removeThis[lang] : T.remove[lang]}</button>}
       {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}

@@ -5,12 +5,12 @@
 import { isImageName } from "@/lib/listing-images";
 
 export const SITE_PHOTO_BUCKET = "site-photos";
-export const SITE_PHOTO_MAX_PER_SHOT = 6;
-export const SITE_PHOTO_MAX_PER_SECTION = 150;
-export const SITE_PHOTO_MAX_PER_PLACE = 12;
+export const SITE_PHOTO_MAX_PER_SHOT = 20;
+export const SITE_PHOTO_MAX_PER_SECTION = 600;
+export const SITE_PHOTO_MAX_PER_PLACE = 20;
 export const SITE_PHOTO_COLUMNS = "id,section,shot_id,file,width,height,caption_fa,caption_en,credit,license,created_at,group_id,place_key";
 /** Captions may run to several lines and use Markdown (rendered by the safe <Markdown>: no raw HTML). */
-export const SITE_PHOTO_LIMITS = { caption: 1000, credit: 80, license: 80 } as const;
+export const SITE_PHOTO_LIMITS = { caption: 20000, credit: 80, license: 80 } as const;
 export const DEFAULT_LICENSE = "Used with permission";
 export const sitePhotoPath = (section: string, name: string) => `${section}/${name}`;
 export const sitePhotoUrl = (supabaseUrl: string, section: string, name: string) =>
@@ -46,7 +46,7 @@ export function groupSitePhotos(list: SitePhoto[]): SitePhoto[][] {
 //        groupId = the id of a photo of the same section: the new photo joins that photo's set (another angle of the same event) and
 //        takes its box / card, captions, credit and licence (those fields are then not needed). Counts toward the same limits.
 //        placeKey = a place card (see src/lib/place-keys.ts) the photo belongs to (instead of a box); at most SITE_PHOTO_MAX_PER_PLACE per card.
-//   { action: "update", id, fields: { captionFa?, captionEn?, credit?, license? } } -> { ok, photo }   (applies to every photo of the set)
+//   { action: "update", id, scope?: "set", fields: { captionFa?, captionEn?, credit?, license? } } -> { ok, photo }   (only that photo; scope "set" = every photo of its event)
 //   { action: "delete", id } -> { ok }   (row and file)
 // section is "village" or a section slug. shotId (optional) must be a box of that section in `shots`; at most SITE_PHOTO_MAX_PER_SHOT per box and SITE_PHOTO_MAX_PER_SECTION per section.
 export type SitePhotoError = "bad_fields" | "too_long" | "bad_cover";

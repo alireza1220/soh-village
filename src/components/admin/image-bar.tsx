@@ -17,13 +17,20 @@ const T = {
   put: { fa: "گذاشتن در متن", en: "Put in text" },
   hint: { fa: "عکس در مرورگر کوچک می‌شود و مکان و مشخصات دوربین از آن پاک می‌شود.", en: "The image is shrunk in the browser, and location and camera details are removed." },
   inserted: { fa: "عکس در متن گذاشته شد.", en: "Image put in the text." },
+  take: { fa: "برداشتن فقط این عکس از متن", en: "Remove only this image from the text" },
+  removed: { fa: "فقط همین عکس از متن برداشته شد.", en: "Only that image was removed from the text." },
+  both: { fa: "در متن زبان دیگر هم همین کار انجام شود", en: "Do the same in the other language's text" },
   tooLong: { fa: "با این عکس متن از حد مجاز بلندتر می‌شود.", en: "With this image the text would be longer than allowed." },
 };
 
-export function ImageBar({ lang, code, kit, onInsert }: {
+export function ImageBar({ lang, code, kit, onInsert, onRemove, inText }: {
   lang: Locale; code: "fa" | "en"; kit: ImageKit;
   /** puts the Markdown line into the text; returns false when it did not fit */
   onInsert: (caption: string, name: string) => boolean;
+  /** takes one picture out of the text */
+  onRemove: (name: string) => void;
+  /** names the text refers to now */
+  inText: string[];
 }) {
   const uid = useId();
   const [busy, setBusy] = useState(false);
@@ -31,6 +38,7 @@ export function ImageBar({ lang, code, kit, onInsert }: {
   const [caption, setCaption] = useState("");
   const [say, setSay] = useState("");
   const [err, setErr] = useState("");
+  const [both, setBoth] = useState(true);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -43,8 +51,15 @@ export function ImageBar({ lang, code, kit, onInsert }: {
   const put = () => {
     if (!sel) return;
     setErr("");
-    if (onInsert(caption, sel)) { setSay(T.inserted[lang]); setCaption(""); }
+    if (onInsert(caption, sel)) { if (both) kit.mirror?.(code, "put", sel, caption); setSay(T.inserted[lang]); setCaption(""); }
     else { setSay(""); setErr(T.tooLong[lang]); }
+  };
+  const take = () => {
+    if (!sel) return;
+    setErr("");
+    onRemove(sel);
+    if (both) kit.mirror?.(code, "remove", sel, "");
+    setSay(T.removed[lang]);
   };
   const off = !!kit.blocked || busy;
 
@@ -80,6 +95,8 @@ export function ImageBar({ lang, code, kit, onInsert }: {
             <span id={`${uid}-ch`} className="field-hint">{T.captionHint[lang]}</span>
           </div>
           <button type="button" className="btn btn--primary" onClick={put}>{T.put[lang]}</button>
+          {inText.includes(sel) && <button type="button" className="btn btn--quiet-danger" onClick={take}>{T.take[lang]}</button>}
+          {kit.mirror && <label className="adm-pg-check"><input type="checkbox" checked={both} onChange={(e) => setBoth(e.target.checked)} /> <span>{T.both[lang]}</span></label>}
         </div>
       )}
       {err && <span className="adm-msg adm-msg--bad" role="alert">{err}</span>}

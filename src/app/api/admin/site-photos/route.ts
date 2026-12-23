@@ -118,13 +118,14 @@ export async function POST(req: Request) {
       const parsed = parseSitePhotoInput(b.fields, "update");
       if (!parsed.ok) return json({ error: parsed.error }, 400);
       if (Object.keys(parsed.value).length === 0) return json({ error: "bad_fields" }, 400);
-      // Captions, credit and licence belong to the whole set: every angle of the event gets the change.
+      // By default only THIS photo changes. { scope: "set" } applies the same captions, credit and licence to every photo of its event.
       const gr = await fetch(`${base}?select=id,group_id&id=eq.${id}&limit=1`, { headers, cache: "no-store" });
       if (!gr.ok) return failure("admin_site_photo_find", gr);
       const cur = ((await gr.json()) as Row[])[0];
       if (!cur) return json({ error: "not_found" }, 404);
       const key = typeof cur.group_id === "string" ? cur.group_id : id;
-      const res = await fetch(`${base}?or=${encodeURIComponent(`(id.eq.${key},group_id.eq.${key})`)}`, { method: "PATCH", headers: writeHeaders(headers), body: JSON.stringify(parsed.value), cache: "no-store" });
+      const target = b.scope === "set" ? `or=${encodeURIComponent(`(id.eq.${key},group_id.eq.${key})`)}` : `id=eq.${id}`;
+      const res = await fetch(`${base}?${target}`, { method: "PATCH", headers: writeHeaders(headers), body: JSON.stringify(parsed.value), cache: "no-store" });
       if (!res.ok) return failure("admin_site_photo_update", res);
       const rows = (await res.json()) as Row[];
       const r = rows.find((x) => String(x.id) === id) ?? rows[0];

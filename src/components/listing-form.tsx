@@ -119,7 +119,7 @@ export function ListingFieldset({ lang, board, idp, v, set, photos, keepType, ke
         ))}
       </div>
       <F id={`${idp}-details`} label={b.detailsLabel[lang]}>
-        <textarea id={`${idp}-details`} className="textarea" rows={3} value={v.details} onChange={(e) => set("details", e.target.value)} maxLength={800} />
+        <textarea id={`${idp}-details`} className="textarea" rows={3} value={v.details} onChange={(e) => set("details", e.target.value)} maxLength={10000} />
       </F>
     </>
   );

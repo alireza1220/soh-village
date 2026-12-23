@@ -10,7 +10,7 @@ export const CATEGORY_LABEL: Record<ForumCategory, { fa: string; en: string }> =
   village: { fa: "درباره‌ی روستا", en: "About the village" },
   other: { fa: "دیگر", en: "Other" },
 };
-export const FORUM_LIMITS = { title: 150, body: 4000, comment: 2000, threadsPerDay: 10, /** comments of any status per conversation: keeps every page of the forum within what one request returns */ commentsPerThread: 300 } as const;
+export const FORUM_LIMITS = { title: 150, body: 50000, comment: 10000, threadsPerDay: 10, /** comments of any status per conversation: keeps every page of the forum within what one request returns */ commentsPerThread: 300 } as const;
 export const FORUM_PAGE = 20;
 
 export const FORUM_THREAD_COLUMNS = "id,category,title,body,author_name,pinned,locked,created_at,last_activity_at,up,down,score,comments";

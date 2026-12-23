@@ -29,7 +29,7 @@ export const API_ERRORS = {
   bad_cover: { fa: "عکس مطلب ذخیره نشد. دوباره امتحان کنید.", en: "The post image did not save. Try again." },
   too_many_post_images: { fa: "حداکثر ۲۰ عکس در متن یک مطلب می‌شود گذاشت.", en: "A post can hold up to 20 images in its text." },
   too_many_page_images: { fa: "حداکثر ۴۰ عکس در یک صفحه‌ی زمین بازی می‌شود گذاشت.", en: "A playground page can hold up to 40 images." },
-  bad_comment: { fa: "نظر را بنویسید (تا ۲۰۰۰ حرف).", en: "Write the comment (up to 2000 characters)." },
+  bad_comment: { fa: "نظر را بنویسید (تا ۱۰٬۰۰۰ حرف).", en: "Write the comment (up to 10,000 characters)." },
   too_many_site_photos: { fa: "برای این بخش یا این جعبه عکس به اندازه‌ی کافی گذاشته شده؛ اول یکی را بردارید.", en: "This section or box already has the most photos allowed. Remove one first." },
   too_many_places: { fa: "برای این بخش جای کافی اضافه شده؛ اول یکی را بردارید.", en: "This section already has the most places allowed. Remove one first." },
   request_name_required: { fa: "نام خود را بنویسید.", en: "Write your name." },
@@ -54,7 +54,7 @@ export const API_ERRORS = {
   bad_contact: { fa: "راه تماس را انتخاب کنید.", en: "Pick a contact method." },
   bad_fields: { fa: "بعضی خانه‌ها درست پر نشده‌اند.", en: "Some fields are not filled in correctly." },
   // ---- photos ----
-  too_many_images: { fa: "حداکثر ۱۰ عکس می‌شود گذاشت.", en: "You can add up to 10 photos." },
+  too_many_images: { fa: "حداکثر ۲۰ عکس می‌شود گذاشت.", en: "You can add up to 20 photos." },
   bad_images: { fa: "بعضی عکس‌ها ذخیره نشدند. دوباره امتحان کنید.", en: "Some photos did not save. Try again." },
   upload_failed: { fa: "عکس فرستاده نشد. دوباره امتحان کنید.", en: "A photo did not upload. Try again." },
   not_image: { fa: "این فایل عکس نیست.", en: "This file is not a photo." },

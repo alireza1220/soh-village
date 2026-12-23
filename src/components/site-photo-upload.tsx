@@ -15,7 +15,7 @@ const T = {
   file: { fa: "عکس", en: "Photo" },
   capFa: { fa: "زیرنویس (فارسی)", en: "Caption (Persian)" },
   capEn: { fa: "زیرنویس (انگلیسی)", en: "Caption (English)" },
-  mdHint: { fa: "زیرنویس می‌تواند چند خط باشد و مارک‌داون بپذیرد: **پررنگ**، *مورب*، «- فهرست»، [پیوند](https://...). تا ۱۰۰۰ حرف.", en: "A caption can have several lines and use Markdown: **bold**, *italic*, “- list”, [link](https://...). Up to 1000 characters." },
+  mdHint: { fa: "زیرنویس می‌تواند چند خط باشد و مارک‌داون بپذیرد: **پررنگ**، *مورب*، «- فهرست»، [پیوند](https://...). تا ۲۰٬۰۰۰ حرف.", en: "A caption can have several lines and use Markdown: **bold**, *italic*, “- list”, [link](https://...). Up to 20,000 characters." },
   credit: { fa: "عکاس / صاحب عکس", en: "Photographer / owner" },
   license: { fa: "مجوز", en: "Licence" },
   own: { fa: "این عکس مال خودم یا خانواده است، یا اجازه‌ی نشرش را دارم.", en: "This photo is mine or my family's, or I have permission to publish it." },

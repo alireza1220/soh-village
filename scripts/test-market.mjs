@@ -518,8 +518,8 @@ async function scenarioCreate() {
   check("create: title_required", noTitle.status === 400 && noTitle.data.error === "title_required", JSON.stringify(noTitle));
   check("create: bad_board (unknown and missing)", badBoard.status === 400 && badBoard.data.error === "bad_board" && noBoard.data.error === "bad_board", JSON.stringify([badBoard.data, noBoard.data]));
   check("create: bad_json", badJson.status === 400 && badJson.data.error === "bad_json", JSON.stringify(badJson));
-  const longRow = await rowOf((await create(U, { title: "x".repeat(300), details: "d".repeat(2000), quantity: "q".repeat(200), price: "p".repeat(200), available: "a".repeat(200), area: "r".repeat(200) })).data.id);
-  check("create: clipped (title 120, details 800, quantity/price/available/area 80)", longRow.title.length === 120 && longRow.details.length === 800 && longRow.quantity.length === 80 && longRow.price.length === 80 && longRow.available.length === 80 && longRow.area.length === 80, JSON.stringify([longRow.title.length, longRow.details.length, longRow.quantity.length, longRow.area.length]));
+  const longRow = await rowOf((await create(U, { title: "x".repeat(300), details: "d".repeat(12000), quantity: "q".repeat(200), price: "p".repeat(200), available: "a".repeat(200), area: "r".repeat(200) })).data.id);
+  check("create: clipped (title 120, details 10000, quantity/price/available/area 80)", longRow.title.length === 120 && longRow.details.length === 10000 && longRow.quantity.length === 80 && longRow.price.length === 80 && longRow.available.length === 80 && longRow.area.length === 80, JSON.stringify([longRow.title.length, longRow.details.length, longRow.quantity.length, longRow.area.length]));
   const noArea = await rowOf((await create(U, { title: "no area", area: "" })).data.id);
   check("create: empty area stored as an em dash", noArea.area === "—", JSON.stringify(noArea.area));
 
@@ -668,8 +668,8 @@ async function scenarioMy() {
   await post("/api/my/listings", { action: "update", id: a1, fields: { status: "removed", owner_id: "x", ip_hash: "z", expires_at: "2099-01-01T00:00:00Z", renewals: 0, user_id: "q" } }, { token: A.token });
   const srow = await rowOf(a1);
   check("update: cannot set status / owner / hash / expiry through fields", srow.status === "approved" && srow.owner_id === A.id && srow.ip_hash !== "z" && srow.expires_at !== "2099-01-01T00:00:00Z", JSON.stringify(srow));
-  await post("/api/my/listings", { action: "update", id: a1, fields: { details: "q".repeat(1500) } }, { token: A.token });
-  check("update: details clipped to 800", (await rowOf(a1)).details.length === 800);
+  await post("/api/my/listings", { action: "update", id: a1, fields: { details: "q".repeat(11000) } }, { token: A.token });
+  check("update: details clipped to 10000", (await rowOf(a1)).details.length === 10000);
   for (const st of ["rejected", "removed"]) {
     const x = await mk(A, "NE " + st);
     await admin(`set?id=${x}&field=status&value=${st}`);
@@ -986,18 +986,27 @@ async function scenarioPhotos() {
   await clearRate();
   const L = await mkUser("ph2");
   const lid = await mk(L, "Limit listing");
-  const s11 = await signPhotos(L, lid, Array.from({ length: 11 }, () => ({ ext: "webp" })));
-  check("images: 11 in one call -> 400 too_many_images", s11.status === 400 && s11.data.error === "too_many_images", JSON.stringify(s11));
+  const s11 = await signPhotos(L, lid, Array.from({ length: 21 }, () => ({ ext: "webp" })));
+  check("images: 21 in one call -> 400 too_many_images", s11.status === 400 && s11.data.error === "too_many_images", JSON.stringify(s11));
   const eight = await signAndUpload(L, lid, 8, "webp");
   check("images: 8 webp uploaded and saved", eight.names.length === 8 && eight.names.every((n) => n.endsWith(".webp")) && (await setImages(L, lid, eight.names)).data.listing.images.length === 8);
+  await clearRate();
+  const nine = await signAndUpload(L, lid, 10);
   const s3 = await signPhotos(L, lid, [{ ext: "jpg" }, { ext: "jpg" }, { ext: "jpg" }]);
-  check("images: 8 existing + 3 new -> too_many_images", s3.status === 400 && s3.data.error === "too_many_images", JSON.stringify(s3));
+  await setImages(L, lid, [...eight.names, ...nine.names]);
+  const s4 = await signPhotos(L, lid, [{ ext: "jpg" }, { ext: "jpg" }, { ext: "jpg" }]);
+  check("images: 18 existing + 3 new -> too_many_images", s4.status === 400 && s4.data.error === "too_many_images", JSON.stringify(s4) + s3.status);
+  await clearRate();
   const two = await signAndUpload(L, lid, 2);
-  const all10 = [...eight.names, ...two.names];
+  const all10 = [...eight.names, ...nine.names, ...two.names];
   const fin10 = await setImages(L, lid, all10);
-  check("images: 8 + 2 = 10 allowed and saved", two.names.length === 2 && fin10.status === 200 && fin10.data.listing.images.length === 10, JSON.stringify(fin10.data));
+  check("images: 20 photos allowed and saved", two.names.length === 2 && fin10.status === 200 && fin10.data.listing.images.length === 20, JSON.stringify(fin10.data));
   const over = await setImages(L, lid, [...all10, "abcdefghijkl.jpg"]);
-  check("images: finalise with 11 names -> 400 too_many_images", over.status === 400 && over.data.error === "too_many_images", JSON.stringify(over));
+  check("images: finalise with 21 names -> 400 too_many_images", over.status === 400 && over.data.error === "too_many_images", JSON.stringify(over));
+  const minusOne = all10.filter((_, i) => i !== 3);
+  const rm = await setImages(L, lid, minusOne);
+  check("images: removing one photo removes only that one, ad stays", rm.status === 200 && rm.data.listing.images.length === 19 && (await rowOf(lid)) !== undefined && !(await rowOf(lid)).images.includes(all10[3]), JSON.stringify(rm.data).slice(0, 200));
+  await setImages(L, lid, minusOne);
   const dup = await setImages(L, lid, [all10[0], all10[0]]);
   check("images: duplicate names -> 400 bad_images", dup.status === 400 && dup.data.error === "bad_images", JSON.stringify(dup));
   for (const bad of ["x.png", "../etc/passwd", "ABCDEFGHIJKL.jpg", "short.jpg", `${all10[0]}/../x.jpg`, 5, null]) {
@@ -1008,7 +1017,7 @@ async function scenarioPhotos() {
   check("images: name with no object in storage -> 400 bad_images", (await setImages(L, lid, ["zzzzzzzzzzzz.jpg"])).data.error === "bad_images");
   const half = await signPhotos(L, lid, [{ ext: "jpg" }]).then(async (x) => (x.status === 200 ? (await putPhoto(x.data.files[0].full.url), x.data.files[0].name) : null));
   const hr = await setImages(L, lid, [half]);
-  check("images: full uploaded but thumb missing -> 400 bad_images, saved list untouched", hr.status === 400 && hr.data.error === "bad_images" && (await rowOf(lid)).images.length === 10, JSON.stringify(hr));
+  check("images: full uploaded but thumb missing -> 400 bad_images, saved list untouched", hr.status === 400 && hr.data.error === "bad_images" && (await rowOf(lid)).images.length === 19, JSON.stringify(hr));
   await clearRate();
   const badExt = await signPhotos(L, lid, [{ ext: "png" }]), noItems = await signPhotos(L, lid, []), badItems = await signPhotos(L, lid, "x");
   check("images: bad ext / empty / non-array items -> 400 bad_images", [badExt, noItems, badItems].every((x) => x.status === 400 && x.data.error === "bad_images"), JSON.stringify([badExt.data, noItems.data, badItems.data]));
@@ -1061,11 +1070,11 @@ async function scenarioPhotos() {
   const F = await mkUser("ph7");
   const fcId = await mk(F, "Folder cap");
   await clearRate();
-  const fcSign = await signPhotos(F, fcId, Array.from({ length: 10 }, () => ({ ext: "jpg" })));
+  const fcSign = await signPhotos(F, fcId, Array.from({ length: 20 }, () => ({ ext: "jpg" })));
   for (const f of fcSign.data.files) { await putPhoto(f.full.url); await putPhoto(f.thumb.url); }
   const fcMore = await signPhotos(F, fcId, [{ ext: "jpg" }, { ext: "jpg" }, { ext: "jpg" }]);
-  check("folder cap: 20 fresh unsaved files + 3 more photos -> 400 too_many_images", fcMore.status === 400 && fcMore.data.error === "too_many_images", JSON.stringify(fcMore));
-  check("folder cap: 1 more photo still fits (20 + 2 <= 24)", (await signPhotos(F, fcId, [{ ext: "jpg" }])).status === 200);
+  check("folder cap: 40 fresh unsaved files + 3 more photos -> 400 too_many_images", fcMore.status === 400 && fcMore.data.error === "too_many_images", JSON.stringify(fcMore));
+  check("folder cap: 1 more photo still fits (40 + 2 <= 44)", (await signPhotos(F, fcId, [{ ext: "jpg" }])).status === 200);
   const age = (p) => admin(`put-object?path=${encodeURIComponent(fcId + "/" + p)}&age_min=60`);
   for (const f of fcSign.data.files) { await age(f.name); await age(f.name.replace(".jpg", "-t.jpg")); }
   const fcStale = await signPhotos(F, fcId, [{ ext: "jpg" }, { ext: "jpg" }, { ext: "jpg" }]);

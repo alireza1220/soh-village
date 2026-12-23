@@ -8,7 +8,7 @@ export const isContactTopic = (v: unknown): v is ContactTopic => typeof v === "s
 export const CONTACT_STATUSES = ["new", "read", "done"] as const;
 export type ContactStatus = (typeof CONTACT_STATUSES)[number];
 export const isContactStatus = (v: unknown): v is ContactStatus => typeof v === "string" && (CONTACT_STATUSES as readonly string[]).includes(v);
-export const CONTACT_LIMITS = { name: 80, email: 120, phone: 20, message: 2000, note: 500 } as const;
+export const CONTACT_LIMITS = { name: 80, email: 120, phone: 20, message: 10000, note: 500 } as const;
 
 export const TOPIC_LABEL: Record<ContactTopic, { fa: string; en: string }> = {
   question: { fa: "پرسش", en: "Question" },

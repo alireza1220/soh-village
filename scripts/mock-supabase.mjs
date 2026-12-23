@@ -226,15 +226,15 @@ const validListing = (r) => {
   if (typeof r.category !== "string") return "category";
   if (typeof r.title !== "string" || r.title.length < 1 || r.title.length > 120) return "title";
   if (typeof r.area !== "string" || r.area.length > 80) return "area";
-  if (r.details && r.details.length > 800) return "details";
-  if (r.images !== undefined && (!Array.isArray(r.images) || r.images.length > 10)) return "images";
+  if (r.details && r.details.length > 10000) return "details";
+  if (r.images !== undefined && (!Array.isArray(r.images) || r.images.length > 20)) return "images";
   return null;
 };
 // posts: the table's CHECKs (title lengths, at least one title, kind, event needs a date, body / place lengths).
 const validPost = (r) => {
   if (!["news", "blog", "event"].includes(r.kind)) return "kind";
   for (const k of ["title_fa", "title_en"]) if (typeof r[k] !== "string" || r[k].length > 140) return k;
-  for (const k of ["body_fa", "body_en"]) if (typeof r[k] !== "string" || r[k].length > 10000) return k;
+  for (const k of ["body_fa", "body_en"]) if (typeof r[k] !== "string" || r[k].length > 100000) return k; // migration 017
   for (const k of ["place_fa", "place_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 120)) return k;
   if (!r.title_fa && !r.title_en) return "posts_has_title";
   if (r.kind === "event" && !r.event_at) return "posts_event_needs_date";
@@ -243,13 +243,13 @@ const validPost = (r) => {
   if (!["normal", "featured", "urgent"].includes(r.priority)) return "posts_priority_check";
   if (r.cover != null && !(typeof r.cover === "string" && /^[a-z0-9]{10,16}\.(webp|jpg)$/.test(r.cover))) return "posts_cover_check";
   if (r.author_id != null && !(typeof r.author_id === "string" && UUID_RE.test(r.author_id))) return "author_id";
-  for (const k of ["cover_caption_fa", "cover_caption_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 200)) return `posts_${k}_check`; // migration 010
+  for (const k of ["cover_caption_fa", "cover_caption_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 1000)) return `posts_${k}_check`; // migration 010
   return null;
 };
 // playground_pages / playground_comments (migration 010): the tables' CHECKs.
 const validPage = (r) => {
   if (typeof r.title !== "string" || r.title.length > 140) return "title";
-  if (typeof r.body !== "string" || r.body.length > 30000) return "body";
+  if (typeof r.body !== "string" || r.body.length > 200000) return "body";
   if (!["fa", "en"].includes(r.lang)) return "lang";
   if (typeof r.author_name !== "string" || r.author_name.length > 80) return "author_name";
   if (r.author_id != null && !(typeof r.author_id === "string" && UUID_RE.test(r.author_id))) return "author_id";
@@ -262,7 +262,7 @@ const validSitePhoto = (r) => {
   if (r.place_key != null && !/^([a-z0-9-]{2,40}\/[a-z0-9-]{1,80}|p:[0-9a-f-]{36})$/.test(String(r.place_key))) return "site_photos_place_key_check"; // migration 014
   if (!/^[a-z0-9]{10,16}\.(webp|jpg)$/.test(r.file ?? "")) return "file";
   for (const k of ["width", "height"]) if (!Number.isInteger(r[k]) || r[k] < 1 || r[k] > 6000) return k;
-  for (const k of ["caption_fa", "caption_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 1000)) return k; // migration 012: 1000
+  for (const k of ["caption_fa", "caption_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 20000)) return k; // migration 017
   if (typeof r.credit !== "string" || r.credit.length < 1 || r.credit.length > 80) return "credit";
   if (typeof r.license !== "string" || r.license.length < 1 || r.license.length > 80) return "license";
   return null;
@@ -270,7 +270,7 @@ const validSitePhoto = (r) => {
 const validSitePlace = (r) => {
   if (!/^[a-z0-9-]{2,40}$/.test(r.section ?? "")) return "section";
   for (const k of ["title_fa", "title_en"]) if (typeof r[k] !== "string" || r[k].length > 120) return k;
-  for (const k of ["text_fa", "text_en"]) if (typeof r[k] !== "string" || r[k].length > 3000) return k;
+  for (const k of ["text_fa", "text_en"]) if (typeof r[k] !== "string" || r[k].length > 50000) return k;
   if (!r.title_fa && !r.title_en) return "site_places_has_title";
   if (r.status != null && !["reported", "unverified", "family"].includes(r.status)) return "status";
   if (r.source != null && (typeof r.source !== "string" || r.source.length > 200)) return "source";
@@ -282,7 +282,7 @@ const validContact = (r) => {
   if (r.email != null && (typeof r.email !== "string" || r.email.length > 120)) return "email";
   if (r.phone != null && (typeof r.phone !== "string" || r.phone.length > 20)) return "phone";
   if (r.email == null && r.phone == null) return "contact_has_way_to_reply";
-  if (typeof r.message !== "string" || r.message.length < 1 || r.message.length > 2000) return "message";
+  if (typeof r.message !== "string" || r.message.length < 1 || r.message.length > 10000) return "message";
   if (!["fa", "en"].includes(r.lang)) return "lang";
   if (!["new", "read", "done"].includes(r.status)) return "status";
   if (r.admin_note != null && (typeof r.admin_note !== "string" || r.admin_note.length > 500)) return "admin_note";
@@ -293,18 +293,18 @@ const validContact = (r) => {
 const validForumThread = (r) => {
   if (!["question", "discussion", "suggestion", "village", "other"].includes(r.category)) return "category";
   if (typeof r.title !== "string" || r.title.length < 1 || r.title.length > 150) return "title";
-  if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 4000) return "body";
+  if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 50000) return "body";
   if (!["open", "removed"].includes(r.status)) return "status";
   if (typeof r.pinned !== "boolean" || typeof r.locked !== "boolean") return "flags";
   return null;
 };
 const validForumComment = (r) => {
-  if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 2000) return "body";
+  if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 10000) return "body";
   if (!["ok", "removed"].includes(r.status)) return "status";
   return null;
 };
 const validComment = (r) => {
-  if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 2000) return "body";
+  if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 10000) return "body";
   if (r.quote != null && (typeof r.quote !== "string" || r.quote.length > 300)) return "quote";
   if (typeof r.author_name !== "string" || r.author_name.length > 80) return "author_name";
   if (typeof r.resolved !== "boolean") return "resolved";

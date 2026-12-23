@@ -29,7 +29,7 @@ export const postBodyImageUrl = (supabaseUrl: string, postId: string, name: stri
   `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${POST_IMAGE_BUCKET}/${postBodyImagePath(postId, name)}`;
 
 /** Bodies are MARKDOWN (rendered by src/components/markdown.tsx: headings, bold, italic, links, lists, quotes, code, and images ![caption](img:name) from the post's own folder; no raw HTML, no outside images). */
-export const POST_LIMITS = { title: 140, body: 10000, place: 120, caption: 200 } as const;
+export const POST_LIMITS = { title: 140, body: 100000, place: 120, caption: 1000 } as const;
 /** Columns of the public view, in the order the browser asks for them. Never add author_id or published here. */
 export const PUBLIC_POST_COLUMNS = "id,kind,title_fa,title_en,body_fa,body_en,event_at,place_fa,place_en,published_at,created_at,priority,cover,cover_caption_fa,cover_caption_en";
 

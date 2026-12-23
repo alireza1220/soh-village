@@ -4,6 +4,7 @@ import type { Locale } from "@/lib/i18n";
 import { POST_KINDS, POST_LIMITS, parsePostInput, postBodyImageUrl, type AdminPost, type PostFields, type PostKind, type PostPriority } from "@/lib/posts";
 import { uploadTextImage, type ImageKit, type ImgItem } from "@/lib/image-kit";
 import { publicSupabase } from "@/lib/supabase";
+import { appendImage, removeImageFrom } from "@/lib/md-images";
 import { uploadBlob } from "@/lib/photo-upload";
 import { errorText } from "@/components/listing-api";
 import { adminCall, isoToLocalInput, localInputToIso } from "./admin-api";
@@ -104,6 +105,12 @@ export function PostEditor({ lang, post, onSaved, onDeleted, onClose, onForbidde
       return textImgs.find((i) => i.name === name)?.url ?? (sb && postId ? postBodyImageUrl(sb.url, postId, name) : null);
     },
     blocked: postId ? null : T.imgSave[lang],
+    mirror: (from, action, name, caption) => setD((cur0) => {
+      const k = from === "fa" ? "bodyEn" : "bodyFa";
+      // A language with no text of its own shows the other one's, so nothing is added to an empty box.
+      if (action === "put" && !cur0[k].trim()) return cur0;
+      return { ...cur0, [k]: action === "put" ? appendImage(cur0[k], caption, name, POST_LIMITS.body) : removeImageFrom(cur0[k], name) };
+    }),
     upload: async (file) => {
       if (!postId) return { ok: false, error: "not_found" };
       const r = await uploadTextImage(file, async (ext) => {

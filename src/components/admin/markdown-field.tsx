@@ -3,7 +3,7 @@ import { useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Locale } from "@/lib/i18n";
 import { Markdown } from "@/components/markdown";
 import type { ImageKit } from "@/lib/image-kit";
-import { imageMarkdown } from "@/lib/md-images";
+import { imageMarkdown, imageNamesIn, removeImageFrom } from "@/lib/md-images";
 import { ImageBar } from "./image-bar";
 
 const T = {
@@ -69,7 +69,7 @@ export function MarkdownField({ lang, code, id, label, value, onChange, maxLengt
           </div>
         )}
       </div>
-      {images && tab === "write" && <ImageBar lang={lang} code={code} kit={images} onInsert={insert} />}
+      {images && tab === "write" && <ImageBar lang={lang} code={code} kit={images} onInsert={insert} onRemove={(name) => { caret.current = null; onChange(removeImageFrom(value, name)); }} inText={imageNamesIn(value)} />}
     </div>
   );
 }

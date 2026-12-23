@@ -477,7 +477,7 @@ async function scenarioPosts() {
   await v({ titleEn: "x" }, "bad_kind", "no kind");
   await v({ kind: "gossip", titleEn: "x" }, "bad_kind", "bad kind");
   await v({ kind: "news", titleEn: "x".repeat(141) }, "too_long", "title of 141 characters");
-  await v({ kind: "news", titleEn: "x", bodyEn: "y".repeat(10001) }, "too_long", "body of 10001 characters");
+  await v({ kind: "news", titleEn: "x", bodyEn: "y".repeat(100001) }, "too_long", "body of 100001 characters");
   await v({ kind: "news", titleEn: "x", placeEn: "p".repeat(121) }, "too_long", "place of 121 characters");
   await v({ kind: "event", titleEn: "x", eventAt: "not a date" }, "bad_date", "bad date");
   await v({ kind: "event", titleEn: "x", eventAt: "1850-01-01T00:00:00Z" }, "bad_date", "date in year 1850");
@@ -780,8 +780,8 @@ async function scenarioTextImages() {
   check("public view carries the captions", view[0]?.cover_caption_en === "The Soh valley" && view[0]?.cover_caption_fa === "دره‌ی سه", JSON.stringify(view).slice(0, 200));
   const clr = await post({ action: "update", id, fields: { coverCaptionEn: "" } });
   check("an empty caption removes it", clr.status === 200 && clr.data.post.coverCaptionEn === null && clr.data.post.coverCaptionFa === "دره‌ی سه");
-  const long = await post({ action: "update", id, fields: { coverCaptionEn: "x".repeat(201) } });
-  check("a caption over 200 characters -> 400 too_long", long.status === 400 && long.data.error === "too_long", JSON.stringify(long.data));
+  const long = await post({ action: "update", id, fields: { coverCaptionEn: "x".repeat(1001) } });
+  check("a caption over 1000 characters -> 400 too_long", long.status === 400 && long.data.error === "too_long", JSON.stringify(long.data));
 
   // image_sign / image_list
   check("image_sign by a non-admin -> 403", (await post({ action: "image_sign", id, ext: "webp" }, normal)).status === 403);
@@ -839,8 +839,8 @@ async function scenarioPlayground() {
   check("create a page", mk.status === 200 && mk.data.page.title === "Village page" && mk.data.page.lang === "en" && mk.data.page.authorName === "Firstboss Familyboss", JSON.stringify(mk.data).slice(0, 250));
   const bad = await pg({ action: "create", fields: { title: "x", lang: "de" } });
   check("a bad language -> 400", bad.status === 400 && bad.data.error === "bad_fields");
-  const big = await pg({ action: "create", fields: { title: "x", body: "y".repeat(30001) } });
-  check("a body over 30000 -> 400 too_long", big.status === 400 && big.data.error === "too_long");
+  const big = await pg({ action: "create", fields: { title: "x", body: "y".repeat(200001) } });
+  check("a body over 200000 -> 400 too_long", big.status === 400 && big.data.error === "too_long");
   const list = await pg({ action: "list" }, other);
   check("another admin sees the page in the list, without its text", list.status === 200 && list.data.pages.length === 1 && list.data.pages[0].id === id && list.data.pages[0].body === undefined && list.data.pages[0].comments === 0, JSON.stringify(list.data).slice(0, 250));
   const upd = await pg({ action: "update", id, fields: { body: "# Hello\n\nChanged", lang: "fa" } }, other);
@@ -874,7 +874,7 @@ async function scenarioPlayground() {
   const c1 = await pg({ action: "comment_add", id, body: "  Please fix the title  ", quote: "Changed" }, other);
   check("add a comment with a quote", c1.status === 200 && c1.data.comment.body === "Please fix the title" && c1.data.comment.quote === "Changed" && c1.data.comment.resolved === false && c1.data.comment.authorName.includes("other"), JSON.stringify(c1.data).slice(0, 250));
   check("an empty comment -> 400 bad_comment", (await pg({ action: "comment_add", id, body: "   " })).data.error === "bad_comment");
-  check("a comment over 2000 -> 400 bad_comment", (await pg({ action: "comment_add", id, body: "z".repeat(2001) })).data.error === "bad_comment");
+  check("a comment over 10000 -> 400 bad_comment", (await pg({ action: "comment_add", id, body: "z".repeat(10001) })).data.error === "bad_comment");
   check("a quote over 300 -> 400 too_long", (await pg({ action: "comment_add", id, body: "ok", quote: "q".repeat(301) })).data.error === "too_long");
   check("a comment on an unknown page -> 404", (await pg({ action: "comment_add", id: "66666666-6666-4666-8666-666666666666", body: "x" })).status === 404);
   const cid = c1.data.comment.id;
@@ -981,14 +981,14 @@ async function scenarioSitePhotos() {
   check("a file that was never uploaded -> 400 bad_cover", (await S({ action: "create", section: "tourism", fields: { file: "zzzzzzzzzzzz.webp", width: 10, height: 10, credit: "x" } })).data.error === "bad_cover");
   check("a missing credit -> 400 bad_fields", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 10, height: 10, credit: "  " } })).data.error === "bad_fields");
   check("bad dimensions -> 400", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 0, height: 10, credit: "x" } })).status === 400);
-  check("a caption over 1000 -> 400 too_long", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 10, height: 10, credit: "x", captionEn: "c".repeat(1001) } })).data.error === "too_long");
+  check("a caption over 20000 -> 400 too_long", (await S({ action: "create", section: "tourism", fields: { file: b.name, width: 10, height: 10, credit: "x", captionEn: "c".repeat(20001) } })).data.error === "too_long");
 
   // multi-line Markdown captions are kept (line breaks, lists), blank-line runs shrink, edges are trimmed
   const m = await upload("tourism");
   const ml = await S({ action: "create", section: "tourism", fields: { file: m.name, width: 10, height: 10, credit: "x", captionEn: "  Line one\n\n\n\n**Line two**  \r\n- a\n- b\n" } });
   check("a multi-line Markdown caption is stored with its line breaks", ml.status === 200 && ml.data.photo.captionEn === "Line one\n\n**Line two**\n- a\n- b", JSON.stringify(ml.data.photo?.captionEn));
-  const longOk = await S({ action: "update", id: ml.data.photo.id, fields: { captionFa: "ن".repeat(1000) } });
-  check("a caption of exactly 1000 characters is accepted", longOk.status === 200 && longOk.data.photo.captionFa.length === 1000);
+  const longOk = await S({ action: "update", id: ml.data.photo.id, fields: { captionFa: "ن".repeat(20000) } });
+  check("a caption of exactly 20000 characters is accepted", longOk.status === 200 && longOk.data.photo.captionFa.length === 20000);
   await S({ action: "delete", id: ml.data.photo.id });
 
   // an extra photo (no box), then the public view (what the section page and the gallery read)
@@ -1022,9 +1022,12 @@ async function scenarioSitePhotos() {
   check("an unknown or malformed groupId -> 400", (await S({ action: "create", section: "tourism", groupId: "66666666-6666-4666-8666-666666666666", fields: { file: a1.name, width: 10, height: 10 } })).status === 400 && (await S({ action: "create", section: "tourism", groupId: "nope", fields: { file: a1.name, width: 10, height: 10 } })).status === 400);
   const setRows = (await view("&shot_id=eq.yusuf")).sort((x, y) => x.created_at < y.created_at ? -1 : 1);
   check("the public view lists every angle as its own row (gallery tiles) with the set id", setRows.length === 3 && setRows.filter((r) => r.group_id === head.data.photo.id).length === 2 && new Set(setRows.map((r) => r.file)).size === 3, JSON.stringify(setRows.map((r) => [r.file, r.group_id])));
-  const edit = await S({ action: "update", id: ang2.data.photo.id, fields: { captionEn: "View one (all angles)", credit: "Al's archive" } });
+  const only = await S({ action: "update", id: ang2.data.photo.id, fields: { captionEn: "Only this angle" } });
+  const onlyRows = await view("&shot_id=eq.yusuf");
+  check("editing one photo changes only that photo", only.status === 200 && onlyRows.length === 3 && onlyRows.filter((r) => r.caption_en === "Only this angle").length === 1, JSON.stringify(onlyRows.map((r) => r.caption_en)));
+  const edit = await S({ action: "update", scope: "set", id: ang2.data.photo.id, fields: { captionEn: "View one (all angles)", credit: "Al's archive" } });
   const after = await view("&shot_id=eq.yusuf");
-  check("editing one angle changes the whole set", edit.status === 200 && after.length === 3 && after.every((r) => r.caption_en === "View one (all angles)" && r.credit === "Al's archive" && r.caption_fa === "نمای اول"), JSON.stringify(after.map((r) => [r.caption_en, r.credit])));
+  check("“apply to all photos” changes the whole set", edit.status === 200 && after.length === 3 && after.every((r) => r.caption_en === "View one (all angles)" && r.credit === "Al's archive" && r.caption_fa === "نمای اول"), JSON.stringify(after.map((r) => [r.caption_en, r.credit])));
   const delHead = await S({ action: "delete", id: head.data.photo.id });
   check("removing the first photo keeps the other angles together", delHead.status === 200 && (await view("&shot_id=eq.yusuf")).length === 2);
   const a3 = await upload("tourism");
@@ -1034,11 +1037,11 @@ async function scenarioSitePhotos() {
   // limits
   const cap = await mkUser("cap", { role: "admin" });
   let last = null;
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 21; i++) {
     const u = await upload("stay");
     last = await S({ action: "create", section: "stay", shotId: "stay", fields: { file: u.name, width: 10, height: 10, credit: "x" } }, cap);
   }
-  check("more than 6 photos in one box -> 400 too_many_site_photos", last.status === 400 && last.data.error === "too_many_site_photos", JSON.stringify(last.data));
+  check("more than 20 photos in one box -> 400 too_many_site_photos", last.status === 400 && last.data.error === "too_many_site_photos", JSON.stringify(last.data));
   check("the public view of the table is anon-only; the base table is not public", (await fetch(`${MOCK}/rest/v1/site_photos?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } })).status === 401);
 }
 
@@ -1087,7 +1090,7 @@ async function scenarioSitePlaces() {
   check("an unknown section -> 400", (await P({ action: "create", section: "nope", fields: { titleEn: "x" } })).status === 400);
   check("a place without a name -> 400 title_required", (await P({ action: "create", section: "food", fields: { textEn: "only text" } })).data.error === "title_required");
   check("a name over 120 -> 400 too_long", (await P({ action: "create", section: "food", fields: { titleEn: "n".repeat(121) } })).data.error === "too_long");
-  check("a text over 3000 -> 400 too_long", (await P({ action: "create", section: "food", fields: { titleFa: "نام", textFa: "ن".repeat(3001) } })).data.error === "too_long");
+  check("a text over 50000 -> 400 too_long", (await P({ action: "create", section: "food", fields: { titleFa: "نام", textFa: "ن".repeat(50001) } })).data.error === "too_long");
   check("a bad status -> 400", (await P({ action: "create", section: "food", fields: { titleEn: "x", status: "maybe" } })).status === 400);
 
   // create a place with a multi-line Markdown text
@@ -1128,12 +1131,12 @@ async function scenarioSitePlaces() {
   // per-card cap (12)
   let last = null;
   let okCount = 0;
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 21; i++) {
     const f = await upload("tourism");
     last = await S({ action: "create", section: "tourism", placeKey: "tourism/imamzadeh-golileh", fields: { file: f, width: 10, height: 10, credit: "x" } });
     if (last.status === 200) okCount++;
   }
-  check("more than 12 photos on one card -> 400 too_many_site_photos", okCount === 12 && last.status === 400 && last.data.error === "too_many_site_photos", JSON.stringify(last.data));
+  check("more than 20 photos on one card -> 400 too_many_site_photos", okCount === 20 && last.status === 400 && last.data.error === "too_many_site_photos", JSON.stringify(last.data));
 
   // deleting a place deletes its photos (rows and files)
   const filesBefore = (await dump()).site_photos_files.length;
@@ -1170,7 +1173,7 @@ async function scenarioContact() {
   check("an email with a header-injection newline -> bad_email", await bad({ email: "a@example.com\nbcc: x@example.com" }, "bad_email"));
   check("a bad phone -> bad_request_phone", await bad({ email: "", phone: "12ab" }, "bad_request_phone"));
   check("an empty message -> request_message_required", await bad({ message: "   " }, "request_message_required"));
-  check("a message over 2000 -> too_long", await bad({ message: "x".repeat(2001) }, "too_long"));
+  check("a message over 10000 -> too_long", await bad({ message: "x".repeat(10001) }, "too_long"));
   check("an unknown topic -> bad_fields", await bad({ topic: "spam" }, "bad_fields"));
   check("a name over 80 -> too_long", await bad({ name: "n".repeat(81) }, "too_long"));
   check("nothing invalid was stored or mailed", (await rows()).length === 1 && (await mails()).length === 1);
@@ -1272,7 +1275,7 @@ async function scenarioForum() {
   check("no title -> forum_title_required", await bad({ title: "  " }, "forum_title_required"));
   check("no body -> forum_body_required", await bad({ body: "" }, "forum_body_required"));
   check("a title over 150 -> too_long", await bad({ title: "t".repeat(151) }, "too_long"));
-  check("a body over 4000 -> too_long", await bad({ body: "b".repeat(4001) }, "too_long"));
+  check("a body over 50000 -> too_long", await bad({ body: "b".repeat(50001) }, "too_long"));
   const t1 = await F(good, ann);
   check("a member starts a thread", t1.status === 200 && UUID_RE.test(t1.data.id), JSON.stringify(t1.data));
   const view1 = await threads("&id=eq." + t1.data.id);
@@ -1285,7 +1288,7 @@ async function scenarioForum() {
   check("a comment without a login -> 401", (await F({ action: "comment_create", threadId: t1.data.id, body: "hi" })).status === 401);
   check("a comment on an unknown thread -> 404", (await F({ action: "comment_create", threadId: "66666666-6666-4666-8666-666666666666", body: "hi" }, bob)).status === 404);
   check("an empty comment -> forum_body_required", (await F({ action: "comment_create", threadId: t1.data.id, body: "  " }, bob)).data.error === "forum_body_required");
-  check("a comment over 2000 -> too_long", (await F({ action: "comment_create", threadId: t1.data.id, body: "c".repeat(2001) }, bob)).data.error === "too_long");
+  check("a comment over 10000 -> too_long", (await F({ action: "comment_create", threadId: t1.data.id, body: "c".repeat(10001) }, bob)).data.error === "too_long");
   const t2 = await F({ ...good, title: "Second thread" }, bob);
   const c1 = await F({ action: "comment_create", threadId: t1.data.id, body: "  Try the upper village.  " }, bob);
   check("a member comments", c1.status === 200 && UUID_RE.test(c1.data.id));

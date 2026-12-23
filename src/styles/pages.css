@@ -178,3 +178,9 @@ h2.pg-eyebrow:lang(fa) { font-size: 14px; }
 .pg-places { display: flex; flex-direction: column; gap: 16px; margin-block-start: 28px; }
 .pg-add--place { padding: 8px 16px; border: 1px dashed var(--field-line); background: var(--surface); }
 .pg-card .pg-add, .pg-card .pg-up__rm { margin-block-start: 12px; }
+
+/* Deleting a whole card sits apart from the photo controls, so it is never mistaken for removing one photo */
+.pg-danger { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-block-start: 28px; padding-block-start: 14px; border-top: 2px dashed var(--apple); }
+.pg-danger__label { font-size: 13px; font-weight: 700; color: var(--apple); }
+.lt__btn { min-block-size: 44px; padding: 0; background: none; border: 0; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lt__clip { max-block-size: 12em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }

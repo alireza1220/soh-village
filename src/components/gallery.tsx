@@ -6,6 +6,7 @@ import type { MediaItem } from "@/lib/media-types";
 import type { Photo } from "@/lib/photos";
 import { sitePhotoAsPhoto, useSitePhotos } from "@/lib/use-site-photos";
 import { Markdown } from "./markdown";
+import { LongText } from "./long-text";
 import { Credit } from "./credit";
 import { MediaCard } from "./media-preview";
 import "@/styles/misc.css";
@@ -99,7 +100,7 @@ export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGr
                     {p.scope === "region" && <span className="region-badge">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
                   </button>
                   <div className="ms-tile__body">
-                    {p.url ? <Markdown text={p.caption[lang]} lang={lang} className="md--caption" /> : <p>{p.caption[lang]}</p>}
+                    {p.url ? <LongText text={p.caption[lang]} lang={lang} limit={200} /> : <p>{p.caption[lang]}</p>}
                     <Credit p={p} lang={lang} />
                   </div>
                 </li>

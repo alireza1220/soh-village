@@ -4,7 +4,7 @@ import { isImageName } from "@/lib/listing-images";
 
 export const PLAYGROUND_IMAGE_BUCKET = "playground-images";
 export const PLAYGROUND_IMAGE_MAX = 40;
-export const PLAYGROUND_LIMITS = { title: 140, body: 30000, comment: 2000, quote: 300 } as const;
+export const PLAYGROUND_LIMITS = { title: 140, body: 200000, comment: 10000, quote: 300 } as const;
 /** Object path inside the bucket. */
 export const playgroundImagePath = (pageId: string, name: string) => `${pageId}/${name}`;
 

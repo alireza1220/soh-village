@@ -26,3 +26,15 @@ export function nameFromSrc(src: unknown): string | null {
   const n = src.slice(IMG_SCHEME.length);
   return IMAGE_NAME_RE.test(n) ? n : null;
 }
+
+/** The text without one image's line(s); every other image and all other text stay. */
+export function removeImageFrom(text: string, name: string): string {
+  const esc = name.replace(/[.]/g, "\\.");
+  return text.replace(new RegExp(`!\\[[^\\]]*\\]\\(img:${esc}\\)`, "g"), "").replace(/\n{3,}/g, "\n\n").trim();
+}
+/** The text with one image added as its own paragraph at the end (unchanged when it is already there or would pass max). */
+export function appendImage(text: string, caption: string, name: string, max: number): string {
+  if (imageNamesIn(text).includes(name)) return text;
+  const next = `${text.trimEnd()}${text.trim() ? "\n\n" : ""}${imageMarkdown(caption, name)}`;
+  return next.length > max ? text : next;
+}

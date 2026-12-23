@@ -6,7 +6,7 @@ import "@/styles/pages.css";
 import "@/styles/admin.css";
 import { adminCall } from "@/components/admin/admin-api";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
-import { Markdown } from "@/components/markdown";
+import { LongText } from "@/components/long-text";
 import { errorText } from "@/lib/api-errors";
 import type { Locale } from "@/lib/i18n";
 import { placeKeyOf } from "@/lib/place-keys";
@@ -21,7 +21,8 @@ const T = {
   eyebrow: { fa: "جاهای دیگر", en: "More places" },
   add: { fa: "افزودن جای تازه (مدیر)", en: "Add a place (admin)" },
   edit: { fa: "ویرایش (مدیر)", en: "Edit (admin)" },
-  del: { fa: "حذف این جا", en: "Delete this place" },
+  del: { fa: "حذف کل این جا (همه‌ی متن و عکس‌ها)", en: "Delete the WHOLE place (text and all photos)" },
+  danger: { fa: "حذف کل کارت", en: "Delete the whole card" },
   delTitle: { fa: "این جا حذف شود؟", en: "Delete this place?" },
   delText: { fa: "جا با همه‌ی عکس‌ها و توضیح‌هایش برای همیشه حذف می‌شود و برگشتی ندارد.", en: "The place is deleted for good with all its photos and notes. It cannot be undone." },
   delGo: { fa: "بله، حذف کن", en: "Yes, delete" },
@@ -29,7 +30,7 @@ const T = {
   titleEn: { fa: "نام (انگلیسی)", en: "Name (English)" },
   textFa: { fa: "توضیح (فارسی)", en: "Description (Persian)" },
   textEn: { fa: "توضیح (انگلیسی)", en: "Description (English)" },
-  mdHint: { fa: "توضیح می‌تواند چند خط باشد و مارک‌داون بپذیرد (**پررنگ**، «- فهرست»، [پیوند](https://...)). تا ۳۰۰۰ حرف. عکس‌ها را بعد از ساختن جا اضافه کنید.", en: "The description can have several lines and use Markdown (**bold**, “- list”, [link](https://...)). Up to 3000 characters. Add photos after the place is created." },
+  mdHint: { fa: "توضیح می‌تواند چند خط باشد و مارک‌داون بپذیرد (**پررنگ**، «- فهرست»، [پیوند](https://...)). تا ۵۰٬۰۰۰ حرف. عکس‌ها را بعد از ساختن جا اضافه کنید.", en: "The description can have several lines and use Markdown (**bold**, “- list”, [link](https://...)). Up to 50,000 characters. Add photos after the place is created." },
   status: { fa: "اعتبار", en: "Status" },
   none: { fa: "بدون برچسب", en: "No label" },
   source: { fa: "منبع (اختیاری)", en: "Source (optional)" },
@@ -123,7 +124,7 @@ function PlaceCard({ place, lang, admin }: { place: SitePlace; lang: Locale; adm
   return (
     <article className="pg-card" id={`place-${place.id}`}>
       <h3 className="pg-card__title" dir="auto">{placeTitle(place, lang)}</h3>
-      {text && <div className="pg-card__text"><Markdown text={text} lang={lang} className="md--caption" /></div>}
+      {text && <div className="pg-card__text"><LongText text={text} lang={lang} limit={900} /></div>}
       {(place.status || place.source) && (
         <p className="pg-card__foot">
           {place.status && <span className={`chip chip-${place.status}`}>{STATUS[place.status][lang]}</span>}
@@ -137,7 +138,12 @@ function PlaceCard({ place, lang, admin }: { place: SitePlace; lang: Locale; adm
           <PlaceForm lang={lang} section={place.section} place={place} />
         </details>
       )}
-      {admin && <button type="button" className="btn btn--quiet-danger pg-up__rm" onClick={() => setAsk(true)}>{T.del[lang]}</button>}
+      {admin && (
+        <div className="pg-danger">
+          <span className="pg-danger__label">{T.danger[lang]}</span>
+          <button type="button" className="btn btn--quiet-danger" onClick={() => setAsk(true)}>{T.del[lang]}</button>
+        </div>
+      )}
       {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
       <ConfirmDialog lang={lang} open={ask} title={T.delTitle[lang]} text={T.delText[lang]} confirmLabel={T.delGo[lang]} busy={busy} onConfirm={() => void remove()} onCancel={() => setAsk(false)} />
     </article>

@@ -1,5 +1,5 @@
 "use client";
-// Photo picker: 0-10 photos, mixing photos already on the listing (stored) and new ones from this device.
+// Photo picker: 0-20 photos, mixing photos already on the listing (stored) and new ones from this device.
 // Controlled by the parent through items / setItems. Each new photo is resized and re-encoded here, one at a time.
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import "@/styles/photos.css";
@@ -15,7 +15,7 @@ const T = {
   label: { fa: "عکس‌ها (اختیاری)", en: "Photos (optional)" },
   add: { fa: "افزودن عکس", en: "Add photos" },
   addMore: { fa: "عکس بیشتر", en: "Add more" },
-  sub: { fa: "تا ۱۰ عکس", en: "Up to 10" },
+  sub: { fa: "تا ۲۰ عکس", en: "Up to 20" },
   big: { fa: "از گالری انتخاب کنید یا همین حالا عکس بگیرید", en: "Choose from your gallery or take a photo now" },
   drop: { fa: "یا عکس‌ها را بکشید و اینجا رها کنید", en: "or drop photos here" },
   cover: { fa: "عکس اصلی", en: "Cover" },
@@ -31,8 +31,8 @@ const T = {
   notSent: { fa: "فرستاده نشد", en: "Not sent" },
   sent: { fa: "فرستاده شد", en: "Sent" },
   notAdded: { fa: "اضافه نمی‌شود", en: "Not added" },
-  tooMany: { fa: "فقط {n} عکس اول اضافه شد؛ حداکثر ۱۰ عکس.", en: "Only the first {n} were added. The limit is 10." },
-  full: { fa: "به ۱۰ عکس رسیده‌اید؛ بیشتر نمی‌شود.", en: "You already have 10 photos." },
+  tooMany: { fa: "فقط {n} عکس اول اضافه شد؛ حداکثر ۲۰ عکس.", en: "Only the first {n} were added. The limit is 20." },
+  full: { fa: "به ۲۰ عکس رسیده‌اید؛ بیشتر نمی‌شود.", en: "You already have 20 photos." },
   ready: { fa: "عکس آماده شد.", en: "Photo ready." },
   moved: { fa: "عکس شد شماره‌ی {n}.", en: "Photo is now number {n}." },
   alt: { fa: "عکس {n}", en: "Photo {n}" },

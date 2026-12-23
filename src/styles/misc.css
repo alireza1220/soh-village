@@ -167,3 +167,4 @@
   .ms-tile, .ms-give, .mp-play { transition: none; }
   .ms-tile:hover, .ms-give:hover { transform: none; }
 }
+.ms-lightbox__cap { max-block-size: 45vh; overflow: auto; }

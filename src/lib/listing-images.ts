@@ -6,7 +6,7 @@
 //   <listing uuid>/<id>.<ext>      full size, long edge <= FULL_MAX_EDGE
 //   <listing uuid>/<id>-t.<ext>    thumbnail, long edge <= THUMB_MAX_EDGE
 // listings.images (text[]) holds the ordered file names ("<id>.<ext>"); the first one is the cover shown in lists.
-export const MAX_IMAGES = 10;
+export const MAX_IMAGES = 20;
 export const IMAGE_BUCKET = "listing-images";
 export const FULL_MAX_EDGE = 1280; // px
 export const THUMB_MAX_EDGE = 400; // px

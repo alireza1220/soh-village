@@ -12,6 +12,8 @@ export type ImageKit = {
   /** address for a name used in the text (null = unknown) */
   urlOf: (name: string) => string | null;
   upload: (file: File) => Promise<{ ok: true; item: ImgItem } | { ok: false; error: string }>;
+  /** present when the page has a text in each language: does the same to the OTHER language's text */
+  mirror?: (from: "fa" | "en", action: "put" | "remove", name: string, caption: string) => void;
   /** why uploading is not possible yet (for example "save once first"), or null */
   blocked: string | null;
 };

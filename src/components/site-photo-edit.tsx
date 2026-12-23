@@ -9,10 +9,11 @@ import { reloadSitePhotos } from "@/lib/use-site-photos";
 import "@/styles/admin.css";
 
 const T = {
-  open: { fa: "ویرایش عنوان و نام عکاس (مدیر)", en: "Edit caption and credit (admin)" },
+  open: { fa: "ویرایش زیرنویس این عکس (مدیر)", en: "Edit this photo's caption and credit (admin)" },
+  all: { fa: "همین متن برای همه‌ی عکس‌های این رویداد", en: "Apply the same to all photos of this event" },
   capFa: { fa: "زیرنویس (فارسی)", en: "Caption (Persian)" },
   capEn: { fa: "زیرنویس (انگلیسی)", en: "Caption (English)" },
-  mdHint: { fa: "زیرنویس می‌تواند چند خط باشد و مارک‌داون بپذیرد: **پررنگ**، *مورب*، «- فهرست»، [پیوند](https://...). تا ۱۰۰۰ حرف.", en: "A caption can have several lines and use Markdown: **bold**, *italic*, “- list”, [link](https://...). Up to 1000 characters." },
+  mdHint: { fa: "زیرنویس می‌تواند چند خط باشد و مارک‌داون بپذیرد: **پررنگ**، *مورب*، «- فهرست»، [پیوند](https://...). تا ۲۰٬۰۰۰ حرف.", en: "A caption can have several lines and use Markdown: **bold**, *italic*, “- list”, [link](https://...). Up to 20,000 characters." },
   credit: { fa: "عکاس / صاحب عکس", en: "Photographer / owner" },
   license: { fa: "مجوز", en: "Licence" },
   save: { fa: "ذخیره", en: "Save" },
@@ -20,7 +21,7 @@ const T = {
   saved: { fa: "ذخیره شد.", en: "Saved." },
 };
 
-export function SitePhotoEdit({ lang, photo }: { lang: Locale; photo: SitePhoto }) {
+export function SitePhotoEdit({ lang, photo, count = 1 }: { lang: Locale; photo: SitePhoto; /** photos in this event; more than one offers "apply to all" */ count?: number }) {
   const uid = useId();
   const [capFa, setCapFa] = useState(photo.captionFa ?? "");
   const [capEn, setCapEn] = useState(photo.captionEn ?? "");
@@ -29,11 +30,12 @@ export function SitePhotoEdit({ lang, photo }: { lang: Locale; photo: SitePhoto 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
+  const [all, setAll] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr(""); setOk(""); setBusy(true);
-    const r = await adminCall("site-photos", { action: "update", id: photo.id, fields: { captionFa: capFa, captionEn: capEn, credit, license } });
+    const r = await adminCall("site-photos", { action: "update", id: photo.id, ...(all ? { scope: "set" } : {}), fields: { captionFa: capFa, captionEn: capEn, credit, license } });
     setBusy(false);
     if (!r.ok) { setErr(errorText(r.error, lang)); return; }
     setOk(T.saved[lang]);
@@ -61,6 +63,7 @@ export function SitePhotoEdit({ lang, photo }: { lang: Locale; photo: SitePhoto 
           <label className="label" htmlFor={`${uid}-li`}>{T.license[lang]}</label>
           <input id={`${uid}-li`} className="input" type="text" dir="auto" maxLength={SITE_PHOTO_LIMITS.license} value={license} onChange={(e) => setLicense(e.target.value)} disabled={busy} />
         </div>
+        {count > 1 && <label className="pg-add__own"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} disabled={busy} /> <span>{T.all[lang]}</span></label>}
         <button type="submit" className="btn btn--primary" disabled={busy || !credit.trim() || !license.trim()}>{busy ? T.saving[lang] : T.save[lang]}</button>
         {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
         <p className="adm-msg" role="status" aria-live="polite">{ok}</p>
