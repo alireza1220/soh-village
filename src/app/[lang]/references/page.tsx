@@ -82,11 +82,6 @@ export default async function ReferencesPage({ params }: PageProps<"/[lang]/refe
             {steps.map((s) => <li key={s.en}>{s[lang]}</li>)}
           </ol>
         </section>
-        <nav aria-label={fa ? "در این صفحه" : "On this page"}>
-          <ul className="ms-jump">
-            {jumps.map((j) => <li key={j.id}><a href={`#${j.id}`}>{j.label}</a></li>)}
-          </ul>
-        </nav>
         {sec(
           "youtube", fa ? "ویدیو" : "Video", fa ? "یوتیوب" : "YouTube",
           fa
@@ -115,6 +110,11 @@ export default async function ReferencesPage({ params }: PageProps<"/[lang]/refe
           </div>
           <ReferenceBrowser groups={groups} lang={lang} />
         </section>
+        <nav aria-label={fa ? "در این صفحه" : "On this page"}>
+          <ul className="ms-jump">
+            {jumps.map((j) => <li key={j.id}><a href={`#${j.id}`}>{j.label}</a></li>)}
+          </ul>
+        </nav>
       </div>
     </article>
   );

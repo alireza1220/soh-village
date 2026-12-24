@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
 import type { MediaItem } from "@/lib/media-types";
 import type { Photo } from "@/lib/photos";
@@ -28,7 +28,7 @@ const T = {
 };
 
 /** Photos, videos and posts in one gallery, grouped by section, with an All / Photos / Videos filter. */
-export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGroup[]; lang: Locale; /** section slug -> title, for groups that only exist because of an uploaded photo */ titles?: Record<string, string> }) {
+export function Gallery({ groups: base, lang, titles = {}, children }: { groups: GalleryGroup[]; lang: Locale; /** section slug -> title, for groups that only exist because of an uploaded photo */ titles?: Record<string, string>; children?: ReactNode }) {
   // Photos admins uploaded join the group of their section (a new group is added when the section had none).
   const uploaded = useSitePhotos();
   const groups = useMemo(() => {
@@ -83,13 +83,6 @@ export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGr
         </div>
         <p className="tab-count" role="status" aria-live="polite">{num(total)} {T.count[lang]}</p>
       </div>
-      {shown.length > 1 && (
-        <nav aria-label={fa ? "موضوع‌های گالری" : "Gallery topics"}>
-          <ul className="ms-jump">
-            {shown.map((g) => <li key={g.id}><a href={`#g-${g.id}`}>{g.title}</a></li>)}
-          </ul>
-        </nav>
-      )}
       {shown.length === 0 && <p className="notice">{T.none[lang]}</p>}
       {shown.map((g) => {
         const capped = g.media.length > MEDIA_CAP && !more[g.id];
@@ -125,6 +118,14 @@ export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGr
           </section>
         );
       })}
+      {children}
+      {shown.length > 1 && (
+        <nav aria-label={fa ? "موضوع‌های گالری" : "Gallery topics"}>
+          <ul className="ms-jump">
+            {shown.map((g) => <li key={g.id}><a href={`#g-${g.id}`}>{g.title}</a></li>)}
+          </ul>
+        </nav>
+      )}
       <dialog
         ref={ref}
         onClose={() => setOpen(null)}

@@ -50,13 +50,6 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
       ])}
     </ul>
   );
-  // On a phone the list is closed until asked for. Desktop keeps the sidebar.
-  const tocPhone = hasToc && (
-    <details className="pg-toc-m">
-      <summary>{tocTitle}</summary>
-      <nav aria-label={tocTitle}>{tocList}</nav>
-    </details>
-  );
   // Read before the photos: tourism's short orientation; the dialect page's introduction and way to help.
   const lead = s.slug === "tourism" ? blocks.slice(0, 2) : s.slug === "words" ? blocks.filter((b) => b.t !== "links") : [];
   // The requests board shows its examples itself: inside the invitation while it is empty, under the ads after that.
@@ -87,15 +80,8 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
       )}
       <PhotoStrip section={s.slug} lang={lang} skipFirst={bannerIsSectionPhoto} after={PHOTOS_AFTER.has(s.slug)}>
       <div className="section pg-content">
-        <div className={`wrap pg-layout${hasToc ? " pg-layout--toc" : ""}`}>
-          {hasToc && (
-            <nav className="pg-toc" aria-labelledby="pg-toc-title">
-              <p id="pg-toc-title" className="eyebrow pg-eyebrow">{tocTitle}</p>
-              {tocList}
-            </nav>
-          )}
+        <div className="wrap pg-layout">
           <div className="pg-main">
-            {!board && tocPhone}
             {board && <MarketBoard lang={lang} board={board} examples={examples} />}
             {board && (
               <p className="brd-myads">
@@ -104,12 +90,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
                 </Link>
               </p>
             )}
-            {board && hasToc && (
-              <>
-                <h2 className="pg-h pg-h--guide">{lang === "fa" ? "راهنمای کارها در سُه" : "Guide to work in Soh"}</h2>
-                {tocPhone}
-              </>
-            )}
+            {board && hasToc && <h2 className="pg-h pg-h--guide">{lang === "fa" ? "راهنمای کارها در سُه" : "Guide to work in Soh"}</h2>}
             <Blocks blocks={rest} lang={lang} section={s.slug} />
             {!board && <SectionPlaces section={s.slug} lang={lang} />}
             <MediaBlock section={s.slug} lang={lang} items={media} />
@@ -125,6 +106,13 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
         </div>
       </div>
       </PhotoStrip>
+      {/* The contents list closes the page, as tags: readers get the content first. */}
+      {hasToc && (
+        <nav className="wrap pg-toc" aria-labelledby="pg-toc-title">
+          <p id="pg-toc-title" className="eyebrow pg-eyebrow">{tocTitle}</p>
+          {tocList}
+        </nav>
+      )}
       <RelatedPages lang={lang} section={s.slug} />
       <KeepHashInView />
     </article>
