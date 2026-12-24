@@ -39,6 +39,110 @@ function photoComment(note: string): L | null {
 }
 
 const NOTES: Record<string, L> = {
+  "Village Facebook group, post of 29 September 2014: a 1962 caravanserai plan attributed to Siroux": {
+    fa: "گروه فیسبوک روستا، پست ۲۹ سپتامبر ۲۰۱۴: نقشه‌ی ۱۹۶۲ کاروانسرا منسوب به سیرو",
+    en: "Village Facebook group, post of 29 September 2014: a 1962 caravanserai plan attributed to Siroux",
+  },
+  "Portrait of Charles MacGregor (public domain)": {
+    fa: "تصویر چارلز مک‌گرگور (مالکیت عمومی)",
+    en: "Portrait of Charles MacGregor (public domain)",
+  },
+  "Portrait of Arthur Arnold (public domain)": {
+    fa: "تصویر آرتور آرنولد (مالکیت عمومی)",
+    en: "Portrait of Arthur Arnold (public domain)",
+  },
+  "Portrait of Edward G. Browne (public domain)": {
+    fa: "تصویر ادوارد براون (مالکیت عمومی)",
+    en: "Portrait of Edward G. Browne (public domain)",
+  },
+  "Portrait of George Curzon (public domain)": {
+    fa: "تصویر جورج کرزن (مالکیت عمومی)",
+    en: "Portrait of George Curzon (public domain)",
+  },
+  "Eugène Flandin, Voyage en Perse, vol. 1 (1851), p. 275: the night in the Soh caravanserai, April 1840": {
+    fa: "اوژن فلاندن، «سفر به ایران»، جلد ۱ (۱۸۵۱)، ص ۲۷۵: شبی در کاروانسرای سُه، آوریل ۱۸۴۰",
+    en: "Eugène Flandin, Voyage en Perse, vol. 1 (1851), p. 275: the night in the Soh caravanserai, April 1840",
+  },
+  "Arthur de Gobineau, Trois ans en Asie (1905 edition), pp. 218–220: Soh and the shrine with the fish": {
+    fa: "آرتور دو گوبینو، «سه سال در آسیا» (چاپ ۱۹۰۵)، ص ۲۱۸–۲۲۰: سُه و امام‌زاده‌ی ماهی‌ها",
+    en: "Arthur de Gobineau, Trois ans en Asie (1905 edition), pp. 218–220: Soh and the shrine with the fish",
+  },
+  "Arthur de Gobineau, Trois ans en Asie (1859 edition): Soh as a charming small town": {
+    fa: "آرتور دو گوبینو، «سه سال در آسیا» (چاپ ۱۸۵۹): سُه، شهرکی دل‌پذیر",
+    en: "Arthur de Gobineau, Trois ans en Asie (1859 edition): Soh as a charming small town",
+  },
+  "Jane Dieulafoy, La Perse, la Chaldée et la Susiane (1887), p. 213: Soh in August 1881": {
+    fa: "ژان دیولافوا، «ایران، کلده و شوش» (۱۸۸۷)، ص ۲۱۳: سُه در اوت ۱۸۸۱",
+    en: "Jane Dieulafoy, La Perse, la Chaldée et la Susiane (1887), p. 213: Soh in August 1881",
+  },
+  "Jane Dieulafoy, La Perse, la Chaldée et la Susiane: full text": {
+    fa: "ژان دیولافوا، «ایران، کلده و شوش»: متن کامل",
+    en: "Jane Dieulafoy, La Perse, la Chaldée et la Susiane: full text",
+  },
+  "Maxime Siroux (1907–1975): biography": {
+    fa: "ماکسیم سیرو (۱۹۰۷–۱۹۷۵): زندگی‌نامه",
+    en: "Maxime Siroux (1907–1975): biography",
+  },
+  "Maxime Siroux, Caravansérails d'Iran (Cairo, 1949), p. 17: a route list with “Suj”": {
+    fa: "ماکسیم سیرو، «کاروانسراهای ایران» (قاهره، ۱۹۴۹)، ص ۱۷: فهرست راه با نام Suj",
+    en: "Maxime Siroux, Caravansérails d'Iran (Cairo, 1949), p. 17: a route list with “Suj”",
+  },
+  "Portrait of Eugène Flandin (public domain)": {
+    fa: "تصویر اوژن فلاندن (مالکیت عمومی)",
+    en: "Portrait of Eugène Flandin (public domain)",
+  },
+  "Portrait of Arthur de Gobineau (public domain)": {
+    fa: "تصویر آرتور دو گوبینو (مالکیت عمومی)",
+    en: "Portrait of Arthur de Gobineau (public domain)",
+  },
+  "Photograph of Jane Dieulafoy (public domain)": {
+    fa: "عکس ژان دیولافوا (مالکیت عمومی)",
+    en: "Photograph of Jane Dieulafoy (public domain)",
+  },
+  "C. M. MacGregor, Routes in Asia, Section IV: Routes in Persia and Balochistan (Calcutta, 1878), pp. 577–578: the Soh entry": {
+    fa: "مک‌گرگور، «راه‌های آسیا، بخش چهارم: راه‌های ایران و بلوچستان» (کلکته، ۱۸۷۸)، ص ۵۷۷–۵۷۸: مدخل سُه",
+    en: "C. M. MacGregor, Routes in Asia, Section IV: Routes in Persia and Balochistan (Calcutta, 1878), pp. 577–578: the Soh entry",
+  },
+  "Qatar Digital Library: Routes in Persia, a related volume (its text was not opened)": {
+    fa: "کتابخانه‌ی دیجیتال قطر: «راه‌های ایران»، کتابی هم‌خانواده (متنش باز نشد)",
+    en: "Qatar Digital Library: Routes in Persia, a related volume (its text was not opened)",
+  },
+  "William Ouseley, Travels in Various Countries of the East, vol. 3 (1823): Soh in 1811, by hearsay": {
+    fa: "ویلیام اوزلی، «سفر به کشورهای شرق»، جلد ۳ (۱۸۲۳): سُه در ۱۸۱۱، از شنیده‌ها",
+    en: "William Ouseley, Travels in Various Countries of the East, vol. 3 (1823): Soh in 1811, by hearsay",
+  },
+  "Robert Binning, A Journal of Two Years' Travel in Persia (1857), p. 180": {
+    fa: "رابرت بینینگ، «روزنامه‌ی دو سال سفر در ایران» (۱۸۵۷)، ص ۱۸۰",
+    en: "Robert Binning, A Journal of Two Years' Travel in Persia (1857), p. 180",
+  },
+  "Augustus Mounsey, A Journey through the Caucasus and the Interior of Persia (1872), p. 181": {
+    fa: "آگوستوس مانسی، «سفر به قفقاز و درون ایران» (۱۸۷۲)، ص ۱۸۱",
+    en: "Augustus Mounsey, A Journey through the Caucasus and the Interior of Persia (1872), p. 181",
+  },
+  "Arthur Arnold, Through Persia by Caravan (1877), p. 234": {
+    fa: "آرتور آرنولد، «با کاروان در ایران» (۱۸۷۷)، ص ۲۳۴",
+    en: "Arthur Arnold, Through Persia by Caravan (1877), p. 234",
+  },
+  "C. J. Wills, In the Land of the Lion and Sun (first published 1883; 1891 printing), p. 384": {
+    fa: "سی. جی. ویلز، «در سرزمین شیر و خورشید» (چاپ نخست ۱۸۸۳؛ نسخه‌ی ۱۸۹۱)، ص ۳۸۴",
+    en: "C. J. Wills, In the Land of the Lion and Sun (first published 1883; 1891 printing), p. 384",
+  },
+  "Edward G. Browne, A Year amongst the Persians (1893), p. 192": {
+    fa: "ادوارد براون، «یک سال در میان ایرانیان» (۱۸۹۳)، ص ۱۹۲",
+    en: "Edward G. Browne, A Year amongst the Persians (1893), p. 192",
+  },
+  "George Curzon, Persia and the Persian Question, vol. 2 (1892), p. 18": {
+    fa: "جورج کرزن، «ایران و قضیه‌ی ایران»، جلد ۲ (۱۸۹۲)، ص ۱۸",
+    en: "George Curzon, Persia and the Persian Question, vol. 2 (1892), p. 18",
+  },
+  "Kojaro: the Soh caravanserai inscription and restoration": {
+    fa: "کجارو: کتیبه و مرمت کاروانسرای سُه",
+    en: "Kojaro: the Soh caravanserai inscription and restoration",
+  },
+  "“Hamin Havali”, part one, Isfahan TV (SohiranTube, uploaded June 2022): pictures used in the posts": {
+    fa: "«همین حوالی»، قسمت اول، شبکه‌ی اصفهان (SohiranTube، ژوئن ۲۰۲۲): منبع عکس‌های نوشته‌ها",
+    en: "“Hamin Havali”, part one, Isfahan TV (SohiranTube, uploaded June 2022): pictures used in the posts",
+  },
   "Kojaro guide (main source)": {
     fa: "راهنمای کجارو و منبع اصلی بیشتر جاهای دیدنی این سایت.",
     en: "The Kojaro guide, and the main source for most of the sights on this site.",

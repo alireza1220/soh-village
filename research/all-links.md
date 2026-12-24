@@ -166,3 +166,33 @@ See `photo-links.md` for all 43 photo links (5 on the site, 20 free-licence area
 | snippet read | https://en.saednews.com/cn/7/15875 | Saed News, 2 Feb 2026, quoting IRNA. English summary of sights. Original IRNA text not opened. |
 | snippet read | https://en.etnopedia.org/Soi | Etnopedia "Soi": identifies Soh village with the Soi people. Not a word list. |
 | not used | https://ur.wikipedia.org/wiki/%D8%B3%D9%88%DB%81%D8%8C_%D8%B4%D8%A7%DB%81%DB%8C%D9%86_%D8%B4%DB%81%D8%B1 | Urdu Wikipedia. Copies the English Wikipedia coordinates (31.78 N), which this site does not use. |
+
+## 12. Sources of the blog posts, 24 Dec 2026
+| Status | URL | Note |
+|---|---|---|
+| 200 | https://archive.org/details/voyageenpersede00costgoog/page/n288 | Eugène Flandin, Voyage en Perse, vol. 1 (1851), p. 275: the night in the Soh caravanserai, April 1840 |
+| 200 | https://archive.org/details/troisansenasiede00gobiuoft/page/n233 | Arthur de Gobineau, Trois ans en Asie (1905 edition), pp. 218–220: Soh and the shrine with the fish |
+| 200 | https://archive.org/details/bub_gb_C6EfwlKq9iUC | Arthur de Gobineau, Trois ans en Asie (1859 edition): Soh as a charming small town |
+| 200 | https://archive.org/details/india.history.resource.84419/page/n228 | Jane Dieulafoy, La Perse, la Chaldée et la Susiane (1887), p. 213: Soh in August 1881 |
+| 200 | https://www.gutenberg.org/cache/epub/62108/pg62108-images.html | Jane Dieulafoy, La Perse, la Chaldée et la Susiane: full text |
+| 200 | https://en.wikipedia.org/wiki/Maxime_Siroux | Maxime Siroux (1907–1975): biography |
+| 200 | https://archive.org/details/MIFAO81/page/n18/mode/1up | Maxime Siroux, Caravansérails d'Iran (Cairo, 1949), p. 17: a route list with “Suj” |
+| listed | https://commons.wikimedia.org/wiki/File:Eug%C3%A8ne_Flandin.jpg | Portrait of Eugène Flandin (public domain) |
+| listed | https://commons.wikimedia.org/wiki/File:Arthur_de_Gobineau.jpg | Portrait of Arthur de Gobineau (public domain) |
+| listed | https://commons.wikimedia.org/wiki/File:Jane_Dieulafoy_photo.jpg | Photograph of Jane Dieulafoy (public domain) |
+| 200 | https://books.google.com/books?id=J4z7dB7vLqMC&pg=PA577 | C. M. MacGregor, Routes in Asia, Section IV: Routes in Persia and Balochistan (Calcutta, 1878), pp. 577–578: the Soh entry |
+| blocked | https://www.qdl.qa/archive/81055/vdc_100024054422.0x0000c4 | Qatar Digital Library: Routes in Persia, a related volume (its text was not opened) |
+| 200 | https://archive.org/details/in.ernet.dli.2015.55687/page/n88/mode/1up | William Ouseley, Travels in Various Countries of the East, vol. 3 (1823): Soh in 1811, by hearsay |
+| 200 | https://archive.org/details/ajournaltwoyear00binngoog/page/n194/mode/1up | Robert Binning, A Journal of Two Years' Travel in Persia (1857), p. 180 |
+| 200 | https://archive.org/details/journeythroughca00moun/page/181/mode/1up | Augustus Mounsey, A Journey through the Caucasus and the Interior of Persia (1872), p. 181 |
+| 200 | https://archive.org/details/throughpersiabyc00arno/page/234/mode/1up | Arthur Arnold, Through Persia by Caravan (1877), p. 234 |
+| 200 | https://archive.org/details/inlandoflionsun00williala/page/384/mode/1up | C. J. Wills, In the Land of the Lion and Sun (first published 1883; 1891 printing), p. 384 |
+| 200 | https://archive.org/details/AYearAmongstThePersians/page/192/mode/1up | Edward G. Browne, A Year amongst the Persians (1893), p. 192 |
+| 200 | https://archive.org/details/dli.pahar.1255/page/18/mode/1up | George Curzon, Persia and the Persian Question, vol. 2 (1892), p. 18 |
+| 200 | https://www.kojaro.com/attraction/64660-isfahan-soh-village/ | Kojaro: the Soh caravanserai inscription and restoration |
+| 200 | https://www.youtube.com/watch?v=UAoKM_LclYw | “Hamin Havali”, part one, Isfahan TV (SohiranTube, uploaded June 2022): pictures used in the posts |
+| listed | https://commons.wikimedia.org/wiki/File:Major-General-Sir-Charles-Metcalfe-Macgregor-Kcb-Csi-Cie-1883.jpg | Portrait of Charles MacGregor (public domain) |
+| listed | https://commons.wikimedia.org/wiki/File:Portrait_of_Arthur_Arnold.jpg | Portrait of Arthur Arnold (public domain) |
+| listed | https://commons.wikimedia.org/wiki/File:Edward_Granville_Browne_Shannon.jpg | Portrait of Edward G. Browne (public domain) |
+| listed | https://commons.wikimedia.org/wiki/File:George_Curzon2.jpg | Portrait of George Curzon (public domain) |
+| listed | https://www.facebook.com/groups/250924961607462/ | Village Facebook group, post of 29 September 2014: a 1962 caravanserai plan attributed to Siroux |

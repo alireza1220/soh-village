@@ -25,6 +25,7 @@ const TITLES: Record<string, L> = {
   "9. People and memorials": { fa: "افراد و یادبودها", en: "People and memorials" },
   "10. Came up in searches but are about other places or are unrelated": { fa: "پیدا شد، ولی درباره‌ی جای دیگر است", en: "Found in search, but about somewhere else" },
   "11. Second pass, 24 Nov 2026": { fa: "جستجوی دوباره، ۳ آذر ۱۴۰۵", en: "Second pass, 24 Nov 2026" },
+  "12. Sources of the blog posts, 24 Dec 2026": { fa: "منابع نوشته‌های وبلاگ، ۴ دی ۱۴۰۵", en: "Sources of the blog posts, 24 Dec 2026" },
   'A. On the site (free licence, labelled "Region photo, not Soh")': { fa: "عکس‌های آزادِ روی سایت (منطقه، نه سُه)", en: "Free-licence photos on the site (the region, not Soh)" },
   "B. Free-licence photos of the area (not used)": { fa: "عکس‌های آزاد منطقه که در سایت نیست", en: "Free-licence area photos not used on the site" },
   "C. Possibly Soh, identity uncertain (not used)": { fa: "شاید سُه باشد؛ هویت نامعلوم", en: "Possibly Soh; identity uncertain" },
