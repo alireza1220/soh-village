@@ -7,6 +7,8 @@ import type { Listing } from "@/lib/market";
 import { useRevealContact } from "@/lib/use-reveal-contact";
 import { isAsk, Placeholder, PosterLine } from "./market-card";
 import { CatIcon, ChevL, ChevR, CloseI, CopyI, HeartI, PhoneI, ShareI, ZoomI } from "./market-icons";
+import { PhotoFrame } from "./photo-frame";
+import { PhotoSlider } from "./photo-slider";
 import { SellerCaution, SellerRibbon } from "./seller-ribbon";
 import { T } from "./market-text";
 import { copyText, telHref, fmtDate, num, relativeDay } from "./market-utils";
@@ -115,25 +117,23 @@ export function MarketDetail({ l, board, lang, today, saved, pos, onToggleSave, 
           <div className="mkb-dlg__photos">
             {n > 0 ? (
               <>
-                <div className="mkb-viewer" {...swipeProps}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img key={imgs[i].full} src={imgs[i].full} alt={`${l.title} (${num(i + 1, lang)}/${num(n, lang)})`} width={1280} height={960} decoding="async" />
+                <div className="mkb-viewer">
+                  <PhotoSlider
+                    lang={lang}
+                    keys={imgs.map((im) => im.full)}
+                    index={i}
+                    onIndex={setI}
+                    label={`${T.photos[lang]}: ${l.title}`}
+                    render={(k, near) => (near ? <PhotoFrame src={imgs[k].full} alt={`${l.title} (${num(k + 1, lang)}/${num(n, lang)})`} lazy={false} /> : <span className="pf" />)}
+                  />
                   <button ref={zoomBtn} type="button" className="mkb-viewer__zoom" onClick={() => setZoom(true)} aria-label={T.zoom[lang]}><ZoomI size={20} /></button>
-                  {n > 1 && (
-                    <>
-                      <button type="button" className="mkb-flip mkb-flip--start mkb-flip--lg" onClick={() => step(-1)} aria-label={T.prevPhoto[lang]}><Prev size={22} /></button>
-                      <button type="button" className="mkb-flip mkb-flip--end mkb-flip--lg" onClick={() => step(1)} aria-label={T.nextPhoto[lang]}><Next size={22} /></button>
-                    </>
-                  )}
                 </div>
-                <p className="mkb-count" aria-live="polite">{T.photo[lang]} {num(i + 1, lang)} {T.of[lang]} {num(n, lang)}</p>
                 {n > 1 && (
                   <ul className="mkb-strip" aria-label={T.thumbs[lang]}>
                     {imgs.map((im, k) => (
                       <li key={im.thumb}>
                         <button type="button" className="mkb-strip__btn" aria-current={k === i} aria-label={`${T.photo[lang]} ${num(k + 1, lang)}`} onClick={() => setI(k)}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={im.thumb} alt="" loading="lazy" decoding="async" width={400} height={400} />
+                          <PhotoFrame src={im.thumb} alt="" small />
                         </button>
                       </li>
                     ))}

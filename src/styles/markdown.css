@@ -21,7 +21,7 @@
 .md strong { font-weight: 700; }
 /* Images inside the text: ![caption](img:name). The caption is the line under the picture. */
 .md .md-fig { display: block; margin-block: 1.2em; text-align: center; }
-.md .md-fig img { display: block; max-inline-size: 100%; block-size: auto; margin-inline: auto; background: var(--mist); }
+.md .md-fig .pf { inline-size: 100%; }
 .md .md-cap { display: block; margin-block-start: 8px; font-size: 0.88em; line-height: 1.6; color: var(--muted, var(--text)); }
 
 /* Captions of site photos (several lines, Markdown): smaller than body text */

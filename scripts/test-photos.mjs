@@ -12,7 +12,7 @@ const hook = `export async function resolve(spec, ctx, next) {
 }`;
 register("data:text/javascript," + encodeURIComponent(hook));
 
-const { fitSize, sniffKind, QUALITY_STEPS, MAX_ORIGINAL_BYTES } = await import("../src/lib/image-resize.ts");
+const { fitSize, shrinkStep, isHeic, sniffKind, QUALITY_STEPS, MAX_ORIGINAL_BYTES } = await import("../src/lib/image-resize.ts");
 const { pendingUploads } = await import("../src/lib/photo-upload.ts");
 const { FULL_MAX_EDGE, THUMB_MAX_EDGE } = await import("../src/lib/listing-images.ts");
 
@@ -34,7 +34,13 @@ ok(sniffKind("a.svg", "image/svg+xml") === "no", "svg is refused");
 ok(sniffKind("doc.pdf", "application/pdf") === "no", "pdf is refused");
 ok(sniffKind("notes.txt", "") === "no", "text file is refused");
 ok(QUALITY_STEPS[0] === 0.82 && QUALITY_STEPS.at(-1) === 0.55, "quality ladder 0.82 -> 0.55");
-ok(MAX_ORIGINAL_BYTES === 30 * 1024 * 1024, "original limit 30 MB");
+ok(MAX_ORIGINAL_BYTES === 100 * 1024 * 1024, "original limit 100 MB");
+ok(sniffKind("IMG_2.heic", "application/octet-stream") === "image", "HEIC sent as octet-stream is tried");
+ok(isHeic("a.HEIF", "") && isHeic("x", "image/heic") && !isHeic("a.jpg", "image/jpeg"), "HEIC is recognised by name or type");
+const tall = shrinkStep(64, 1280, 320);
+ok(tall.height === 1088 && tall.width === 54, "very tall photo shrinks by its long edge: shape kept, width never grows");
+ok(shrinkStep(1280, 32, 320).width === 1088, "very wide photo shrinks too");
+ok(shrinkStep(200, 100, 320) === null && shrinkStep(320, 10, 320) === null, "a small photo is never scaled up while shrinking");
 
 const blob = { size: 10 };
 const items = [

@@ -51,7 +51,7 @@
   .ms-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
   .ms-tile__btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--mist); cursor: zoom-in; overflow: hidden; }
   .ms-tile__btn:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-  .ms-tile__img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+  .ms-tile__img { width: 100%; }
   .ms-tile__body { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; font-size: 14.5px; line-height: 1.55; }
   .ms-tile__body p { margin: 0; }
   .ms-tile__body .photo-credit { color: var(--muted); }
@@ -59,7 +59,7 @@
   .ms-lightbox { margin: auto; padding: 0; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); max-width: min(96vw, 1040px); width: 100%; }
   .ms-lightbox::backdrop { background: color-mix(in srgb, var(--scrim) 82%, transparent); }
   .ms-lightbox__fig { display: flex; flex-direction: column; gap: 0; margin: 0; }
-  .ms-lightbox__img { display: block; width: 100%; height: auto; max-height: 76vh; object-fit: contain; background: var(--panel); }
+  .ms-lightbox__img { width: min(100%, calc(76vh * 4 / 3)); margin-inline: auto; background: var(--panel); }
   .ms-lightbox__cap { display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; font-size: 15px; line-height: 1.6; }
   .ms-lightbox__cap .photo-credit a { color: var(--accent-text); }
   .ms-lightbox__cap .btn { align-self: flex-start; }

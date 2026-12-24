@@ -1,4 +1,5 @@
 "use client";
+import { PhotoFrame } from "@/components/photo-frame";
 import Link from "next/link";
 import { Arrow } from "@/components/icons";
 import { PriorityIcon } from "@/lib/admin-icons";
@@ -34,8 +35,7 @@ export function HomeFeatured({ lang }: { lang: Locale }) {
               <li key={p.id}>
                 <article className="hm-feat">
                   {cover && (
-                    // eslint-disable-next-line @next/next/no-img-element -- remote public storage image with a fixed aspect box
-                    <img className="hm-feat__img" src={cover.full} alt="" width={1280} height={720} loading="lazy" decoding="async" />
+                    <PhotoFrame className="hm-feat__img" src={cover.full} alt="" />
                   )}
                   <div className="hm-feat__body">
                     <p className="hm-feat__meta">

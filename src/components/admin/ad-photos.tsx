@@ -4,11 +4,12 @@
 import { useId, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import type { AdminListing } from "@/lib/admin-types";
-import { errorText } from "@/lib/api-errors";
+import { errorText, photoErrorText } from "@/lib/api-errors";
 import { MAX_IMAGES, imageUrl } from "@/lib/listing-images";
 import { PhotoError, processImage, type ProcessedImage } from "@/lib/image-resize";
 import { uploadBlob } from "@/lib/photo-upload";
 import { publicSupabase } from "@/lib/supabase";
+import { PhotoFrame } from "@/components/photo-frame";
 import { adminCall } from "./admin-api";
 import { ConfirmDialog } from "./confirm-dialog";
 
@@ -25,6 +26,7 @@ const T = {
   rmText: { fa: "عکس از آگهی و از فضای ذخیره پاک می‌شود و برگشتی ندارد.", en: "The photo is deleted from the ad and from storage. It cannot be undone." },
   rmGo: { fa: "بله، بردار", en: "Yes, remove" },
   photo: { fa: "عکس", en: "Photo" },
+  left: { fa: "این‌ها جا نشدند (حداکثر ۲۰ عکس): ", en: "No room for these (20 photos at most): " },
 };
 
 type Signed = { name: string; full: { url: string }; thumb: { url: string } };
@@ -52,25 +54,38 @@ export function AdPhotos({ lang, ad, onChanged, onForbidden }: { lang: Locale; a
   };
 
   const add = async (list: FileList | null) => {
-    const files = Array.from(list ?? []).slice(0, room);
+    const picked = Array.from(list ?? []);
+    const files = picked.slice(0, room);
     if (!files.length) return;
     setErr(""); setSay(T.sending[lang]); setBusy(true);
-    const ready: ProcessedImage[] = [];
+    const problems: string[] = []; // one line per photo that did not get in; the others still go
+    if (picked.length > files.length) problems.push(T.left[lang] + picked.slice(room).map((f) => f.name).join(", "));
+    const ready: { file: File; img: ProcessedImage }[] = [];
     try {
-      for (const f of files) ready.push(await processImage(f));
-      const sg = await adminCall("listings", { action: "image_sign", id: ad.id, items: ready.map((p) => ({ ext: p.ext })) });
+      for (const file of files) {
+        try {
+          ready.push({ file, img: await processImage(file) });
+        } catch (e) {
+          problems.push(photoErrorText(file.name, e instanceof PhotoError ? e.code : "unreadable", lang));
+        }
+      }
+      if (!ready.length) return;
+      const sg = await adminCall("listings", { action: "image_sign", id: ad.id, items: ready.map((r) => ({ ext: r.img.ext })) });
       if (!sg.ok) { fail(sg); return; }
       const signed = (sg.data.files as Signed[] | undefined) ?? [];
-      if (signed.length !== ready.length) { setErr(errorText("upload_failed", lang)); return; }
+      if (signed.length !== ready.length) { problems.push(errorText("upload_failed", lang)); return; }
+      const sent: string[] = [];
       for (let i = 0; i < ready.length; i++) {
-        const e = (await uploadBlob(signed[i].thumb.url, ready[i].thumb, () => {})) || (await uploadBlob(signed[i].full.url, ready[i].full, () => {}));
-        if (e) { setErr(errorText(e, lang)); return; }
+        const e = (await uploadBlob(signed[i].thumb.url, ready[i].img.thumb, () => {})) || (await uploadBlob(signed[i].full.url, ready[i].img.full, () => {}));
+        if (e) problems.push(photoErrorText(ready[i].file.name, e, lang));
+        else sent.push(signed[i].name);
       }
-      if (await save([...ad.images, ...signed.map((s) => s.name)])) setSay(T.done[lang]);
-    } catch (e) {
-      setErr(errorText(e instanceof PhotoError ? e.code : "unreadable", lang));
+      if (sent.length && (await save([...ad.images, ...sent]))) setSay(T.done[lang]);
+    } catch {
+      problems.push(errorText("upload_failed", lang));
     } finally {
-      ready.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+      ready.forEach((r) => URL.revokeObjectURL(r.img.previewUrl));
+      if (problems.length) setErr((prev) => [prev, ...problems].filter(Boolean).join("\n"));
       setBusy(false);
       setTimeout(() => setSay((s) => (s === T.sending[lang] ? "" : s)), 0);
     }
@@ -94,8 +109,7 @@ export function AdPhotos({ lang, ad, onChanged, onForbidden }: { lang: Locale; a
           {ad.images.map((name, i) => (
             <li key={name} className="adm-photos__item">
               <a href={imageUrl(sb.url, ad.id, name)} target="_blank" rel="noopener noreferrer" aria-label={`${T.photo[lang]} ${i + 1}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl(sb.url, ad.id, name, "thumb")} alt="" loading="lazy" width={72} height={72} />
+                <PhotoFrame src={imageUrl(sb.url, ad.id, name, "thumb")} alt="" small />
               </a>
               <button type="button" className="adm-photos__x" disabled={busy} aria-label={`${T.remove[lang]} ${i + 1}`} onClick={() => setAsk(name)}>×</button>
             </li>
@@ -109,7 +123,7 @@ export function AdPhotos({ lang, ad, onChanged, onForbidden }: { lang: Locale; a
         </label>
         <span id={`${uid}-h`} className="field-hint">{room <= 0 ? T.full[lang] : T.hint[lang]}</span>
       </div>
-      {err && <span className="adm-msg adm-msg--bad" role="alert">{err}</span>}
+      {err && <span className="adm-msg adm-msg--bad adm-msg--lines" role="alert">{err}</span>}
       <span className="adm-quiet" role="status" aria-live="polite">{say}</span>
       <ConfirmDialog lang={lang} open={!!ask} title={T.rmTitle[lang]} text={T.rmText[lang]} confirmLabel={T.rmGo[lang]} busy={busy} onConfirm={() => void remove()} onCancel={() => setAsk(null)} />
     </div>

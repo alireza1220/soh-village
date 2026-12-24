@@ -2,13 +2,13 @@
 // The pure helpers at the top (fitSize, QUALITY_STEPS, sniffKind) have no browser dependencies and are unit-tested in scripts/test-photos.mjs.
 import { FULL_MAX_EDGE, MAX_FILE_BYTES, THUMB_MAX_EDGE, type ImageExt } from "@/lib/listing-images";
 
-export const MAX_ORIGINAL_BYTES = 30 * 1024 * 1024;
-const MAX_PIXELS = 120_000_000; // refuse absurd dimensions (a 120 MP bitmap would exhaust a cheap phone)
+export const MAX_ORIGINAL_BYTES = 100 * 1024 * 1024;
+const MAX_PIXELS = 270_000_000; // covers 200 MP phone cameras; beyond that the decoded bitmap exhausts the browser
 export const START_QUALITY = 0.82;
 export const QUALITY_STEPS = [0.82, 0.72, 0.63, 0.55] as const;
 const SHRINK = 0.85;
 
-export type PhotoErrorCode = "not_image" | "unreadable" | "too_big_original" | "encode_failed";
+export type PhotoErrorCode = "not_image" | "unreadable" | "too_big_original" | "too_many_pixels" | "heic_unsupported" | "encode_failed";
 export class PhotoError extends Error {
   code: PhotoErrorCode;
   constructor(code: PhotoErrorCode) {
@@ -38,11 +38,20 @@ export function fitSize(w: number, h: number, max: number): { width: number; hei
 }
 
 const IMG_EXT = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i;
+/** The next smaller size (15% off the long edge, not below minEdge), same shape. null = cannot get smaller. Never upscales. */
+export function shrinkStep(w: number, h: number, minEdge: number): { width: number; height: number } | null {
+  const long = Math.max(w, h);
+  const next = Math.max(minEdge, Math.round(long * SHRINK));
+  return next < long ? fitSize(w, h, next) : null;
+}
+
+export const isHeic = (name: string, type: string) => /^image\/hei[cf]/.test(type) || /\.(heic|heif)$/i.test(name);
+
 /** "image" = try to decode it, "no" = not a photo. Phones sometimes give an empty type (HEIC), so the name counts too. */
 export function sniffKind(name: string, type: string): "image" | "no" {
   if (type === "image/svg+xml") return "no";
   if (type.startsWith("image/")) return "image";
-  if (!type && IMG_EXT.test(name)) return "image";
+  if ((!type || type === "application/octet-stream") && IMG_EXT.test(name)) return "image";
   return "no";
 }
 
@@ -126,11 +135,10 @@ async function encodeUnder(
         return out;
       }
     }
-    // still too big at the lowest quality: scale down 15% and try again
-    const w = Math.max(minEdge, Math.round(canvas.width * SHRINK));
-    const h = Math.max(1, Math.round(canvas.height * SHRINK));
-    if (w >= canvas.width && h >= canvas.height) break;
-    const next = draw(canvas, w, h);
+    // still too big at the lowest quality: scale down 15% (keeping the shape) and try again
+    const smaller = shrinkStep(canvas.width, canvas.height, minEdge);
+    if (!smaller) break;
+    const next = draw(canvas, smaller.width, smaller.height);
     free(canvas);
     canvas = next;
   }
@@ -144,9 +152,16 @@ export async function processImage(file: File): Promise<ProcessedImage> {
   if (file.size > MAX_ORIGINAL_BYTES) throw new PhotoError("too_big_original");
   if (file.size === 0) throw new PhotoError("unreadable");
 
-  const dec = await decode(file);
+  let dec: Decoded;
   try {
-    if (!dec.width || !dec.height || dec.width * dec.height > MAX_PIXELS) throw new PhotoError("unreadable");
+    dec = await decode(file);
+  } catch {
+    // most browsers except Safari cannot open the iPhone HEIC format: say so instead of "broken file"
+    throw new PhotoError(isHeic(file.name, file.type) ? "heic_unsupported" : "unreadable");
+  }
+  try {
+    if (!dec.width || !dec.height) throw new PhotoError("unreadable");
+    if (dec.width * dec.height > MAX_PIXELS) throw new PhotoError("too_many_pixels");
     const ext: ImageExt = (await canWebp()) ? "webp" : "jpg";
 
     const f = fitSize(dec.width, dec.height, FULL_MAX_EDGE);

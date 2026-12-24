@@ -1,4 +1,5 @@
 "use client";
+import { PhotoFrame } from "@/components/photo-frame";
 import Link from "next/link";
 import { Arrow } from "@/components/icons";
 import { PriorityIcon } from "@/lib/admin-icons";
@@ -34,8 +35,7 @@ export function HomeUrgent({ lang }: { lang: Locale }) {
                 <Link href={`/${lang}/news#post=${p.id}`} className="link-arrow hm-urgent__more">{T.read[lang]} <Arrow /></Link>
               </div>
               {cover && (
-                // eslint-disable-next-line @next/next/no-img-element -- remote public storage image with a fixed aspect box
-                <img className="hm-urgent__img" src={cover.thumb} alt="" width={160} height={120} loading="lazy" decoding="async" />
+                <PhotoFrame className="hm-urgent__img" src={cover.thumb} alt="" small />
               )}
             </li>
           );

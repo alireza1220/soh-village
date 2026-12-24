@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import type { Locale } from "@/lib/i18n";
 import { adminCall } from "@/components/admin/admin-api";
-import { errorText } from "@/lib/api-errors";
+import { errorText, photoErrorText } from "@/lib/api-errors";
 import { PhotoError, processImage } from "@/lib/image-resize";
 import { uploadBlob } from "@/lib/photo-upload";
 import { DEFAULT_LICENSE, SITE_PHOTO_LIMITS, type SitePhoto } from "@/lib/site-photos";
@@ -30,8 +30,10 @@ const T = {
 };
 
 type Signed = { name: string };
+/** Server answers that concern one file only; anything else (limit, login, rate) would hit every following file too. */
+const ONE_FILE = ["upload_failed", "bad_cover"];
 
-export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, label }: { lang: Locale; section: string; shotId?: string; /** the card the photos belong to (see place-keys.ts) */ placeKey?: string; /** add angles to this existing photo's set: no captions or credit are asked (the set's are used) */ groupId?: string; label?: string }) {
+export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, label, onProblems }: { lang: Locale; section: string; shotId?: string; /** the card the photos belong to (see place-keys.ts) */ placeKey?: string; /** add angles to this existing photo's set: no captions or credit are asked (the set's are used) */ groupId?: string; label?: string; /** for a form that disappears once its first photo is in: the parent keeps showing what did not get in */ onProblems?: (text: string) => void }) {
   const uid = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const [credit, setCredit] = useState(() => { try { return localStorage.getItem("soh.photoCredit") ?? ""; } catch { return ""; } });
@@ -55,42 +57,71 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
     // Several files = several angles of one event: the first starts the set (or joins `groupId`), the rest join it.
     let setId = groupId ?? setRef.current ?? null;
     let saved = 0;
-    const leave = (msg: string) => {
-      // Keep only the photos that did not get saved in the file box, so pressing Upload again does not repeat the ones that did.
-      setErr(saved > 0 ? `${msg} (${saved} / ${files.length} ${T.savedSoFar[lang]})` : msg);
-      if (saved > 0 && fileRef.current) {
-        const dt = new DataTransfer();
-        files.slice(saved).forEach((f) => dt.items.add(f));
-        fileRef.current.files = dt.files;
+    const problems: string[] = []; // one line per photo that did not get in
+    const kept: File[] = []; // worth sending again: these stay in the file box, so saved ones are not repeated
+    const finish = () => {
+      const note = saved > 0 && kept.length ? `(${saved} / ${files.length} ${T.savedSoFar[lang]})` : "";
+      const text = [...problems, note].filter(Boolean).join("\n");
+      setErr(text);
+      onProblems?.(text);
+      if (fileRef.current) {
+        if (!kept.length) fileRef.current.value = "";
+        else if (kept.length < files.length) {
+          const dt = new DataTransfer();
+          kept.forEach((f) => dt.items.add(f));
+          fileRef.current.files = dt.files;
+        }
       }
-    };
-    try {
-      for (let i = 0; i < files.length; i++) {
-        setProgress(files.length > 1 ? `${i + 1} / ${files.length}` : "");
-        const img = await processImage(files[i]);
-        URL.revokeObjectURL(img.previewUrl);
-        const sg = await adminCall("site-photos", { action: "sign", section, ext: img.ext });
-        if (!sg.ok) { leave(errorText(sg.error, lang)); return; }
-        const name = (sg.data as unknown as Signed).name;
-        const up = sg.data.upload as { url?: string } | undefined;
-        if (!up?.url || !name) { leave(errorText("upload_failed", lang)); return; }
-        const ue = await uploadBlob(up.url, img.full, () => {});
-        if (ue) { leave(errorText(ue, lang)); return; }
-        const body: Record<string, unknown> = setId
-          ? { action: "create", section, groupId: setId, fields: { file: name, width: img.width, height: img.height } }
-          : { action: "create", section, shotId: shotId ?? null, placeKey: placeKey ?? null, fields: { file: name, width: img.width, height: img.height, captionFa: capFa, captionEn: capEn, credit, license } };
-        const r = await adminCall("site-photos", body);
-        if (!r.ok) { leave(errorText(r.error, lang)); return; }
-        const made = r.data.photo as SitePhoto;
-        if (!setId && files.length > 1) { setId = made.id; setRef.current = made.id; }
-        saved++;
-        if (i === 0 && !groupId) { try { localStorage.setItem("soh.photoCredit", credit); } catch { /* ignore */ } }
-      }
+      if (kept.length) return;
       setRef.current = null;
-      setOk(T.done[lang]); setCapFa(""); setCapEn(""); setOwn(false);
-      if (fileRef.current) fileRef.current.value = "";
-    } catch (x) {
-      leave(errorText(x instanceof PhotoError ? x.code : "unreadable", lang));
+      if (saved > 0) { setOk(T.done[lang]); setCapFa(""); setCapEn(""); setOwn(false); }
+    };
+    let at = 0;
+    try {
+      for (; at < files.length; at++) {
+        const file = files[at];
+        setProgress(files.length > 1 ? `${at + 1} / ${files.length}` : "");
+        let img;
+        try {
+          img = await processImage(file);
+        } catch (x) {
+          problems.push(photoErrorText(file.name, x instanceof PhotoError ? x.code : "unreadable", lang));
+          continue; // a bad file never stops the others
+        }
+        URL.revokeObjectURL(img.previewUrl);
+        let code = "";
+        let made: SitePhoto | null = null;
+        const sg = await adminCall("site-photos", { action: "sign", section, ext: img.ext });
+        if (!sg.ok) code = sg.error;
+        else {
+          const name = (sg.data as unknown as Signed).name;
+          const up = sg.data.upload as { url?: string } | undefined;
+          code = !up?.url || !name ? "upload_failed" : (await uploadBlob(up.url, img.full, () => {})) || "";
+          if (!code) {
+            const body: Record<string, unknown> = setId
+              ? { action: "create", section, groupId: setId, fields: { file: name, width: img.width, height: img.height } }
+              : { action: "create", section, shotId: shotId ?? null, placeKey: placeKey ?? null, fields: { file: name, width: img.width, height: img.height, captionFa: capFa, captionEn: capEn, credit, license } };
+            const r = await adminCall("site-photos", body);
+            if (!r.ok) code = r.error;
+            else made = r.data.photo as SitePhoto;
+          }
+        }
+        if (!made) {
+          problems.push(photoErrorText(file.name, code || "upload_failed", lang));
+          kept.push(file);
+          if (ONE_FILE.includes(code)) continue;
+          kept.push(...files.slice(at + 1));
+          break;
+        }
+        if (!setId && files.length > 1) { setId = made.id; setRef.current = made.id; }
+        if (saved === 0 && !groupId) { try { localStorage.setItem("soh.photoCredit", credit); } catch { /* ignore */ } }
+        saved++;
+      }
+      finish();
+    } catch {
+      problems.push(errorText("upload_failed", lang));
+      kept.push(...files.slice(at));
+      finish();
     } finally {
       setBusy(false); setProgress("");
       if (saved > 0) reloadSitePhotos();
@@ -127,7 +158,7 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
         </>}
         <label className="pg-add__own"><input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} disabled={busy} /> <span>{T.own[lang]}</span></label>
         <button type="submit" className="btn btn--primary" disabled={busy || (!groupId && !credit.trim())}>{busy ? `${T.sending[lang]} ${progress}` : T.send[lang]}</button>
-        {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
+        {err && <p className="adm-msg adm-msg--bad adm-msg--lines" role="alert">{err}</p>}
         <p className="adm-msg" role="status" aria-live="polite">{ok}</p>
       </form>
     </details>

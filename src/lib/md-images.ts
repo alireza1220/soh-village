@@ -38,3 +38,37 @@ export function appendImage(text: string, caption: string, name: string, max: nu
   const next = `${text.trimEnd()}${text.trim() ? "\n\n" : ""}${imageMarkdown(caption, name)}`;
   return next.length > max ? text : next;
 }
+
+/** The part of the HTML tree (hast) that the grouping below reads. */
+export type MdNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: MdNode[] };
+
+const blank = (n: MdNode) => n.type === "text" && !n.value?.trim();
+/** The pictures of a paragraph that holds nothing else, or null. */
+function onlyImages(n: MdNode): MdNode[] | null {
+  if (n.tagName !== "p") return null;
+  const rest = (n.children ?? []).filter((c) => !blank(c) && c.tagName !== "br");
+  return rest.length && rest.every((c) => c.tagName === "img") ? rest : null;
+}
+
+/**
+ * Markdown plugin: two or more pictures in a row (with no words between them) become one <div> holding them, shown as a slider.
+ * Only whole top-level paragraphs are joined, so lists, quotes and pictures next to words stay as they are.
+ * A <div> cannot come from the text itself (raw HTML is dropped).
+ */
+export const rehypeImageSlides = () => (tree: MdNode) => {
+  const out: MdNode[] = [];
+  let run: MdNode[] = [], imgs: MdNode[] = [];
+  const flush = () => {
+    if (imgs.length > 1) out.push({ type: "element", tagName: "div", properties: {}, children: imgs });
+    else out.push(...run);
+    run = []; imgs = [];
+  };
+  for (const n of tree.children ?? []) {
+    const found = onlyImages(n);
+    if (found) { run.push(n); imgs.push(...found); }
+    else if (imgs.length && blank(n)) run.push(n);
+    else { flush(); out.push(n); }
+  }
+  flush();
+  tree.children = out;
+};

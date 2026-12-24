@@ -1,4 +1,5 @@
 "use client";
+import { PhotoFrame } from "@/components/photo-frame";
 import { useEffect, useRef, useState } from "react";
 import "@/styles/market.css";
 import type { Locale } from "@/lib/i18n";
@@ -186,8 +187,7 @@ function ListingCard({ lang, item, run, onChange, onRemoved, photoAuth }: { lang
         <ul className="ph-strip" aria-label={T.photosOf[lang]}>
           {namesOf(item).map((n, i) => (
             <li key={n}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- small remote thumbnail */}
-              <img src={imageUrl(SB, item.id, n, "thumb")} alt={`${lang === "fa" ? "عکس" : "Photo"} ${(i + 1).toLocaleString(lang === "fa" ? "fa-IR" : "en")}`} loading="lazy" decoding="async" /></li>
+              <PhotoFrame src={imageUrl(SB, item.id, n, "thumb")} alt={`${lang === "fa" ? "عکس" : "Photo"} ${(i + 1).toLocaleString(lang === "fa" ? "fa-IR" : "en")}`} small /></li>
           ))}
         </ul>
       )}

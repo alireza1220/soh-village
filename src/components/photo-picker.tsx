@@ -7,7 +7,8 @@ import type { Locale } from "@/lib/i18n";
 import { MAX_IMAGES } from "@/lib/listing-images";
 import { PhotoError, processImage } from "@/lib/image-resize";
 import { processedPatch, type NewPhoto, type PhotoItem } from "@/lib/photo-upload";
-import { errorText } from "@/lib/api-errors";
+import { photoErrorText } from "@/lib/api-errors";
+import { PhotoFrame } from "./photo-frame";
 
 export type PickerMode = "edit" | "busy" | "sent";
 
@@ -40,7 +41,9 @@ const T = {
 const SHORT_ERR: Record<string, { fa: string; en: string }> = {
   not_image: { fa: "این فایل عکس نیست", en: "Not a photo" },
   unreadable: { fa: "این عکس باز نشد؛ عکس دیگری بگذارید", en: "Can't open this photo; try another" },
-  too_big_original: { fa: "بیشتر از ۳۰ مگابایت", en: "Over 30 MB" },
+  too_big_original: { fa: "بیشتر از ۱۰۰ مگابایت", en: "Over 100 MB" },
+  too_many_pixels: { fa: "ابعاد عکس خیلی بزرگ است", en: "Too many pixels" },
+  heic_unsupported: { fa: "HEIC در این مرورگر باز نشد", en: "HEIC can't open here" },
   encode_failed: { fa: "آماده نشد", en: "Could not prepare" },
 };
 const fill = (s: string, n: number, lang: Locale) => s.replace("{n}", n.toLocaleString(lang === "fa" ? "fa-IR" : "en"));
@@ -108,7 +111,7 @@ export function PhotoPicker({ lang, items, setItems, mode = "edit", id }: { lang
       } catch (e) {
         const code = e instanceof PhotoError ? e.code : "unreadable";
         setItems((prev) => prev.map((i) => (i.key === key && i.kind === "new" ? { ...i, state: "error", error: code } : i)));
-        announce(errorText(code, lang));
+        announce(photoErrorText(file.name, code, lang));
       }
       await new Promise((r) => setTimeout(r, 0)); // let the browser breathe between photos
     }
@@ -216,8 +219,7 @@ export function PhotoPicker({ lang, items, setItems, mode = "edit", id }: { lang
               onDragOver={(e) => { if (dragKey && !hasFiles(e)) e.preventDefault(); }}
               onDrop={(e) => { if (dragKey && !hasFiles(e)) { e.preventDefault(); e.stopPropagation(); move(dragKey, idx); setDragKey(null); } }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview or a small remote thumbnail */}
-              {src ? <img className="ph-img" src={src} alt={fill(T.alt[lang], n, lang)} draggable={false} decoding="async" /> : <div className="ph-img ph-img--empty" />}
+              {src ? <PhotoFrame className="ph-img" src={src} alt={fill(T.alt[lang], n, lang)} lazy={false} /> : <div className="ph-img ph-img--empty" />}
               {idx === 0 && !bad && <span className="ph-badge">{T.cover[lang]}</span>}
 
               {st === "preparing" && <div className="ph-over-note" aria-hidden="true"><span className="ph-spin" aria-hidden="true" /><span>{T.preparing[lang]}</span></div>}
@@ -252,6 +254,11 @@ export function PhotoPicker({ lang, items, setItems, mode = "edit", id }: { lang
         })}
         {addTile}
       </ul>
+      {items.some((i) => i.kind === "new" && i.state === "error") && (
+        <ul className="ph-errs">
+          {items.map((i) => (i.kind === "new" && i.state === "error" ? <li key={i.key}>{photoErrorText(i.fileName, i.error, lang)}</li> : null))}
+        </ul>
+      )}
       {count > 1 && <p className="ph-hint">{T.first[lang]}</p>}
       <div className="ph-live" aria-live="polite" role="status">
         {notice && <p className="mk-msg mk-msg--warn">{notice}</p>}

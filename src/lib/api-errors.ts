@@ -59,7 +59,9 @@ export const API_ERRORS = {
   upload_failed: { fa: "عکس فرستاده نشد. دوباره امتحان کنید.", en: "A photo did not upload. Try again." },
   not_image: { fa: "این فایل عکس نیست.", en: "This file is not a photo." },
   unreadable: { fa: "این عکس باز نشد. یک عکس JPG یا PNG انتخاب کنید یا دوباره عکس بگیرید.", en: "Could not open this photo. Pick a JPG or PNG, or take a new one." },
-  too_big_original: { fa: "این عکس خیلی بزرگ است (بیشتر از ۳۰ مگابایت).", en: "This photo is too big (over 30 MB)." },
+  too_big_original: { fa: "این عکس خیلی بزرگ است (بیشتر از ۱۰۰ مگابایت).", en: "This photo is too big (over 100 MB)." },
+  too_many_pixels: { fa: "ابعاد این عکس خیلی بزرگ است. یک نسخه‌ی کوچک‌تر بفرستید.", en: "This picture has too many pixels. Send a smaller copy." },
+  heic_unsupported: { fa: "این مرورگر عکس HEIC را باز نمی‌کند. عکس را به JPG تبدیل کنید یا از Safari بفرستید.", en: "This browser cannot open HEIC photos. Save it as JPG, or upload from Safari." },
   encode_failed: { fa: "عکس آماده نشد. عکس دیگری را امتحان کنید.", en: "Could not prepare this photo. Try another." },
   // ---- profile ----
   first_name_required: { fa: "نام را بنویسید.", en: "Write your first name." },
@@ -93,3 +95,6 @@ const GENERIC: L = { fa: "مشکلی پیش آمد. دوباره امتحان ک
 export function errorText(code: string | undefined, lang: Locale): string {
   return (code && code in API_ERRORS ? API_ERRORS[code as ErrorCode] : GENERIC)[lang];
 }
+
+/** The error for one file of a batch, naming the file (isolated, so a Latin name does not scramble a Persian sentence). */
+export const photoErrorText = (fileName: string, code: string | undefined, lang: Locale): string => `\u2068${fileName}\u2069: ${errorText(code, lang)}`;

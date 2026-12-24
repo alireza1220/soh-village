@@ -1,5 +1,4 @@
 "use client";
-import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import type { MediaItem } from "@/lib/media-types";
@@ -10,6 +9,7 @@ import { LongText } from "./long-text";
 import { mainLang } from "@/lib/forum";
 import { Credit } from "./credit";
 import { MediaCard } from "./media-preview";
+import { PhotoFrame } from "./photo-frame";
 import "@/styles/misc.css";
 
 export type GalleryGroup = { id: string; title: string; photos: Photo[]; media: MediaItem[] };
@@ -97,7 +97,7 @@ export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGr
               {g.photos.map((p) => (
                 <li key={`${p.section}-${p.file}`} className="ms-tile">
                   <button type="button" onClick={() => setOpen(p)} className="ms-tile__btn" aria-label={(fa ? "بزرگ‌نمایی: " : "Enlarge: ") + p.alt[lang]}>
-                    <Image src={p.url ?? `/photos/${p.file}`} unoptimized={!!p.url} alt={p.alt[lang]} width={p.width} height={p.height} className="ms-tile__img" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px" />
+                    <PhotoFrame src={p.url ?? `/photos/${p.file}`} optimize={!p.url} alt={p.alt[lang]} className="ms-tile__img" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px" />
                     {p.scope === "region" && <span className="region-badge">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
                   </button>
                   <div className="ms-tile__body">
@@ -125,7 +125,7 @@ export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGr
       >
         {open && (
           <figure className="ms-lightbox__fig">
-            <Image src={open.url ?? `/photos/${open.file}`} unoptimized={!!open.url} alt={open.alt[lang]} width={open.width} height={open.height} className="ms-lightbox__img" sizes="96vw" />
+            <PhotoFrame key={open.url ?? open.file} src={open.url ?? `/photos/${open.file}`} optimize={!open.url} alt={open.alt[lang]} className="ms-lightbox__img" sizes="96vw" lazy={false} />
             <figcaption className="ms-lightbox__cap">
               {open.scope === "region" && <span className="chip">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
               {open.url ? <Markdown text={open.caption[lang]} lang={mainLang(open.caption[lang])} className="md--caption" /> : <span>{open.caption[lang]}</span>}

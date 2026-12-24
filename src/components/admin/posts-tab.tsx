@@ -1,4 +1,5 @@
 "use client";
+import { PhotoFrame } from "@/components/photo-frame";
 import { useCallback, useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { postImageUrl, type AdminPost, type PostPriority } from "@/lib/posts";
@@ -112,8 +113,7 @@ export function PostsTab({ lang, onForbidden }: { lang: Locale; onForbidden: () 
                 </div>
                 <div className="adm-post__main">
                   {p.cover && sb && (
-                    // eslint-disable-next-line @next/next/no-img-element -- small public thumbnail
-                    <img className="adm-post__thumb" src={postImageUrl(sb.url, p.id, p.cover, "thumb")} alt="" loading="lazy" decoding="async" />
+                    <PhotoFrame className="adm-post__thumb" src={postImageUrl(sb.url, p.id, p.cover, "thumb")} alt="" small />
                   )}
                   <h3 className="adm-card__title" id={`adm-post-title-${p.id}`}><bdi>{title}</bdi></h3>
                 </div>

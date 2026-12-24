@@ -4,9 +4,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { PhotoError, processImage, type ProcessedImage } from "@/lib/image-resize";
-import { errorText } from "@/lib/api-errors";
+import { photoErrorText } from "@/lib/api-errors";
 import { postImageUrl } from "@/lib/posts";
 import { publicSupabase } from "@/lib/supabase";
+import { PhotoFrame } from "@/components/photo-frame";
 
 /** stored: cover file name on the server (null = none / removed). fresh: a new image waiting to be uploaded. */
 export type CoverValue = { stored: string | null; fresh: ProcessedImage | null };
@@ -53,7 +54,7 @@ export function CoverPicker({ lang, postId, value, onChange, disabled }: {
       setSay(T.ready[lang]);
       setRemovedPending(false);
     } catch (e) {
-      const m = errorText(e instanceof PhotoError ? e.code : "unreadable", lang);
+      const m = photoErrorText(file.name, e instanceof PhotoError ? e.code : "unreadable", lang);
       if (mounted.current) { setErr(m); setSay(""); }
     }
     if (mounted.current) setPreparing(false);
@@ -72,8 +73,7 @@ export function CoverPicker({ lang, postId, value, onChange, disabled }: {
       <span className="label" id="adm-cover-l">{T.label[lang]}</span>
       <div className="adm-cover__body">
         {src && (
-          // eslint-disable-next-line @next/next/no-img-element -- local blob preview or a small public thumbnail
-          <img className="adm-cover__img" src={src} alt={T.alt[lang]} decoding="async" />
+          <PhotoFrame className="adm-cover__img" src={src} alt={T.alt[lang]} lazy={false} />
         )}
         <div className="adm-cover__side">
           <div className="adm-row">

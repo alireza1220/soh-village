@@ -1,8 +1,7 @@
 "use client";
 // One event / place: its photos (angles) in one card with one caption. Used in the Photos band and inside place cards.
-// Pick an angle with the thumbnails. Admins can edit the caption and credit for the whole set, add angles and remove a photo.
-import Image from "next/image";
-import { useState, type CSSProperties } from "react";
+// Swipe (or use the arrows) to see the angles. Admins can edit the caption and credit for the whole set, add angles and remove a photo.
+import { useState } from "react";
 import "@/styles/pages.css";
 import { adminCall } from "@/components/admin/admin-api";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
@@ -12,6 +11,8 @@ import type { Locale } from "@/lib/i18n";
 import type { SitePhoto } from "@/lib/site-photos";
 import { reloadSitePhotos, sitePhotoAsPhoto } from "@/lib/use-site-photos";
 import { Credit } from "./credit";
+import { PhotoFrame } from "./photo-frame";
+import { PhotoSlider } from "./photo-slider";
 import { SitePhotoEdit } from "./site-photo-edit";
 import { SitePhotoUpload } from "./site-photo-upload";
 
@@ -32,7 +33,8 @@ export function PhotoSet({ set, lang, admin, section }: { set: SitePhoto[]; lang
   const [ask, setAsk] = useState<SitePhoto | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const idx = Math.min(pick, set.length - 1);
+  const idx = Math.max(0, Math.min(pick, set.length - 1));
+  if (pick > idx && set.length) setPick(idx); // the last photo was removed: stay on its neighbour, also when more arrive later
   const cur = set[idx];
   const photos = set.map((sp) => sitePhotoAsPhoto(sp));
   const p = photos[idx];
@@ -54,21 +56,17 @@ export function PhotoSet({ set, lang, admin, section }: { set: SitePhoto[]; lang
       <ul className="pg-photos__sub">
         <li className="pg-shot">
           <figure className="m-0">
-            <div className="media" style={{ "--ar": "4 / 3" } as CSSProperties}>
-              <Image key={cur.id} src={p.url ?? `/photos/${p.file}`} unoptimized={!!p.url} alt={n > 1 ? `${p.alt[lang]} (${label(idx)})` : p.alt[lang]} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
-            </div>
-            {n > 1 && (
-              <ul className="pg-set__thumbs" aria-label={T.setLabel[lang]}>
-                {set.map((sp, i) => (
-                  <li key={sp.id}>
-                    <button type="button" className="pg-set__thumb" aria-pressed={i === idx} aria-label={label(i)} onClick={() => setPick(i)}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- small public storage image */}
-                      <img src={photos[i]?.url} alt="" width={56} height={42} loading="lazy" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <PhotoSlider
+              lang={lang}
+              keys={set.map((sp) => sp.id)}
+              index={idx}
+              onIndex={setPick}
+              label={T.setLabel[lang]}
+              render={(i, near) => {
+                const ph = photos[i];
+                return near && ph ? <PhotoFrame src={ph.url ?? `/photos/${ph.file}`} alt={n > 1 ? `${ph.alt[lang]} (${label(i)})` : ph.alt[lang]} /> : <span className="pf" />;
+              }}
+            />
             <figcaption className="pg-shot__body">
               {p.caption[lang] && <div className="pg-shot__caption"><LongText key={cur.id} text={p.caption[lang]} lang={lang} /></div>}
               <Credit p={p} lang={lang} />

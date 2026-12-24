@@ -1,0 +1,44 @@
+/* PhotoFrame (pf) and PhotoSlider (ps). Tokens only; logical properties for RTL. */
+
+/* :where keeps specificity at zero, so the page classes (sizes, borders, display) can override the frame's defaults. */
+@layer components {
+  :where(.pf) { display: block; position: relative; flex-shrink: 0; overflow: hidden; aspect-ratio: 4 / 3; background: var(--mist); }
+}
+.pf { isolation: isolate; }
+.pf > .pf__bg, .pf > .pf__img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; }
+.pf > .pf__bg { object-fit: cover; filter: blur(var(--pf-blur, 18px)) saturate(1.15); transform: scale(1.15); opacity: .8; pointer-events: none; user-select: none; }
+.pf > .pf__img { object-fit: contain; }
+.pf--sm { --pf-blur: 6px; }
+
+/* Slider: native horizontal scrolling with snap points, so touch swipe works by itself in both directions. */
+.ps { position: relative; min-width: 0; }
+.ps__track { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.ps__track::-webkit-scrollbar { display: none; }
+/* The photos would paint over an outline on the track itself, so the keyboard focus ring is drawn above the slides. */
+.ps__track:focus-visible { outline: none; }
+.ps__stage:has(> .ps__track:focus-visible)::after { content: ""; position: absolute; z-index: 4; inset: 0; border: 3px solid var(--focus); box-shadow: inset 0 0 0 2px var(--surface); pointer-events: none; }
+.ps__slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.ps__slide > .pf { width: 100%; }
+.ps__stage { position: relative; }
+.ps__arrow { position: absolute; z-index: 3; top: 50%; translate: 0 -50%; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); box-shadow: 0 1px 4px color-mix(in srgb, var(--scrim) 25%, transparent); cursor: pointer; }
+.ps__arrow--prev { inset-inline-start: 6px; }
+.ps__arrow--next { inset-inline-end: 6px; }
+.ps__arrow[aria-disabled="true"] { opacity: .35; cursor: default; }
+.ps__arrow:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[dir="rtl"] > .ps__stage > .ps__arrow svg { transform: scaleX(-1); }
+/* On touch screens you swipe; the buttons stay for screen readers and keyboards without covering the photo. */
+@media (hover: none) { .ps__arrow:not(:focus-visible) { opacity: 0; width: 1px; height: 1px; overflow: hidden; pointer-events: none; } }
+.ps__count { position: absolute; z-index: 3; inset-block-start: 8px; inset-inline-end: 8px; margin: 0; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--scrim) 68%, transparent); color: var(--white); font-size: 13px; font-weight: 700; line-height: 1.6; pointer-events: none; }
+.ps__dots { position: absolute; z-index: 3; inset-block-end: 8px; inset-inline: 0; display: flex; justify-content: center; margin-inline: auto; width: max-content; max-width: calc(100% - 16px); gap: 4px; padding: 4px 6px; border-radius: 999px; background: color-mix(in srgb, var(--scrim) 40%, transparent); pointer-events: none; }
+.ps__dots span { flex: 0 1 6px; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--white) 50%, transparent); }
+.ps__dots span.is-on { background: var(--white); }
+
+/* "Enlarge" button and full-screen view (photo-zoom.tsx). */
+.pz { display: block; position: relative; }
+.pz__btn, .pz__close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); box-shadow: 0 1px 4px color-mix(in srgb, var(--scrim) 25%, transparent); cursor: pointer; }
+.pz__btn { position: absolute; z-index: 3; inset-block-end: 8px; inset-inline-end: 8px; }
+.pz__close { position: fixed; top: 12px; inset-inline-end: 12px; }
+.pz__btn:focus-visible, .pz__close:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pz-dlg { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: color-mix(in srgb, var(--scrim) 96%, transparent); }
+.pz-dlg[open] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.pz-dlg > img { display: block; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; }

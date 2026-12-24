@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Arrow } from "@/components/icons";
 import { BOARD_IDS, BOARDS, categoryLabel, typeLabel, type BoardId } from "@/lib/boards";
 import type { L, Locale } from "@/lib/i18n";
+import { PhotoFrame } from "@/components/photo-frame";
 import { SellerRibbon } from "@/components/seller-ribbon";
 import { useLatestListings } from "@/lib/use-latest-listings";
 
@@ -63,8 +64,7 @@ export function LatestAds({ lang }: { lang: Locale }) {
                           <Link href={`${base}#ad=${a.id}`} className="hm-ad__link">
                             <SellerRibbon verified={a.verified} lang={lang} className="hm-ad__ribbon" />
                             {a.thumb ? (
-                              // eslint-disable-next-line @next/next/no-img-element -- remote public storage thumbnail with a fixed aspect box
-                              <img className="hm-ad__img" src={a.thumb} alt="" width={400} height={300} loading="lazy" decoding="async" />
+                              <PhotoFrame className="hm-ad__img" src={a.thumb} alt="" />
                             ) : (
                               <span className="hm-ad__ph" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12.5V4h8.5L21 13.5 13.5 21z" /><circle cx="7.5" cy="8.5" r="1.2" /></svg>

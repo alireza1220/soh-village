@@ -1,6 +1,6 @@
 "use client";
-import Image from "next/image";
-import type { CSSProperties } from "react";
+
+import { useState } from "react";
 import "@/styles/pages.css";
 import type { Locale } from "@/lib/i18n";
 import type { Photo, Shot } from "@/lib/photos";
@@ -9,6 +9,7 @@ import { useSitePhotos } from "@/lib/use-site-photos";
 import { useProfile } from "@/lib/use-profile";
 import { Markdown } from "@/components/markdown";
 import { Credit } from "./credit";
+import { PhotoFrame } from "./photo-frame";
 import { PhotoSet } from "./photo-set";
 import { SitePhotoUpload } from "./site-photo-upload";
 
@@ -32,9 +33,7 @@ function StaticCard({ p, lang }: { p: Photo; lang: Locale }) {
   return (
     <li className="pg-shot">
       <figure className="m-0">
-        <div className="media" style={{ "--ar": "4 / 3" } as CSSProperties}>
-          <Image src={p.url ?? `/photos/${p.file}`} unoptimized={!!p.url} alt={p.alt[lang]} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
-        </div>
+        <PhotoFrame src={p.url ?? `/photos/${p.file}`} optimize={!p.url} alt={p.alt[lang]} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px" />
         <figcaption className="pg-shot__body">
           {p.url ? <div className="pg-shot__caption"><Markdown text={p.caption[lang]} lang={lang} className="md--caption" /></div> : <span className="pg-shot__caption">{p.caption[lang]}</span>}
           <Credit p={p} lang={lang} />
@@ -48,6 +47,8 @@ function StaticCard({ p, lang }: { p: Photo; lang: Locale }) {
 export function SectionPhotos({ section, lang, have, needed }: { section: string; lang: Locale; have: Photo[]; needed: Shot[] }) {
   const prof = useProfile();
   const admin = prof.profile?.role === "admin";
+  // The upload form of a "photo needed" box goes away with its first photo, so its errors are kept here.
+  const [problems, setProblems] = useState("");
   // Photos that belong to a place card are shown inside that card (and in the gallery), not in this band.
   const uploaded = useSitePhotos().filter((p) => p.section === section && !p.placeKey);
 
@@ -60,6 +61,7 @@ export function SectionPhotos({ section, lang, have, needed }: { section: string
     <section className="section section--mist section--tight pg-photos" aria-labelledby="pg-photos-title">
       <div className="wrap">
         <h2 id="pg-photos-title" className="eyebrow pg-eyebrow">{T.title[lang]}</h2>
+        {admin && problems && <p className="adm-msg adm-msg--bad adm-msg--lines" role="alert">{problems}</p>}
         <ul className="pg-photos__grid">
           {have.map((p) => <StaticCard key={p.file} p={p} lang={lang} />)}
           {boxes.map(({ s, mine }) =>
@@ -67,7 +69,7 @@ export function SectionPhotos({ section, lang, have, needed }: { section: string
               <li key={s.id} className="pg-needed">
                 <b className="pg-needed__title">{T.needed[lang]}{s.title[lang]}</b>
                 <span className="pg-needed__detail">{s.detail[lang]}</span>
-                {admin && <SitePhotoUpload lang={lang} section={section} shotId={s.id} label={T.forThis[lang]} />}
+                {admin && <SitePhotoUpload lang={lang} section={section} shotId={s.id} label={T.forThis[lang]} onProblems={setProblems} />}
               </li>
             ))}
           {extras.map((set) => <li key={set[0].groupId ?? set[0].id} className="pg-up-li"><PhotoSet set={set} lang={lang} admin={admin} section={section} /></li>)}

@@ -165,7 +165,7 @@ Captions of photos uploaded from section pages (the "photo needed" boxes and ext
 
 **Run `database/migrations/013-site-photo-sets.sql` once** (Supabase, SQL Editor), AFTER 012 and BEFORE deploying this version. Safe to run again. It adds `site_photos.group_id` and exposes it in the public view.
 
-- In the upload form you can now **choose several photos at once** (different angles of the same event). They become one **set**: one card on the section page with one caption and credit, and small thumbnails to switch between the angles. In the **gallery** each photo is still its own tile (with the same caption).
+- In the upload form you can now **choose several photos at once** (different angles of the same event). They become one **set**: one card on the section page with one caption and credit, shown as a slider (section 25) to move between the angles. In the **gallery** each photo is still its own tile (with the same caption).
 - Under a card, **"Add more photos of this event (admin)"** adds angles later; the new photos take the set's caption, credit and licence. **"Edit caption and credit"** changes the whole set. **"Remove this photo"** removes only the photo being shown; the others stay together.
 - Limits are unchanged: 20 photos per box and 600 per section (each angle counts).
 - Markdown lists now show their markers everywhere on the site (bullets for `-` lists, numbers for `1.` lists; Persian digits on Persian pages). Before, the base styles hid them.
@@ -175,7 +175,7 @@ Captions of photos uploaded from section pages (the "photo needed" boxes and ext
 **Run `database/migrations/014-site-places.sql` once** (Supabase, SQL Editor), AFTER 013 and BEFORE deploying this version. Safe to run again. It adds `site_photos.place_key`, the table `site_places` and the public views.
 
 Logged in as an admin, on every section page (Tourism, History, Traditions, Food and fruits, ...):
-- **Every place card** (the cards written in the code, such as "Imamzadeh Yusuf") has **"Add photos with an explanation (admin)"** at its bottom. Choose one or several photos (angles), write the caption in each language (several lines, Markdown), the credit and licence. The photos show inside that card as one set with thumbnails; each photo is also a separate tile in the gallery.
+- **Every place card** (the cards written in the code, such as "Imamzadeh Yusuf") has **"Add photos with an explanation (admin)"** at its bottom. Choose one or several photos (angles), write the caption in each language (several lines, Markdown), the credit and licence. The photos show inside that card as one set (a slider); each photo is also a separate tile in the gallery.
 - **"Add a place (admin)"** at the end of the page creates a new card: Persian and English name, description (several lines, Markdown), a label (reported / unverified / from family) and a source. It looks like the other cards. Each added place has **Edit** and **Delete this place** (delete also removes its photos), and its own "Add photos with an explanation".
 - The new section **Food and fruits** (غذا و میوه‌ها, under Explore) works the same way: add each dish or fruit as a place with photos. It starts with the existing "Local foods and games" card.
 - Limits: 20 photos per card, 600 photos and 100 added places per section.
@@ -225,3 +225,12 @@ The Instagram icon (header bar, mobile menu and footer) opens a small menu of th
 - **Editing a photo's caption** changes only that photo. Tick "Apply the same to all photos of this event" to change them all.
 - **Images in a post's text:** "Put in text" and "Remove only this image" also do the same in the other language's text (untick to change one only).
 - A caption or place text written in one language shows on both the Farsi and the English page. Long ones start folded with "Show more".
+
+## 25. One photo frame, the slider, and any photo size
+
+No migration is needed. Stored files are **never cropped**.
+
+- **One frame everywhere:** every uploaded photo is shown in the same 4:3 frame with the whole photo visible; a blurred copy of the same photo fills the empty sides (no extra download). This covers section and place cards, the gallery and its enlarged view, market cards and ads, home previews, news covers and thumbnails, pictures in post and playground texts, and the previews in the forms. Avatars, page banners, the home slideshow and home tiles are unchanged. The zoomed view of an ad photo shows the whole photo on a dark screen. News covers and pictures in texts have the same kind of **Enlarge** button, so a tall poster or screenshot can still be read.
+- **Slider:** several photos of one event or one ad swipe like Instagram, with arrows (mouse and keyboard), dots and a "2 / 5" counter. The caption, the edit form and **Remove only this photo** always belong to the photo on screen; after removing one, its neighbour shows.
+- **Pictures in a row in a text** (with no words between them) become one slider. Put a sentence between two pictures to keep them apart.
+- **Sizes:** any shape uploads; large photos are shrunk (long edge 1280 px) keeping their shape, small ones are never enlarged. Limits: 100 MB and about 270 megapixels per original. A file that cannot be opened is named in the error and the other photos still upload. iPhone HEIC photos open in Safari; other browsers usually cannot open them (save as JPG).

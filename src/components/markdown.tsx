@@ -1,5 +1,8 @@
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
-import { IMG_SCHEME, nameFromSrc } from "@/lib/md-images";
+import { IMG_SCHEME, nameFromSrc, rehypeImageSlides, type MdNode } from "@/lib/md-images";
+import { MdSlides } from "./md-slides";
+import { PhotoFrame } from "./photo-frame";
+import { PhotoZoom } from "./photo-zoom";
 import "@/styles/markdown.css";
 
 // Safe Markdown for admin-written posts. react-markdown builds React elements (no innerHTML): raw HTML in the text is dropped
@@ -26,10 +29,18 @@ const components: Components = {
 /** Only "img:<name>" is let through for images; every other address goes through the default sanitiser. */
 const urlTransform = (url: string, key: string) => (key === "src" && url.startsWith(IMG_SCHEME) ? url : defaultUrlTransform(url));
 
-/** One stored image with its caption. A paragraph that holds only the image becomes a real <figure>. */
-function imageComponents(images: (name: string) => string | null): Components {
+/** One stored image with its caption; several in a row (grouped by rehypeImageSlides) become a slider. */
+function imageComponents(images: (name: string) => string | null, lang: "fa" | "en"): Components {
   return {
     ...components,
+    div: ({ node }) => {
+      const items = ((node?.children ?? []) as MdNode[]).flatMap((c) => {
+        const name = nameFromSrc(c.properties?.src);
+        const url = name ? images(name) : null;
+        return url ? [{ url, cap: typeof c.properties?.alt === "string" ? c.properties.alt : "" }] : [];
+      });
+      return items.length ? <MdSlides lang={lang} items={items} /> : null;
+    },
     img: ({ src, alt }) => {
       const name = nameFromSrc(src);
       const url = name ? images(name) : null;
@@ -37,8 +48,7 @@ function imageComponents(images: (name: string) => string | null): Components {
       const cap = typeof alt === "string" ? alt : "";
       return (
         <span className="md-fig">
-          {/* eslint-disable-next-line @next/next/no-img-element -- public (or signed) storage image */}
-          <img src={url} alt={cap} loading="lazy" decoding="async" />
+          <PhotoZoom lang={lang} src={url} alt={cap}><PhotoFrame src={url} alt={cap} /></PhotoZoom>
           {cap && <span className="md-cap">{cap}</span>}
         </span>
       );
@@ -53,7 +63,7 @@ function imageComponents(images: (name: string) => string | null): Components {
 export function Markdown({ text, lang, className, images }: { text: string; lang: "fa" | "en"; className?: string; images?: (name: string) => string | null }) {
   return (
     <div className={`md${className ? ` ${className}` : ""}`} lang={lang} dir={lang === "fa" ? "rtl" : "ltr"}>
-      <ReactMarkdown skipHtml allowedElements={images ? [...ALLOWED, "img"] : ALLOWED} unwrapDisallowed components={images ? imageComponents(images) : components} urlTransform={urlTransform}>
+      <ReactMarkdown skipHtml allowedElements={images ? [...ALLOWED, "img", "div"] : ALLOWED} rehypePlugins={images ? [rehypeImageSlides] : []} unwrapDisallowed components={images ? imageComponents(images, lang) : components} urlTransform={urlTransform}>
         {text}
       </ReactMarkdown>
     </div>

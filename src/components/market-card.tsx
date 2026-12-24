@@ -1,11 +1,13 @@
 "use client";
-import { memo, useRef, useState } from "react";
+import { memo, useState, type MouseEvent } from "react";
 import type { Locale } from "@/lib/i18n";
 import { categoryLabel, factsOf, typeLabel, type BoardId } from "@/lib/boards";
 import type { Listing, ListingPoster } from "@/lib/market";
 import { Avatar } from "./avatar";
 import "@/styles/boards.css";
-import { CameraI, CatIcon, ChevL, ChevR, HeartI, hasCatIcon } from "./market-icons";
+import { CameraI, CatIcon, HeartI, hasCatIcon } from "./market-icons";
+import { PhotoFrame } from "./photo-frame";
+import { PhotoSlider } from "./photo-slider";
 import { VerifiedBadge } from "./verified-badge";
 import { SellerRibbon } from "./seller-ribbon";
 import { highlight } from "./market-search";
@@ -75,8 +77,7 @@ function ListRowBase(p: CardProps) {
     <li className="mkb-row">
       <div className="mkb-row__media">
         {cover
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={cover.thumb} alt="" loading="lazy" decoding="async" width={400} height={400} />
+          ? <PhotoFrame src={cover.thumb} alt="" small />
           : <Placeholder category={l.category} />}
         <PhotoBadge n={n} lang={lang} />
       </div>
@@ -106,49 +107,35 @@ function GalleryCardBase(p: CardProps) {
   const { l, lang, toks } = p;
   const imgs = l.images ?? [];
   const n = imgs.length;
-  const [i, setI] = useState(0);
-  const touch = useRef<number | null>(null);
-  const rtl = lang === "fa";
-  const go = (d: number) => setI((x) => (x + d + n) % n);
-  const cur = imgs[Math.min(i, n - 1)];
+  const [pick, setI] = useState(0);
+  const i = Math.max(0, Math.min(pick, n - 1));
+  const open = (e: MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); p.onOpen(l.id); };
   return (
     <li className="mkb-gc">
       <SellerRibbon verified={l.verified} lang={lang} />
-      <div
-        className="mkb-gc__media"
-        onPointerMove={(e) => {
-          if (n < 2 || e.pointerType !== "mouse") return;
-          const r = e.currentTarget.getBoundingClientRect();
-          let f = (e.clientX - r.left) / r.width;
-          if (rtl) f = 1 - f;
-          setI(Math.min(n - 1, Math.max(0, Math.floor(f * n))));
-        }}
-        onPointerLeave={(e) => { if (e.pointerType === "mouse") setI(0); }}
-        onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
-        onTouchEnd={(e) => {
-          if (touch.current == null || n < 2) return;
-          const dx = e.changedTouches[0].clientX - touch.current;
-          touch.current = null;
-          if (Math.abs(dx) > 40) go((dx < 0) !== rtl ? 1 : -1);
-        }}
-      >
-        {cur
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={cur.thumb} alt="" loading="lazy" decoding="async" width={400} height={400} />
-          : <Placeholder category={l.category} size={56} />}
-        {n > 1 && (
-          <>
-            <button type="button" className="mkb-flip mkb-flip--start" aria-label={T.prevPhoto[lang]} onClick={() => go(-1)}>{rtl ? <ChevR size={18} /> : <ChevL size={18} />}</button>
-            <button type="button" className="mkb-flip mkb-flip--end" aria-label={T.nextPhoto[lang]} onClick={() => go(1)}>{rtl ? <ChevL size={18} /> : <ChevR size={18} />}</button>
-            <span className="mkb-dots" aria-hidden="true">{imgs.slice(0, 10).map((_, k) => <span key={k} className={k === i ? "is-on" : ""} />)}</span>
-          </>
-        )}
-        <PhotoBadge n={n} lang={lang} />
+      <div className="mkb-gc__media">
+        {n > 0 ? (
+          <PhotoSlider
+            lang={lang}
+            keys={imgs.map((im) => im.thumb)}
+            index={i}
+            onIndex={setI}
+            label={`${T.photos[lang]}: ${l.title}`}
+            focusable={false}
+            // A real link on the photo, so Cmd/Ctrl-click, middle-click and "open in new tab" work. The title is the named link.
+            render={(k, near) => (
+              <a href={`#ad=${l.id}`} className="mkb-gc__photo" tabIndex={-1} aria-hidden="true" draggable={false} onClick={open}>
+                {near ? <PhotoFrame src={imgs[k].thumb} alt="" /> : <span className="pf" />}
+              </a>
+            )}
+          />
+        ) : <Placeholder category={l.category} size={56} />}
+        {n === 1 && <PhotoBadge n={n} lang={lang} />}
         <SaveBtn {...p} />
       </div>
       <div className="mkb-gc__body">
         <h3 className="mkb-title">
-          <bdi dir="auto"><a href={`#ad=${l.id}`} className="mkb-stretch" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); p.onOpen(l.id); }}>
+          <bdi dir="auto"><a href={`#ad=${l.id}`} className="mkb-stretch" onClick={open}>
             <Hl text={l.title} toks={toks} />
           </a></bdi>
         </h3>

@@ -1,4 +1,6 @@
 "use client";
+import { PhotoFrame } from "@/components/photo-frame";
+import { PhotoZoom } from "@/components/photo-zoom";
 import { useId } from "react";
 import { Markdown } from "@/components/markdown";
 import type { Locale } from "@/lib/i18n";
@@ -28,8 +30,7 @@ export function PostCard({ post, lang, open, onToggle }: { post: PublicPost; lan
       <div className="nw-card__main">
         {cover && open && (
           <figure className="nw-figure">
-            {/* eslint-disable-next-line @next/next/no-img-element -- remote public storage image with a fixed aspect box */}
-            <img className="nw-cover" src={cover.full} alt="" width={1280} height={720} loading="lazy" decoding="async" />
+            <PhotoZoom lang={lang} src={cover.full} alt={caption ?? ""}><PhotoFrame className="nw-cover" src={cover.full} alt="" /></PhotoZoom>
             {caption && <figcaption className="nw-cap" dir="auto">{caption}</figcaption>}
           </figure>
         )}
@@ -61,8 +62,7 @@ export function PostCard({ post, lang, open, onToggle }: { post: PublicPost; lan
         )}
       </div>
       {cover && !open && (
-        // eslint-disable-next-line @next/next/no-img-element -- remote public storage image with a fixed aspect box
-        <img className="nw-thumb" src={cover.thumb} alt="" width={400} height={300} loading="lazy" decoding="async" />
+        <PhotoFrame className="nw-thumb" src={cover.thumb} alt="" small />
       )}
     </article>
   );

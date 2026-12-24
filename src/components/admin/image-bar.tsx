@@ -2,9 +2,10 @@
 // The picture tools under a Markdown box: add a picture, pick one, write its caption, insert it into the text.
 import { useId, useState } from "react";
 import type { Locale } from "@/lib/i18n";
-import { errorText } from "@/lib/api-errors";
+import { photoErrorText } from "@/lib/api-errors";
 import { CAPTION_MAX } from "@/lib/md-images";
 import type { ImageKit } from "@/lib/image-kit";
+import { PhotoFrame } from "@/components/photo-frame";
 
 const T = {
   add: { fa: "افزودن عکس", en: "Add image" },
@@ -45,7 +46,7 @@ export function ImageBar({ lang, code, kit, onInsert, onRemove, inText }: {
     setErr(""); setSay(T.adding[lang]); setBusy(true);
     const r = await kit.upload(file);
     setBusy(false);
-    if (!r.ok) { setSay(""); setErr(errorText(r.error, lang)); return; }
+    if (!r.ok) { setSay(""); setErr(photoErrorText(file.name, r.error, lang)); return; }
     setSel(r.item.name); setCaption(""); setSay(T.added[lang]);
   };
   const put = () => {
@@ -79,8 +80,7 @@ export function ImageBar({ lang, code, kit, onInsert, onRemove, inText }: {
             {kit.items.map((it) => (
               <li key={it.name}>
                 <button type="button" className="adm-imgs__thumb" aria-pressed={sel === it.name} aria-label={`${T.pick[lang]}: ${it.name}`} onClick={() => { setSel(it.name); setSay(""); }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- local blob or a public / signed storage image */}
-                  <img src={it.url} alt="" loading="lazy" decoding="async" />
+                  <PhotoFrame src={it.url} alt="" small />
                 </button>
               </li>
             ))}

@@ -14,10 +14,11 @@
 .ph-cell--wide { grid-column: 1 / -1; }
 
 /* Tiles */
-.ph-tile { container-type: inline-size; position: relative; aspect-ratio: 1; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); transition: opacity .15s, box-shadow .15s; }
+.ph-tile { container-type: inline-size; position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); transition: opacity .15s, box-shadow .15s; }
 .ph-tile[draggable="true"] { cursor: grab; }
 .ph-tile.is-drag { opacity: .45; }
-.ph-img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; background: var(--sage); }
+.ph-img { display: block; inline-size: 100%; block-size: 100%; background: var(--sage); }
+.ph-errs { margin: 0; padding-inline-start: 20px; list-style: disc; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
 .ph-tile[data-state="preparing"] .ph-img, .ph-tile[data-state="error"] .ph-img { opacity: .35; }
 .ph-badge { position: absolute; inset-block-start: 6px; inset-inline-start: 6px; max-inline-size: calc(100% - 56px); padding: 2px 8px; background: var(--panel); color: var(--on-panel); font-size: 12px; font-weight: 700; border-radius: var(--radius-sm); box-shadow: 0 1px 3px color-mix(in srgb, var(--scrim) 40%, transparent); }
 .ph-bar { position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; align-items: center; background: color-mix(in srgb, var(--scrim) 72%, transparent); color: var(--white); }
@@ -36,7 +37,7 @@
 .ph-over-note--bar { justify-content: flex-end; padding: 0 0 10px; background: linear-gradient(to top, color-mix(in srgb, var(--scrim) 70%, transparent), transparent 60%); color: var(--white); }
 .ph-over-note--warn { background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--ink); }
 .ph-over-note--warn svg { color: var(--amber); }
-.ph-over-note--err { justify-content: flex-end; gap: 2px; padding: 44px 6px 8px; font-size: 12.5px; line-height: 1.35; background: color-mix(in srgb, var(--surface) 90%, transparent); }
+.ph-over-note--err { justify-content: flex-end; gap: 2px; padding: 30px 6px 6px; font-size: 12.5px; line-height: 1.35; background: color-mix(in srgb, var(--surface) 90%, transparent); }
 .ph-over-note--err svg { display: none; }
 .ph-dim { font-weight: 500; color: var(--muted); font-size: 12px; }
 .ph-prog { display: block; inline-size: 70%; block-size: 6px; background: color-mix(in srgb, var(--white) 35%, transparent); border-radius: 3px; overflow: hidden; }
@@ -48,7 +49,7 @@
 @keyframes ph-rot { to { transform: rotate(360deg); } }
 
 /* Add tile: a real label around a visually hidden file input */
-.ph-add { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; inline-size: 100%; aspect-ratio: 1; padding: 8px; text-align: center; cursor: pointer; color: var(--accent-text); background: var(--surface); border: 2px dashed var(--action); border-radius: var(--radius-sm); transition: background-color .15s, border-color .15s; }
+.ph-add { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; inline-size: 100%; aspect-ratio: 4 / 3; padding: 8px; text-align: center; cursor: pointer; color: var(--accent-text); background: var(--surface); border: 2px dashed var(--action); border-radius: var(--radius-sm); transition: background-color .15s, border-color .15s; }
 .ph-add:hover { background: var(--sage); }
 .ph-add:has(.ph-input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .ph-add--big { aspect-ratio: auto; min-block-size: 168px; gap: 6px; padding: 20px 16px; }
@@ -74,8 +75,8 @@
 
 /* Photo strip on listing cards (manage / my listings) */
 .ph-strip { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.ph-strip li { inline-size: 64px; block-size: 64px; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; background: var(--sage); }
-.ph-strip img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.ph-strip li { inline-size: 72px; block-size: 54px; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; background: var(--sage); }
+.ph-strip .pf { inline-size: 100%; }
 .ph-strip__none { margin: 0; font-size: 14px; color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
