@@ -196,3 +196,5 @@ See `photo-links.md` for all 43 photo links (5 on the site, 20 free-licence area
 | listed | https://commons.wikimedia.org/wiki/File:Edward_Granville_Browne_Shannon.jpg | Portrait of Edward G. Browne (public domain) |
 | listed | https://commons.wikimedia.org/wiki/File:George_Curzon2.jpg | Portrait of George Curzon (public domain) |
 | listed | https://www.facebook.com/groups/250924961607462/ | Village Facebook group, post of 29 September 2014: a 1962 caravanserai plan attributed to Siroux |
+| 200 (Chrome) | https://www.qdl.qa/en/archive/81055/vdc_100024054422.0x0000c3 | Qatar Digital Library: Routes in Persia, Section III (1898), f. 296r: Kohrud and the pass to Soh |
+| 200 (Chrome) | https://www.qdl.qa/en/archive/81055/vdc_100024054422.0x0000c5 | Qatar Digital Library: Routes in Persia, Section III (1898), f. 297r: the road to Gaz and Isfahan |

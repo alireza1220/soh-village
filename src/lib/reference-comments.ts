@@ -39,6 +39,14 @@ function photoComment(note: string): L | null {
 }
 
 const NOTES: Record<string, L> = {
+  "Qatar Digital Library: Routes in Persia, Section III (1898), f. 296r: Kohrud and the pass to Soh": {
+    fa: "کتابخانه‌ی دیجیتال قطر: «راه‌های ایران، بخش سوم» (۱۸۹۸)، برگ 296r: کهرود و گردنه تا سُه",
+    en: "Qatar Digital Library: Routes in Persia, Section III (1898), f. 296r: Kohrud and the pass to Soh",
+  },
+  "Qatar Digital Library: Routes in Persia, Section III (1898), f. 297r: the road to Gaz and Isfahan": {
+    fa: "کتابخانه‌ی دیجیتال قطر: «راه‌های ایران، بخش سوم» (۱۸۹۸)، برگ 297r: راه تا گز و اصفهان",
+    en: "Qatar Digital Library: Routes in Persia, Section III (1898), f. 297r: the road to Gaz and Isfahan",
+  },
   "Village Facebook group, post of 29 September 2014: a 1962 caravanserai plan attributed to Siroux": {
     fa: "گروه فیسبوک روستا، پست ۲۹ سپتامبر ۲۰۱۴: نقشه‌ی ۱۹۶۲ کاروانسرا منسوب به سیرو",
     en: "Village Facebook group, post of 29 September 2014: a 1962 caravanserai plan attributed to Siroux",
