@@ -103,9 +103,9 @@ const NOTES: Record<string, L> = {
     fa: "مک‌گرگور، «راه‌های آسیا، بخش چهارم: راه‌های ایران و بلوچستان» (کلکته، ۱۸۷۸)، ص ۵۷۷–۵۷۸: مدخل سُه",
     en: "C. M. MacGregor, Routes in Asia, Section IV: Routes in Persia and Balochistan (Calcutta, 1878), pp. 577–578: the Soh entry",
   },
-  "Qatar Digital Library: Routes in Persia, a related volume (its text was not opened)": {
-    fa: "کتابخانه‌ی دیجیتال قطر: «راه‌های ایران»، کتابی هم‌خانواده (متنش باز نشد)",
-    en: "Qatar Digital Library: Routes in Persia, a related volume (its text was not opened)",
+  "Qatar Digital Library: Routes in Persia, Section III (1898), f. 296v: the Soh entry": {
+    fa: "کتابخانه‌ی دیجیتال قطر: «راه‌های ایران، بخش سوم» (۱۸۹۸)، برگ 296v: مدخل سُه",
+    en: "Qatar Digital Library: Routes in Persia, Section III (1898), f. 296v: the Soh entry",
   },
   "William Ouseley, Travels in Various Countries of the East, vol. 3 (1823): Soh in 1811, by hearsay": {
     fa: "ویلیام اوزلی، «سفر به کشورهای شرق»، جلد ۳ (۱۸۲۳): سُه در ۱۸۱۱، از شنیده‌ها",

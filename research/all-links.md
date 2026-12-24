@@ -181,7 +181,7 @@ See `photo-links.md` for all 43 photo links (5 on the site, 20 free-licence area
 | listed | https://commons.wikimedia.org/wiki/File:Arthur_de_Gobineau.jpg | Portrait of Arthur de Gobineau (public domain) |
 | listed | https://commons.wikimedia.org/wiki/File:Jane_Dieulafoy_photo.jpg | Photograph of Jane Dieulafoy (public domain) |
 | 200 | https://books.google.com/books?id=J4z7dB7vLqMC&pg=PA577 | C. M. MacGregor, Routes in Asia, Section IV: Routes in Persia and Balochistan (Calcutta, 1878), pp. 577–578: the Soh entry |
-| blocked | https://www.qdl.qa/archive/81055/vdc_100024054422.0x0000c4 | Qatar Digital Library: Routes in Persia, a related volume (its text was not opened) |
+| 200 (Chrome) | https://www.qdl.qa/archive/81055/vdc_100024054422.0x0000c4 | Qatar Digital Library: Routes in Persia, Section III (1898), f. 296v: the Soh entry |
 | 200 | https://archive.org/details/in.ernet.dli.2015.55687/page/n88/mode/1up | William Ouseley, Travels in Various Countries of the East, vol. 3 (1823): Soh in 1811, by hearsay |
 | 200 | https://archive.org/details/ajournaltwoyear00binngoog/page/n194/mode/1up | Robert Binning, A Journal of Two Years' Travel in Persia (1857), p. 180 |
 | 200 | https://archive.org/details/journeythroughca00moun/page/181/mode/1up | Augustus Mounsey, A Journey through the Caucasus and the Interior of Persia (1872), p. 181 |
