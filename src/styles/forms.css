@@ -108,3 +108,5 @@
 .cf-hp { position: absolute; inset-inline-start: -9999px; inline-size: 1px; block-size: 1px; overflow: hidden; }
 .cf-done { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .cf-done__h { margin: 0; font-size: 22px; }
+.cf-col { inline-size: 100%; max-inline-size: 640px; margin-inline: auto; }
+.cf-col .notice { margin: 0; }

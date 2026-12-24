@@ -109,7 +109,7 @@ function blockEntries(slug: string, sectionTitle: L, block: Block, out: Draft[])
       break;
     case "cards":
       for (const c of block.items) {
-        out.push({ ...base, kind: kinds.card, title: c.title, text: join([c.text, c.fa, c.source]), boost: 2 });
+        out.push({ ...base, kind: kinds.card, title: c.label ?? c.title, text: join([c.text, c.fa, c.source]), boost: 2 });
       }
       break;
     case "tags":

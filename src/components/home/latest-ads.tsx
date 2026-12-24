@@ -8,8 +8,8 @@ import { SellerRibbon } from "@/components/seller-ribbon";
 import { useLatestListings } from "@/lib/use-latest-listings";
 
 const T = {
-  eyebrow: { fa: "تازه‌ها", en: "What's new" },
-  title: { fa: "تازه‌ها در روستا", en: "What is new in the village" },
+  eyebrow: { fa: "آگهی‌ها", en: "Ads" },
+  title: { fa: "آگهی‌های روستا", en: "Village ads" },
   intro: { fa: "تازه‌ترین آگهی‌های بازارچه، نیازمندی‌ها، فرصت‌های شغلی و ملک. روی هر آگهی بزنید تا کامل ببینید.", en: "The newest ads from the market, needs, careers and property boards. Open one to see it in full." },
   loading: { fa: "در حال بارگذاری آگهی‌ها…", en: "Loading ads…" },
   none: { fa: "هنوز آگهی‌ای نیست. اولین نفر باشید.", en: "No ads yet. Be the first to post." },
@@ -20,21 +20,34 @@ const T = {
 
 const ORDER: BoardId[] = ["market", "needs", "careers", "property"];
 
-/** Home preview of the newest ads of the four boards. Renders nothing on error. */
+/** Home preview of the newest ads of the four boards. With no ads to show (or none loaded), one panel offers the four boards and a way to post to each. */
 export function LatestAds({ lang }: { lang: Locale }) {
   const { ads, status } = useLatestListings();
-  if (status === "error") return null;
   const loading = status === "loading";
+  const boards = ORDER.filter((b) => BOARD_IDS.includes(b));
+  const hasAds = status === "ready" && boards.some((b) => ads[b].length > 0);
   return (
-    <section className="section hm-latest" aria-labelledby="hm-latest-title">
+    <section className="section hm-ads" aria-labelledby="hm-ads-title">
       <div className="wrap">
         <div className="hm-head">
           <p className="eyebrow">{T.eyebrow[lang]}</p>
-          <h2 id="hm-latest-title" className="hm-display hm-section-h">{T.title[lang]}</h2>
-          <p className="muted hm-head__intro">{T.intro[lang]}</p>
+          <h2 id="hm-ads-title" className="hm-display hm-section-h">{T.title[lang]}</h2>
+          {hasAds && <p className="muted hm-head__intro">{T.intro[lang]}</p>}
+          {status === "ready" && !hasAds && <p className="muted hm-head__intro">{T.none[lang]}</p>}
         </div>
         {loading && <p className="sr-only" role="status">{T.loading[lang]}</p>}
-        {ORDER.filter((b) => BOARD_IDS.includes(b)).map((b) => {
+        {loading && <div className="hm-boards hm-boards--wait" aria-hidden="true" />}
+        {!loading && !hasAds && (
+          <ul className="hm-boards">
+            {boards.map((b) => (
+              <li key={b}>
+                <Link href={`/${lang}/${b}`} className="hm-boards__name">{BOARDS[b].title[lang]} <Arrow /></Link>
+                <Link href={`/${lang}/${b}#pg-form-title`} className="link-arrow">{T.post[lang]}<span className="sr-only"> {BOARDS[b].title[lang]}</span> <Arrow /></Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {hasAds && boards.map((b) => {
           const cfg = BOARDS[b];
           const list = ads[b];
           const hid = `hm-latest-${b}`;
@@ -45,11 +58,7 @@ export function LatestAds({ lang }: { lang: Locale }) {
                 <h3 id={hid} className="hm-panel-h">{cfg.title[lang]}</h3>
                 <Link href={base} className="link-arrow">{T.all[lang]} {cfg.title[lang]} <Arrow /></Link>
               </div>
-              {loading ? (
-                <ul className="hm-lb__strip" aria-hidden="true">
-                  {[0, 1, 2, 3].map((i) => <li key={i} className="hm-ad hm-ad--skeleton"><span className="hm-ad__ph" /><span className="hm-skel" /><span className="hm-skel hm-skel--short" /></li>)}
-                </ul>
-              ) : list.length === 0 ? (
+              {list.length === 0 ? (
                 <p className="hm-lb__none">
                   {T.none[lang]}{" "}
                   <Link href={`${base}#pg-form-title`} className="link-arrow">{T.post[lang]}<span className="sr-only"> {cfg.title[lang]}</span> <Arrow /></Link>

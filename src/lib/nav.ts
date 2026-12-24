@@ -24,10 +24,16 @@ const routeLabels: Record<string, L> = {
 
 export const navGroups: NavGroupDef[] = [
   {
+    id: "community",
+    label: { fa: "جمع روستا", en: "Community" },
+    description: { fa: "خبرها، گفت‌وگو و مشارکت.", en: "News, conversation and taking part." },
+    items: [{ slug: "news" }, { slug: "forum" }, { slug: "contribute" }],
+  },
+  {
     id: "explore",
     label: { fa: "کاوش", en: "Explore" },
-    description: { fa: "تاریخ، مردم، آیین‌ها، غذا، انجمن، عکس‌ها و ویدیوها.", en: "History, people, traditions, food, forum, photos and videos." },
-    items: [{ slug: "news" }, { slug: "history" }, { slug: "tourism" }, { slug: "people" }, { slug: "traditions" }, { slug: "food" }, { slug: "forum" }, { slug: "photos" }, { slug: "map" }],
+    description: { fa: "تاریخ، مردم، آیین‌ها، غذا، عکس‌ها و ویدیوها.", en: "History, people, traditions, food, photos and videos." },
+    items: [{ slug: "history" }, { slug: "people" }, { slug: "traditions" }, { slug: "food" }, { slug: "photos" }],
   },
   {
     id: "plan",
@@ -44,8 +50,8 @@ export const navGroups: NavGroupDef[] = [
   {
     id: "guide",
     label: { fa: "راهنما", en: "Guide" },
-    description: { fa: "گویش، منابع، مشارکت و تماس.", en: "Dialect, sources, contributing, contact." },
-    items: [{ slug: "words" }, { slug: "resources" }, { slug: "references" }, { slug: "credits" }, { slug: "contribute" }, { slug: "contact" }],
+    description: { fa: "گویش، منابع و تماس.", en: "Dialect, sources, contact." },
+    items: [{ slug: "words" }, { slug: "resources" }, { slug: "references" }, { slug: "credits" }, { slug: "contact" }],
   },
 ];
 

@@ -36,7 +36,16 @@ const T = {
   closed: { fa: "بسته", en: "Closed" },
   off: { fa: "انجمن هنوز فعال نیست.", en: "The forum is not available yet." },
   topic: { fa: "موضوع", en: "Topic" },
+  welcome: { fa: "به انجمن سُه خوش آمدید", en: "Welcome to the Soh forum" },
+  welcomeText: { fa: "هنوز گفت‌وگویی نیست. اولین گفت‌وگو را شما شروع کنید.", en: "No conversations yet. Start the first one." },
+  prompts: { fa: "چند پیشنهاد برای شروع (نمونه است، پیام کسی نیست):", en: "Ideas to start with (prompts, not posts):" },
 };
+
+const PROMPTS = [
+  { fa: "خاطره‌ای از روستا", en: "A memory of the village" },
+  { fa: "پرسشی درباره‌ی سفر به سُه", en: "A question about visiting Soh" },
+  { fa: "پیشنهادی برای روستا", en: "A suggestion for the village" },
+];
 
 const subscribe = (cb: () => void) => { window.addEventListener("hashchange", cb); return () => window.removeEventListener("hashchange", cb); };
 const getHash = () => window.location.hash;
@@ -118,6 +127,8 @@ export function ForumClient({ lang }: { lang: Locale }) {
   const items = ready && !("error" in page) ? [...page.items, ...(extra?.key === key ? extra.items : [])] : [];
   const more = ready && !("error" in page) ? (extra?.key === key ? extra.more : page.more) : false;
   const st = (t: ForumThread): VoteState => votes[t.id] ?? { up: t.up, down: t.down, mine: 0 };
+  // no conversations anywhere yet: welcome people instead of showing sorting and topic filters
+  const noThreads = !!ready && !("error" in page) && items.length === 0 && category === "all";
   return (
     <div className="fo fo-focus" ref={top} tabIndex={-1}>
       <p className="fo-intro">{T.intro[lang]}</p>
@@ -127,22 +138,30 @@ export function ForumClient({ lang }: { lang: Locale }) {
         ) : (
           <Link className="btn btn--primary" href={loginHref(lang, `/${lang}/forum#new`)} onClick={() => rememberNext(`/${lang}/forum#new`)}>{T.start[lang]}</Link>
         )}
-        <div className="field fo-sort">
+        {items.length > 0 && <div className="field fo-sort">
           <label className="label" htmlFor="fo-sort">{T.sort[lang]}</label>
           <select id="fo-sort" className="select" value={sort} onChange={(e) => setSort(e.target.value as ForumSort)}>
             <option value="latest">{T.latest[lang]}</option>
             <option value="top">{T.top[lang]}</option>
           </select>
-        </div>
+        </div>}
       </div>
-      <div className="fo-chips" role="group" aria-label={T.topics[lang]}>
+      {!noThreads && <div className="fo-chips" role="group" aria-label={T.topics[lang]}>
         {(["all", ...FORUM_CATEGORIES] as const).map((c) => (
           <button key={c} type="button" className="tab" aria-pressed={category === c} onClick={() => setCategory(c)}>{c === "all" ? T.all[lang] : CATEGORY_LABEL[c][lang]}</button>
         ))}
-      </div>
+      </div>}
       {!ready && <p className="adm-quiet" role="status" aria-live="polite">{T.loading[lang]}</p>}
       {ready && "error" in page && <div className="notice" role="alert"><p>{T.failed[lang]}</p><button type="button" className="btn btn--primary" onClick={() => { setPage(null); setAttempt((n) => n + 1); }}>{T.retry[lang]}</button></div>}
-      {ready && !("error" in page) && items.length === 0 && <p className="notice">{T.empty[lang]}</p>}
+      {noThreads && (
+        <section className="fo-welcome" aria-labelledby="fo-welcome">
+          <h2 id="fo-welcome" className="fo-h">{T.welcome[lang]}</h2>
+          <p>{T.welcomeText[lang]}</p>
+          <p className="fo-welcome__label">{T.prompts[lang]}</p>
+          <ul>{PROMPTS.map((p) => <li key={p.en}>{p[lang]}</li>)}</ul>
+        </section>
+      )}
+      {!noThreads && ready && !("error" in page) && items.length === 0 && <p className="notice">{T.empty[lang]}</p>}
       {items.length > 0 && (
         <ul className="fo-list">
           {items.map((t) => (

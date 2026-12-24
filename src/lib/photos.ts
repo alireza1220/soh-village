@@ -21,7 +21,6 @@ export type Photo = {
 };
 const CC3 = "https://creativecommons.org/licenses/by/3.0/";
 const CCSA3 = "https://creativecommons.org/licenses/by-sa/3.0/";
-const CCSA4 = "https://creativecommons.org/licenses/by-sa/4.0/";
 const commons = (name: string) => `https://commons.wikimedia.org/wiki/File:${name.replace(/ /g, "_")}`;
 
 // The opening photo was supplied for this site. The rest are free-licence photos from Wikimedia Commons. Those are the area around Soh, not the village, and stay labelled.

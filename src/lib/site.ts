@@ -4,13 +4,15 @@ import type { L } from "./i18n";
 // status: reported = one or more web sources, unverified = single or conflicting source, family = told by family.
 export type Status = "reported" | "unverified" | "family";
 export type Block =
-  | { t: "p"; text: L }
-  | { t: "cards"; items: { title: L; fa?: string; text: L; status?: Status; source?: string; href?: string }[] }
+  | { t: "p"; text: L; more?: string[] } // more: section slugs linked under the paragraph
+  | { t: "h"; text: L }
+  // groups: headings, by English title.
+  | { t: "cards"; items: { title: L; /** shown instead of `title`; anchors and attached photos stay keyed by `title.en` */ label?: L; fa?: string; text: L; status?: Status; source?: string; href?: string }[]; groups?: { title: L; items: string[] }[]; tocLabel?: L }
   | { t: "tags"; label?: L; items: L[] }
-  | { t: "links"; items: { name: L; url: string; note: L }[] }
+  | { t: "links"; items: { name: L; url: string; note: L }[]; groups?: { title: L; hosts: string[] }[] } // no hosts: the rest
   | { t: "dl"; items: { k: L; v: L }[] }
   | { t: "table"; head: L[]; rows: L[][]; empty?: L }
-  | { t: "notice"; title: L; items: L[] };
+  | { t: "notice"; title: L; items: L[]; action?: L }; // action: a button to the contact form
 
 export type Section = { slug: string; title: L; intro: L; blocks: Block[] };
 
@@ -172,6 +174,10 @@ export const sections: Section[] = [
       },
       {
         t: "cards",
+        groups: [
+          { title: { fa: "بناهای تاریخی", en: "Landmarks" }, items: ["Soh Caravanserai", "The old bath", "Kadkhoda house", "Nav Bridge", "Imamzadeh mill", "Mirza Abolhasan mill", "Mirza Mohammad mill", "The telegraph house", "Dovecote tower", "Mirza Jafar's house", "Brick kiln", "The small zurkhaneh", "The Abbasi caravanserai", "The Farangi mansion", "The covered passage in the upper-castle alley", "Kandeh Baghestan"] },
+          { title: { fa: "جاهای مذهبی", en: "Religious sites" }, items: ["Imamzadeh Yusuf", "Imamzadeh Golileh", "The mosque beside the bath", "The Friday mosque and how many mills"] },
+        ],
         items: [
           { title: { fa: "کاروانسرای سُه", en: "Soh Caravanserai" }, text: { fa: "اثر ملی قاجاری با چهار ایوان. جزئیات در بخش تاریخ.", en: "A Qajar national monument with four iwans. Details under History." }, status: "reported", source: "Kojaro" },
           { title: { fa: "امامزاده یوسف", en: "Imamzadeh Yusuf" }, text: { fa: "بقعه‌ای در بالادست روستا، حدود ۴۰۰ سال قدمت، گنبد ۱۶ متری فیروزه‌ای. گفته می‌شود یوسف، فرزند امام هادی، آرمیده است.", en: "Upper-village shrine, about 400 years old, 16 m turquoise dome. Said to hold Yusuf, son of Imam Hadi." }, status: "reported", source: "Kojaro" },
@@ -196,9 +202,11 @@ export const sections: Section[] = [
         ],
       },
       { t: "p", text: { fa: "آیین‌های سُه، مانند نخل‌گردانی تاسوعا، در بخش «آیین‌ها و سنت‌ها» است.", en: "Soh's traditions, like the Tasua palm carrying, are under Traditions." } },
-      { t: "p", text: { fa: "طبیعت و گردش. کجارو این‌ها را جاذبه‌ی طبیعی می‌داند؛ حریم باغ و کشتزار را نگه دارید. بیشترشان فقط نام دارند.", en: "Nature and walks. Kojaro counts these as natural sights; keep clear of gardens and fields. Most have only a name." } },
+      { t: "h", text: { fa: "طبیعت و گردش", en: "Nature and walks" } },
+      { t: "p", text: { fa: "کجارو این‌ها را جاذبه‌ی طبیعی می‌داند؛ حریم باغ و کشتزار را نگه دارید. بیشترشان فقط نام دارند.", en: "Kojaro counts these as natural sights; keep clear of gardens and fields. Most have only a name." } },
       {
         t: "cards",
+        tocLabel: { fa: "طبیعت و گردش", en: "Nature and walks" },
         items: [
           { title: { fa: "کوه چر", en: "Kuh-e Char" }, text: { fa: "کجارو «کوه چر» نوشته، کنار بغل سیاه (پیش‌تر «چار» آمده بود). بلندی و مسیر نیامده. ۲٬۳۵۰ متر ارتفاع خود روستاست، نه قله.", en: "Kojaro writes کوه چر, beside Baghal Siyah (the site had Char, چار). Height and path not given. The 2,350 m is the village, not the peak." }, status: "reported", source: "Kojaro" },
           { title: { fa: "کوه بغل سیاه", en: "Kuh-e Baghal Siyah" }, text: { fa: "کجارو آن را کنار کوه چر از کوه‌های روستا می‌شمارد، بی‌شرح.", en: "Kojaro names it beside Kuh-e Char as a village mountain, no description." }, status: "reported", source: "Kojaro" },
@@ -331,9 +339,10 @@ export const sections: Section[] = [
           },
           {
             title: { fa: "غذا و بازی‌های محلی", en: "Local foods and games" },
+            label: { fa: "بازی‌های محلی", en: "Local games" },
             text: {
-              fa: "کله‌جوش، کشک مامه، آبگوشت تنوری، گلمیشه، شامی، سمنو، کشک، دوغ و کره. بازی: قاب‌بازی و «شاه‌بازی».",
-              en: "Kalleh-joosh, kashk-e mama, tanoori abgoosht, golmisheh, shami, semnu, kashk, doogh and butter. Games: knucklebones and “shah bazi”.",
+              fa: "قاب‌بازی و «شاه‌بازی».",
+              en: "Knucklebones and “shah bazi”.",
             },
             status: "reported",
             source: "Kojaro, a 2021 blog",
@@ -391,9 +400,10 @@ export const sections: Section[] = [
         items: [
           {
             title: { fa: "غذا و بازی‌های محلی", en: "Local foods and games" },
+            label: { fa: "غذاهای محلی", en: "Local foods" },
             text: {
-              fa: "کله‌جوش، کشک مامه، آبگوشت تنوری، گلمیشه، شامی، سمنو، کشک، دوغ و کره. بازی: قاب‌بازی و «شاه‌بازی».",
-              en: "Kalleh-joosh, kashk-e mama, tanoori abgoosht, golmisheh, shami, semnu, kashk, doogh and butter. Games: knucklebones and “shah bazi”.",
+              fa: "کله‌جوش، کشک مامه، آبگوشت تنوری، گلمیشه، شامی، سمنو، کشک، دوغ و کره.",
+              en: "Kalleh-joosh, kashk-e mama, tanoori abgoosht, golmisheh, shami, semnu, kashk, doogh and butter.",
             },
             status: "reported",
             source: "Kojaro, a 2021 blog",
@@ -403,9 +413,19 @@ export const sections: Section[] = [
       {
         t: "p",
         text: {
-          fa: "فرآورده‌ها و میوه‌های فروشی در بخش «خرید» و بازارچه است. این صفحه برای شناخت و عکس غذاها و میوه‌هاست.",
-          en: "Products and fruit for sale are under Shop and the Market. This page is for knowing the dishes and fruits, with photos.",
+          fa: "فرآورده‌ها و میوه‌های فروشی در بخش «محصولات محلی» و بازارچه است. این صفحه برای شناخت و عکس غذاها و میوه‌هاست.",
+          en: "Products and fruit for sale are under Local products and the Market. This page is for knowing the dishes and fruits, with photos.",
         },
+        more: ["shop", "market"],
+      },
+      {
+        t: "notice",
+        title: { fa: "دستور پخت یا عکس دارید؟", en: "Have a recipe or a photo?" },
+        action: { fa: "فرستادن دستور پخت یا عکس", en: "Send a recipe or photo" },
+        items: [
+          { fa: "غذا یا نان محلی و دستور پخت آن", en: "A local dish or bread and its recipe" },
+          { fa: "عکس غذا یا میوه‌ی سُه (فرم فقط متن می‌گیرد؛ برای عکس پیام بدهید)", en: "A photo of Soh food or fruit (the form takes text only; write to ask how to send it)" },
+        ],
       },
     ],
   },
@@ -458,13 +478,13 @@ export const sections: Section[] = [
   },
   {
     slug: "shop",
-    title: { fa: "خرید", en: "Where to buy" },
+    title: { fa: "محصولات محلی", en: "Local products" },
     intro: {
       fa: "محصولات سُه و جاهایی که می‌شود خرید.",
       en: "What Soh is known for and where to buy things.",
     },
     blocks: [
-      { t: "p", text: { fa: "سیب سُه از بهترین‌های استان اصفهان توصیف شده و حدود ۳۰٪ ظرفیت اقتصادی روستاست. فروشگاه یا فروشنده‌ی آنلاین مشخصی نیافتیم.", en: "Soh apples are described as among Isfahan province's best; about 30% of the village's economic capacity. We found no specific shop or online seller." } },
+      { t: "p", text: { fa: "سیب سُه از بهترین‌های استان اصفهان توصیف شده و حدود ۳۰٪ ظرفیت اقتصادی روستاست. فروشگاه یا فروشنده‌ی آنلاین مشخصی نیافتیم.", en: "Soh apples are described as among Isfahan province's best; about 30% of the village's economic capacity. We found no specific shop or online seller." }, more: ["stores", "market"] },
       { t: "tags", label: { fa: "میوه و کشاورزی", en: "Fruit and farm" }, items: [{ fa: "سیب (رقم‌های متعدد)", en: "Apples (many varieties)" }, { fa: "گردو", en: "Walnut" }, { fa: "بادام", en: "Almond" }, { fa: "انگور", en: "Grape" }, { fa: "گیلاس و آلبالو", en: "Cherry and sour cherry" }, { fa: "زردآلو", en: "Apricot" }, { fa: "گلابی", en: "Pear" }, { fa: "به", en: "Quince" }, { fa: "توت", en: "Mulberry" }, { fa: "گیاهان دارویی", en: "Medicinal plants" }] },
       { t: "tags", label: { fa: "لبنیات و غذا", en: "Dairy and food" }, items: [{ fa: "شیر و ماست", en: "Milk and yogurt" }, { fa: "پنیر", en: "Cheese" }, { fa: "کشک", en: "Kashk" }, { fa: "دوغ", en: "Buttermilk" }, { fa: "روغن", en: "Ghee" }, { fa: "نان محلی", en: "Village bread" }, { fa: "تخم‌مرغ محلی", en: "Free-range eggs" }] },
       { t: "tags", label: { fa: "صنایع دستی", en: "Crafts" }, items: [{ fa: "قالی دست‌باف (نقش جوشقانی)", en: "Hand-woven carpets (Joshaqani style)" }, { fa: "گیوه‌بافی", en: "Giveh weaving" }, { fa: "چادرشب", en: "Chadorshab" }, { fa: "گلدوزی", en: "Embroidery" }, { fa: "سبد بید", en: "Willow baskets" }, { fa: "قره‌بافی (ظرف موی بز)", en: "Goat-hair containers (gharreh)" }, { fa: "لحاف تکه‌دوزی", en: "Patchwork quilts" }, { fa: "مشک پوست بز", en: "Goatskin water bags" }] },
@@ -485,7 +505,7 @@ export const sections: Section[] = [
       en: "Shops in Soh for everyday buying.",
     },
     blocks: [
-      { t: "p", text: { fa: "برای بقالی، نانوایی و مغازه‌های خود روستا. «خرید» درباره‌ی محصولات سُه است، نه مغازه.", en: "For the grocery, bakery and shops in the village. Where to buy covers Soh's products, not shops." } },
+      { t: "p", text: { fa: "برای بقالی، نانوایی و مغازه‌های خود روستا. «محصولات محلی» درباره‌ی محصولات سُه است، نه مغازه.", en: "For the grocery, bakery and shops in the village. Local products covers what Soh grows and makes, not shops." }, more: ["shop", "market"] },
       {
         t: "cards",
         items: [
@@ -496,6 +516,7 @@ export const sections: Section[] = [
       {
         t: "notice",
         title: { fa: "برای افزودن مغازه بفرستید", en: "To add a shop, send" },
+        action: { fa: "پیشنهاد مغازه", en: "Suggest a shop" },
         items: [
           { fa: "نام مغازه و آنچه می‌فروشد", en: "Shop name and what it sells" },
           { fa: "جای تقریبی و ساعت کار", en: "Rough location and opening hours" },
@@ -523,6 +544,7 @@ export const sections: Section[] = [
       {
         t: "notice",
         title: { fa: "برای تکمیل این صفحه بفرستید", en: "To fill in this page, send" },
+        action: { fa: "فرستادن اطلاعات", en: "Send information" },
         items: [
           { fa: "خانه‌ی بهداشت یا درمانگاه روستا و روزهای حضور پزشک", en: "Village health house or clinic, and doctor's days" },
           { fa: "بیمارستان مردم سُه برای کار جدی، با شهر و نشانی", en: "Hospital used for serious care, with town and address" },
@@ -573,7 +595,11 @@ export const sections: Section[] = [
     },
     blocks: [
       { t: "p", text: { fa: "فیسبوک روستا «soh.ir» را وب‌سایت خود نوشته، ولی در آذر ۱۴۰۵ باز نشد. وب‌سایت رسمی دیگری نیافتیم.", en: "The village Facebook page lists “soh.ir”, which did not load in Nov 2026. No other official site found." } },
-      { t: "links", items: [
+      { t: "links", groups: [
+        { title: { fa: "منابع مرجع", en: "Reference sources" }, hosts: ["wikipedia.org", "wikidata.org", "etnopedia.org"] },
+        { title: { fa: "سفر، خبر و تاریخ", en: "Travel, news and history" }, hosts: [] },
+        { title: { fa: "کانال‌ها و شبکه‌های اجتماعی", en: "Social pages and channels" }, hosts: ["instagram.com", "facebook.com", "t.me"] },
+      ], items: [
         { name: { fa: "ویکی‌پدیای فارسی: سه (شاهین‌شهر)", en: "Persian Wikipedia: Soh" }, url: "https://fa.wikipedia.org/wiki/%D8%B3%D9%87_(%D8%B4%D8%A7%D9%87%DB%8C%D9%86%E2%80%8C%D8%B4%D9%87%D8%B1_%D9%88_%D9%85%DB%8C%D9%85%D9%87)", note: { fa: "تاریخ، اقتصاد، چهره‌ها", en: "History, economy, people" } },
         { name: { fa: "ویکی‌پدیای انگلیسی: Soh, Shahinshahr", en: "English Wikipedia: Soh, Shahinshahr" }, url: "https://en.wikipedia.org/wiki/Soh,_Shahinshahr", note: { fa: "جمعیت (سرشماری)", en: "Census population" } },
         { name: { fa: "ویکی‌داده Q5955889", en: "Wikidata Q5955889" }, url: "https://www.wikidata.org/wiki/Q5955889", note: { fa: "داده‌ی ساختاریافته", en: "Structured data" } },
@@ -650,7 +676,6 @@ export const sections: Section[] = [
       en: "Ask the village for what you need, and offer what you have.",
     },
     blocks: [
-      { t: "p", text: { fa: "مثل تابلوی نیازمندی‌های روستاست. وارد شوید و نیاز یا پیشنهادتان را بنویسید. آگهی‌ها بی‌درنگ و بدون بررسی مدیر منتشر می‌شوند؛ شماره‌ی تماس فقط با اجازه‌ی شما دیده می‌شود.", en: "Like the village notice board. Log in and write your need or offer. Posts go live without an admin check; your number is shown only with permission." } },
       { t: "tags", label: { fa: "نمونه‌ی نیازمندی‌ها", en: "Examples of what people ask for" }, items: [
         { fa: "اتاق یا خانه برای اقامت", en: "A room or house to stay" },
         { fa: "راننده یا وسیله‌ی رفت‌وآمد", en: "A driver or a ride" },
@@ -678,7 +703,7 @@ export const sections: Section[] = [
       en: "Work in and around Soh, and people seeking work.",
     },
     blocks: [
-      { t: "p", text: { fa: "کشاورزی و دامداری پایه‌ی کار روستاست (بررسی ۱۳۸۶: حدود ۸۶٪ اهالی کشاورزند). گردشگری، مرمت و صنایع دستی می‌توانند رشد کنند. کار یا کارگر می‌خواهید؟ وارد شوید و آگهی بگذارید.", en: "Farming and livestock anchor local work (2007–08 survey: about 86% of residents farmed). Tourism, restoration and crafts could grow. Need work or workers? Log in and post." } },
+      { t: "p", text: { fa: "کشاورزی و دامداری پایه‌ی کار روستاست (بررسی ۱۳۸۶: حدود ۸۶٪ اهالی کشاورزند). گردشگری، مرمت و صنایع دستی می‌توانند رشد کنند.", en: "Farming and livestock anchor local work (2007–08 survey: about 86% of residents farmed). Tourism, restoration and crafts could grow." } },
       { t: "cards", items: [
         { title: { fa: "باغ و کشاورزی", en: "Orchards and farming" }, text: { fa: "سیب، گردو، بادام و غلات؛ کار فصلی هرس، آبیاری و برداشت.", en: "Apples, walnuts, almonds, grain. Seasonal pruning, irrigation, harvest." }, status: "reported", source: "FA Wikipedia, Kojaro" },
         { title: { fa: "قالی‌بافی و صنایع دستی", en: "Carpets and crafts" }, text: { fa: "قالی جوشقانی، گیوه، چادرشب، گلدوزی و سبد بید؛ فروش در بازار اصفهان و تهران.", en: "Joshaqani carpets, giveh, chadorshab, embroidery, willow baskets; sold in Isfahan and Tehran bazaars." }, status: "reported", source: "Kojaro" },
@@ -706,8 +731,8 @@ export const contact = {
     en: "Soh's people complete this site. Send what you know; it is checked first.",
   } satisfies L,
   pending: {
-    fa: "راه ارسال به‌زودی اضافه می‌شود. تا آن زمان به عضو خانواده‌ای که سایت را می‌گرداند بدهید.",
-    en: "A way to send will be added soon. Until then, pass it to the family member who runs this site.",
+    fa: "خاطره یا اصلاح را از فرم تماس بفرستید. فرم فقط متن می‌گیرد؛ عکس را به عضو خانواده‌ای که سایت را می‌گرداند بدهید، یا در پیام بپرسید چطور بفرستید.",
+    en: "Send memories or corrections through the contact form. It takes text only: pass photos to the family member who runs this site, or ask in your message how to send them.",
   } satisfies L,
 };
 
@@ -845,7 +870,7 @@ export const mapServices = [
   },
   {
     slug: "shop",
-    title: { fa: "خرید", en: "Where to buy" },
+    title: { fa: "محصولات محلی", en: "Local products" },
     text: {
       fa: "فهرست مغازه نیست؛ سیب، گردو، لبنیات و قالی جوشقانی است. فروشنده‌ی مشخصی پیدا نشد؛ از اهالی بپرسید.",
       en: "Not a shop list: apples, walnuts, dairy, Joshaqani carpets. No specific seller found; ask residents.",

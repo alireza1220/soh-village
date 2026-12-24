@@ -1,4 +1,5 @@
 import "@/styles/pages.css";
+import "@/styles/chrome.css";
 import Image from "next/image";
 import type { Locale } from "@/lib/i18n";
 import { photos, type Photo } from "@/lib/photos";

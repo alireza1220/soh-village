@@ -1,13 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import "@/styles/home.css";
 import "@/styles/news.css";
 import { Credit } from "@/components/credit";
-import { HeroSlideshow, type HeroSlide } from "@/components/home/hero-slideshow";
-import { YearList } from "@/components/home/year-list";
 import { Arrow } from "@/components/icons";
 import { VillageMap } from "@/components/map";
+import { PhotoFrame } from "@/components/photo-frame";
 import { LatestAds } from "@/components/home/latest-ads";
 import { HomeFeatured } from "@/components/news/home-featured";
 import { HomeLatest } from "@/components/news/home-latest";
@@ -15,158 +13,166 @@ import { HomeNews } from "@/components/news/home-news";
 import { HomeUrgent } from "@/components/news/home-urgent";
 import { SectionMark } from "@/components/section-mark";
 import {
-  entriesLabel, entryCount, findCard, hc, heroFiles, photoOf, planCards, statusLabel, yearRows,
+  entriesLabel, entryCount, findCard, hc, photoOf, planCards, statusLabel, yearRows,
 } from "@/lib/home-content";
-import { dirOf, hasLocale } from "@/lib/i18n";
+import { hasLocale, type L } from "@/lib/i18n";
 import { illustrationFor, illustrationSrc } from "@/lib/illustrations";
+import { resolveNav } from "@/lib/nav";
 import { population, sectionBySlug, sections, siteName, stats } from "@/lib/site";
+import { sourceLabel } from "@/lib/source-label";
+
+const T = {
+  headline: { fa: "سُه؛ روستای ما، پیوند ما", en: "Soh: our village, our connection" },
+  lead: { fa: "سایت جامعه‌ی روستای سُه، اصفهان؛ برای اهالی، سُهی‌های دور از روستا و مسافران.", en: "The community website of Soh village, Isfahan: for residents, people from Soh elsewhere, and visitors." },
+  news: { fa: "خبرهای روستا", en: "Village news" },
+  visit: { fa: "راهنمای سفر", en: "Plan a visit" },
+  share: { fa: "عکس یا خاطره‌ای دارید؟ مشارکت کنید", en: "Share a photo or memory" },
+  quick: { fa: "دسترسی سریع", en: "Quick links" },
+  illustration: { fa: "تصویرسازی", en: "Illustration" },
+} satisfies Record<string, L>;
+
+const QUICK = ["forum", "market", "map", "stores"];
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const dir = dirOf(lang);
   const href = (slug: string) => `/${lang}/${slug}`;
   const sec = (slug: string) => sectionBySlug(slug);
+  const navItems = resolveNav(lang).flatMap((g) => g.items);
+  const quick = QUICK.flatMap((slug) => navItems.find((i) => i.slug === slug) ?? []);
 
-  // Hero: only photos registered in photos.ts, so credit and licence are always known.
-  const heroPhotos = heroFiles.map((f) => photoOf(f)).filter((p): p is NonNullable<typeof p> => !!p).slice(0, 4);
-  const slides: HeroSlide[] = heroPhotos.map((p) => ({
-    src: `/photos/${p.file}`, alt: p.alt[lang], caption: p.caption[lang], credit: <Credit p={p} lang={lang} light />,
-  }));
-
+  // Only photos registered in photos.ts, so credit and licence are always known.
   const opening = photoOf("opening.jpg");
-  const mountain = photoOf("karkas-mountain.jpg");
-  const traditionsPhoto = photoOf("nakhl-gardani-mehriz.jpg", "karkas-peak.jpg");
 
-  // Big picture cards: History, Sights, Traditions.
-  const cardDefs: { slug: string; photo?: typeof opening }[] = [
-    { slug: "history", photo: opening },
-    { slug: "tourism", photo: mountain },
-    { slug: "traditions", photo: traditionsPhoto },
-  ];
-  const exploreCards = cardDefs.flatMap((d) => {
+  // Discover cards: History, Sights, Traditions. History and Traditions use illustrations, so the hero photo is not repeated.
+  const exploreCards = [
+    { slug: "history", photo: undefined, ill: illustrationFor("history") },
+    { slug: "tourism", photo: photoOf("karkas-mountain.jpg"), ill: undefined },
+    { slug: "traditions", photo: undefined, ill: illustrationFor("tasua") },
+  ].flatMap((d) => {
     const s = sec(d.slug);
-    if (!s || !d.photo) return [];
-    return [{ slug: d.slug, title: s.title[lang], count: entriesLabel(entryCount(d.slug), lang), photo: d.photo }];
+    const src = d.photo ? `/photos/${d.photo.file}` : d.ill ? illustrationSrc(d.ill) : undefined;
+    const alt = d.photo?.alt[lang] ?? d.ill?.alt[lang] ?? "";
+    if (!s || !src) return [];
+    return [{ slug: d.slug, title: s.title[lang], count: entriesLabel(entryCount(d.slug), lang), photo: d.photo, src, alt }];
   });
 
-  // Village-year rows and featured cards (text restated from existing sourced entries in site.ts).
+  // Traditions block: the Tasua account plus three rows (text restated from existing sourced entries in site.ts).
+  const tasua = findCard("traditions", "Tasua palm carrying");
   const yearItems = yearRows.map((r) => ({
-    id: r.id, filters: r.filters, big: r.big[lang], small: r.small[lang], title: r.title[lang], text: r.text[lang],
-    source: r.source[lang], sourceLabel: hc.sourceLabel[lang], wordy: r.wordy,
+    id: r.id, big: r.big[lang], small: r.small[lang], title: r.title[lang], text: r.text[lang],
+    source: r.source[lang], wordy: r.wordy,
     href: r.section === "population" ? "#population" : href(r.section),
   }));
-  const yearFilters = [
-    { id: "all", label: hc.fAll[lang] }, { id: "traditions", label: hc.fTraditions[lang] },
-    { id: "seasons", label: hc.fSeasons[lang] }, { id: "visit", label: hc.fVisit[lang] },
-  ];
-  const tasua = findCard("traditions", "Tasua palm carrying");
-  const caravanserai = (["history", "tourism"] as const).map((s) => findCard(s, "Soh Caravanserai")).find(Boolean);
-  const features = [
-    { key: "traditions", slug: "traditions", button: hc.cardTraditions[lang], photo: photoOf("nakhl-gardani-mehriz.jpg"), title: tasua?.title[lang] ?? sec("traditions")?.title[lang] ?? "", text: tasua?.text[lang] ?? sec("traditions")?.intro[lang] ?? "", status: tasua?.status, source: tasua?.source, ill: illustrationFor("tasua") },
-    { key: "history", slug: "history", button: hc.cardHistory[lang], photo: opening, title: caravanserai?.title[lang] ?? sec("history")?.title[lang] ?? "", text: caravanserai?.text[lang] ?? sec("history")?.intro[lang] ?? "", status: caravanserai?.status, source: caravanserai?.source, ill: undefined },
-  ];
 
-  // Guide cards: History, Words and dialect, Resources.
+  // Read-more cards: History, Words and dialect, Resources.
   const guide = [
-    { slug: "history", chip: { fa: "تاریخ", en: "History" }, photo: opening },
-    { slug: "words", chip: { fa: "زبان", en: "Language" }, photo: undefined },
-    { slug: "resources", chip: { fa: "منابع", en: "Sources" }, photo: undefined },
+    { slug: "history", chip: { fa: "تاریخ", en: "History" } },
+    { slug: "words", chip: { fa: "زبان", en: "Language" } },
+    { slug: "resources", chip: { fa: "منابع", en: "Sources" } },
   ];
 
   const max = Math.max(...population.map((p) => p.people));
 
   return (
     <>
-      <h1 className="sr-only">{siteName[lang]}</h1>
-
       {/* URGENT NEWS: main priority, very top (renders nothing when none) */}
       <HomeUrgent lang={lang} />
 
-      {slides.length > 0 && (
-        <HeroSlideshow
-          slides={slides}
-          numLocale={lang === "fa" ? "fa-IR" : "en-US"}
-          labels={{ region: hc.heroLabel[lang], pause: hc.pause[lang], play: hc.play[lang], slide: hc.slide[lang], of: hc.slideOf[lang], goTo: hc.goTo[lang] }}
-        />
-      )}
-
-      {/* LATEST NEWS + BLOG POSTS: the 3 newest, right below the hero (renders nothing when none) */}
-      <HomeLatest lang={lang} />
-
-      {/* WELCOME */}
-      <section className="section section--sage hm-welcome" aria-labelledby="hm-welcome-title">
-        <div className="wrap hm-welcome__grid">
-          <div className="panel hm-welcome__panel">
-            <p className="eyebrow">{hc.welcomeEyebrow[lang]}</p>
-            <h2 id="hm-welcome-title" className="hm-display">{hc.welcomeTitle[lang]}</h2>
-            <p>{hc.welcomeP1[lang]}</p>
-            <p>{hc.welcomeP2[lang]}</p>
+      {/* OPENING: who the site is for, and the next step */}
+      <section className="on-dark hm-intro" aria-labelledby="hm-intro-title">
+        <div className="wrap hm-intro__grid">
+          <div className="hm-intro__text">
+            <h1 id="hm-intro-title">{T.headline[lang]}</h1>
+            <p>{T.lead[lang]}</p>
+            <div className="hm-intro__buttons">
+              <Link href={href("news")} className="btn btn--light">{T.news[lang]}</Link>
+              <Link href={href("tourism")} className="btn btn--ghost">{T.visit[lang]}</Link>
+            </div>
+            <Link href={href("contribute")} className="hm-intro__share">{T.share[lang]} <Arrow /></Link>
           </div>
           {opening && (
-            <div className="hm-welcome__photo">
-              <div className="media-wrap">
-                <div className="media hm-welcome__media">
-                  <Image src={`/photos/${opening.file}`} alt={opening.alt[lang]} fill sizes="(max-width: 1023px) 100vw, 480px" className="object-cover" />
-                </div>
-                <p className="hm-welcome__credit"><Credit p={opening} lang={lang} light /></p>
-                <Link href={href("history")} className="btn btn--primary btn-corner">{hc.welcomeCta[lang]}</Link>
-              </div>
+            <div className="hm-intro__photo">
+              <PhotoFrame src={`/photos/${opening.file}`} optimize alt={opening.alt[lang]} sizes="(max-width: 899px) 100vw, 560px" lazy={false} />
+              <p className="hm-intro__credit"><Credit p={opening} lang={lang} light /></p>
             </div>
           )}
         </div>
       </section>
 
-      {/* EXPLORE + PLAN YOUR VISIT: picture cards */}
-      <section className="section" aria-labelledby="hm-explore-title">
-        <div className="wrap hm-explore">
-          <h2 id="hm-explore-title" className="sr-only">{hc.exploreEyebrow[lang]}</h2>
-          <ul className="hm-explore__main">
-            {exploreCards.map((c) => (
-              <li key={c.slug}>
-                <Link href={href(c.slug)} className="hm-tile hm-tile--big">
-                  <Image src={`/photos/${c.photo.file}`} alt={c.photo.alt[lang]} fill sizes="(max-width: 767px) 100vw, 400px" className="hm-tile__img" />
-                  <span className="hm-tile__text">
-                    <span className="hm-tile__title">{c.title}</span>
-                    <span className="hm-tile__meta">{c.count}</span>
-                  </span>
-                </Link>
-                <p className="hm-credit"><Credit p={c.photo} lang={lang} /></p>
-              </li>
-            ))}
-          </ul>
-          <h3 id="hm-plan-title" className="eyebrow hm-plan__title">{hc.planEyebrow[lang]}</h3>
-          <ul className="hm-explore__plan" aria-labelledby="hm-plan-title">
+      {/* QUICK LINKS */}
+      <nav className="wrap hm-quick" aria-label={T.quick[lang]}>
+        <ul>
+          {quick.map((q) => (
+            <li key={q.slug}><Link href={q.href}>{q.label} <Arrow /></Link></li>
+          ))}
+        </ul>
+      </nav>
+
+      {/* NEWS: the 3 newest posts, featured posts, upcoming events (each renders nothing when empty) */}
+      <HomeLatest lang={lang} />
+      <HomeFeatured lang={lang} />
+      <HomeNews lang={lang} />
+
+      {/* COMMUNITY: newest ads of the four boards, or one panel to post the first */}
+      <LatestAds lang={lang} />
+
+      {/* PLAN A VISIT */}
+      <section className="section section--mist" aria-labelledby="hm-plan-title">
+        <div className="wrap">
+          <div className="hm-head">
+            <h2 id="hm-plan-title" className="hm-display">{hc.planEyebrow[lang]}</h2>
+          </div>
+          <ul className="hm-plan">
             {planCards.map((c) => {
               const ill = c.ill ? illustrationFor(c.ill) : undefined;
               return (
                 <li key={c.slug}>
-                  <Link href={href(c.slug)} className="hm-tile">
+                  <Link href={href(c.slug)} className="hm-row">
                     {ill ? (
-                      <Image src={illustrationSrc(ill)} alt="" fill sizes="(max-width: 767px) 50vw, 240px" className="hm-tile__img" />
+                      <PhotoFrame className="hm-row__img" src={illustrationSrc(ill)} optimize alt="" sizes="(max-width: 1099px) 96px, 230px" />
                     ) : (
-                      <span className="hm-tile__mark" aria-hidden="true"><SectionMark slug={c.mark ?? c.slug} /></span>
+                      <span className="hm-row__img hm-row__mark" aria-hidden="true"><SectionMark slug={c.mark ?? c.slug} /></span>
                     )}
-                    <span className="hm-tile__text">
-                      <span className="hm-tile__title">{c.title[lang]}</span>
-                      <span className="hm-tile__meta">{c.text[lang]}</span>
+                    <span className="hm-row__text">
+                      <span className="hm-row__title">{c.title[lang]}</span>
+                      <span className="muted">{c.text[lang]}</span>
                     </span>
                   </Link>
                 </li>
               );
             })}
           </ul>
-          <Link href={href("tourism")} className="link-arrow">{hc.planViewAll[lang]} <Arrow /></Link>
+          <div className="hm-actions">
+            <Link href={href("tourism")} className="link-arrow">{hc.planViewAll[lang]} <Arrow /></Link>
+          </div>
         </div>
       </section>
 
-      {/* FEATURED POSTS: second priority band (renders nothing when none) */}
-      <HomeFeatured lang={lang} />
+      {/* DISCOVER */}
+      <section className="section" aria-labelledby="hm-explore-title">
+        <div className="wrap">
+          <div className="hm-head">
+            <h2 id="hm-explore-title" className="hm-display">{hc.exploreEyebrow[lang]}</h2>
+          </div>
+          <ul className="hm-discover">
+            {exploreCards.map((c) => (
+              <li key={c.slug}>
+                <Link href={href(c.slug)} className="hm-row">
+                  <PhotoFrame className="hm-row__img" src={c.src} optimize alt={c.alt} sizes="(max-width: 767px) 130px, 400px" />
+                  <span className="hm-row__text">
+                    <span className="hm-row__title">{c.title}</span>
+                    <span className="muted">{c.count}</span>
+                  </span>
+                </Link>
+                <p className="hm-credit">{c.photo ? <Credit p={c.photo} lang={lang} /> : T.illustration[lang]}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-      {/* NEWS AND EVENTS (renders nothing when nothing is published) */}
-      <HomeNews lang={lang} />
-
-      {/* VILLAGE YEAR */}
+      {/* TRADITIONS AND SEASONS */}
       <section className="section section--mist" aria-labelledby="hm-year-title">
         <div className="wrap">
           <div className="hm-head">
@@ -174,95 +180,34 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <h2 id="hm-year-title" className="hm-display hm-section-h">{hc.yearTitle[lang]}</h2>
             <p className="muted hm-head__intro">{hc.yearIntro[lang]}</p>
           </div>
-          <div className="hm-year">
-            <div className="hm-year__features">
-              {features.map((f) => (
-                <article key={f.key} className="feature-card">
-                  <div className="media-wrap">
-                    <div className="media" style={{ "--ar": "16 / 10" } as React.CSSProperties}>
-                      {f.photo ? (
-                        <Image src={`/photos/${f.photo.file}`} alt={f.photo.alt[lang]} fill sizes="(max-width: 1023px) 100vw, 600px" className="object-cover" />
-                      ) : f.ill ? (
-                        <>
-                          <Image src={illustrationSrc(f.ill)} alt={f.ill.alt[lang]} fill sizes="(max-width: 1023px) 100vw, 600px" className="object-cover" />
-                        </>
-                      ) : (
-                        <div className="hm-card__placeholder"><SectionMark slug={f.slug} /></div>
-                      )}
-                    </div>
-                    <Link href={href(f.slug)} className="btn btn--primary btn-corner">{f.button}</Link>
-                  </div>
-                  {f.photo && <p className="hm-credit"><Credit p={f.photo} lang={lang} /></p>}
-                  <h3>{f.title}</h3>
-                  <p className="hm-clamp">{f.text}</p>
-                  {(f.status || f.source) && (
-                    <p className="hm-source">
-                      {statusLabel(f.status, lang) && <span className="tag">{statusLabel(f.status, lang)}</span>}
-                      {f.source && <span> {hc.sourceLabel[lang]}: {f.source}</span>}
-                    </p>
-                  )}
-                </article>
-              ))}
-            </div>
-            <YearList
-              items={yearItems} filters={yearFilters} dir={dir} label={hc.filterLabel[lang]}
-              showing={hc.showing[lang]} of={hc.showingOf[lang]}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* WHAT IS NEW: newest ads of the four boards */}
-      <LatestAds lang={lang} />
-
-      {/* FROM THE GUIDE */}
-      <section className="section section--mist" aria-labelledby="hm-guide-title">
-        <div className="wrap">
-          <div className="hm-head">
-            <p className="eyebrow">{hc.guideEyebrow[lang]}</p>
-            <h2 id="hm-guide-title" className="hm-display hm-section-h">{hc.guideTitle[lang]}</h2>
-          </div>
-          <ul className="hm-cards">
-            {guide.map((g) => {
-              const s = sec(g.slug);
-              if (!s) return null;
-              return (
-                <li key={g.slug}>
-                  <article className="post-card hm-card">
-                    <div className="media hm-card__img" style={{ "--ar": "16 / 10" } as React.CSSProperties}>
-                      {g.photo ? (
-                        <Image src={`/photos/${g.photo.file}`} alt={g.photo.alt[lang]} fill sizes="(max-width: 767px) 100vw, 400px" className="object-cover" />
-                      ) : illustrationFor(g.slug) ? (
-                        <>
-                          <Image src={illustrationSrc(illustrationFor(g.slug)!)} alt={illustrationFor(g.slug)!.alt[lang]} fill sizes="(max-width: 767px) 100vw, 400px" className="object-cover" />
-                        </>
-                      ) : (
-                        <div className="hm-card__placeholder"><SectionMark slug={g.slug} /></div>
-                      )}
-                    </div>
-                    <div className="post-card__body">
-                      <p className="post-card__meta"><span className="tag">{g.chip[lang]}</span></p>
-                      <h3>{s.title[lang]}</h3>
-                      <p>{s.intro[lang]}</p>
-                      {g.photo && <p className="hm-credit"><Credit p={g.photo} lang={lang} /></p>}
-                      <Link href={href(g.slug)} className="link-arrow hm-card__more">{hc.readMore[lang]} <Arrow /></Link>
-                    </div>
-                  </article>
-                </li>
-              );
-            })}
+          <article className="hm-tasua">
+            <h3>{tasua?.title[lang] ?? sec("traditions")?.title[lang]}</h3>
+            <p>{tasua?.text[lang] ?? sec("traditions")?.intro[lang]}</p>
+            {(tasua?.status || tasua?.source) && (
+              <p className="hm-source">
+                {statusLabel(tasua.status, lang) && <span className="tag">{statusLabel(tasua.status, lang)}</span>}
+                {tasua.source && <span> {hc.sourceLabel[lang]}: {sourceLabel(tasua.source, lang)}</span>}
+              </p>
+            )}
+            <Link href={href("traditions")} className="link-arrow">{hc.cardTraditions[lang]} <Arrow /></Link>
+          </article>
+          <ul className="hm-year__rows">
+            {yearItems.map((r) => (
+              <li key={r.id}>
+                <Link href={r.href} className="navy-card hm-year__row">
+                  <span className={`date-block${r.wordy ? " hm-date--word" : ""}`}>
+                    <span className="date-block__big">{r.big}</span>
+                    <span className="date-block__small">{r.small}</span>
+                  </span>
+                  <span className="navy-card__body">
+                    <span className="navy-card__title">{r.title}</span>
+                    <span className="navy-card__meta">{r.text}</span>
+                    <span className="navy-card__source">{hc.sourceLabel[lang]}: {r.source}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
-          <div className="hm-actions">
-            <Link href={href("references")} className="btn btn--dark">{hc.guideAll[lang]}</Link>
-          </div>
-          <nav aria-label={hc.allSections[lang]} className="hm-allsections">
-            <p className="eyebrow">{hc.allSections[lang]}</p>
-            <ul>
-              {sections.map((s) => (
-                <li key={s.slug}><Link href={href(s.slug)} className="chip hm-chip">{s.title[lang]}</Link></li>
-              ))}
-            </ul>
-          </nav>
         </div>
       </section>
 
@@ -299,6 +244,45 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               <p className="hm-panel-note">{hc.popNote[lang]}</p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* READ MORE */}
+      <section className="section section--mist" aria-labelledby="hm-guide-title">
+        <div className="wrap">
+          <div className="hm-head">
+            <p className="eyebrow">{hc.guideEyebrow[lang]}</p>
+            <h2 id="hm-guide-title" className="hm-display hm-section-h">{hc.guideTitle[lang]}</h2>
+          </div>
+          <ul className="hm-cards">
+            {guide.map((g) => {
+              const s = sec(g.slug);
+              if (!s) return null;
+              return (
+                <li key={g.slug}>
+                  <article className="post-card hm-card">
+                    <div className="post-card__body">
+                      <p className="post-card__meta"><span className="tag">{g.chip[lang]}</span></p>
+                      <h3>{s.title[lang]}</h3>
+                      <p>{s.intro[lang]}</p>
+                      <Link href={href(g.slug)} className="link-arrow hm-card__more">{hc.readMore[lang]} <Arrow /></Link>
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hm-actions">
+            <Link href={href("references")} className="btn btn--dark">{hc.guideAll[lang]}</Link>
+          </div>
+          <nav aria-label={hc.allSections[lang]} className="hm-allsections">
+            <p className="eyebrow">{hc.allSections[lang]}</p>
+            <ul>
+              {sections.map((s) => (
+                <li key={s.slug}><Link href={href(s.slug)} className="chip hm-chip">{s.title[lang]}</Link></li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </section>
 

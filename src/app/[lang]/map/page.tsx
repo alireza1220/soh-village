@@ -5,7 +5,7 @@ import { MsBanner } from "@/components/ms-banner";
 import { Arrow } from "@/components/icons";
 import { MediaBlock } from "@/components/media-block";
 import { hasLocale, locales } from "@/lib/i18n";
-import { mapApproaches, mapRoad, mapServices } from "@/lib/site";
+import { mapApproaches, mapInfo, mapRoad, mapServices } from "@/lib/site";
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -25,9 +25,14 @@ export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
         intro={fa
           ? "جای روستا، راه رسیدن و خدمات."
           : "Where the village is, how to get there, and services."}
-      />
+      >
+        <div className="ms-maplinks">
+          <a className="btn btn--ghost" href={mapInfo.google} target="_blank" rel="noopener noreferrer">{fa ? "نقشه‌ی گوگل" : "Google Maps"}</a>
+          <a className="btn btn--ghost" href={mapInfo.osm} target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
+        </div>
+      </MsBanner>
       <div className="wrap ms-body">
-        <VillageMap lang={lang} />
+        <VillageMap lang={lang} links={false} />
 
         <section className="ms-block" aria-labelledby="road">
           <div className="ms-head ms-read">
@@ -51,17 +56,17 @@ export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
             <p className="eyebrow">{fa ? "مسیرها" : "Routes"}</p>
             <h2 id="approaches">{fa ? "دو سو تا سُه" : "Two ways in"}</h2>
           </div>
-          <div className="ms-two">
+          <div className="ms-list">
             {mapApproaches.map((area) => (
-              <section key={area.id} aria-labelledby={area.id}>
-                <h3 id={area.id} className="ms-h3">{area.title[lang]}</h3>
-                <MapFrame lang={lang} title={area.title[lang]} src={area.embed} href={area.href} caption={area.text[lang]} tall />
-              </section>
+              <details key={area.id} className="ms-details">
+                <summary><h3 id={area.id} className="ms-h3">{area.title[lang]}</h3></summary>
+                <div className="ms-details__body">
+                  <MapFrame title={area.title[lang]} src={area.embed} href={area.href} caption={area.text[lang]} tall />
+                </div>
+              </details>
             ))}
           </div>
         </section>
-
-        <MediaBlock section="map" lang={lang} />
 
         <section className="ms-block ms-read" aria-labelledby="services">
           <div className="ms-head">
@@ -87,6 +92,8 @@ export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
             ))}
           </div>
         </section>
+
+        <MediaBlock section="map" lang={lang} />
       </div>
     </article>
   );

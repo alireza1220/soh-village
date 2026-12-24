@@ -1,8 +1,10 @@
+import "@/styles/chrome.css";
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 import { resolveNav, ui } from "@/lib/nav";
 import { SocialLinks } from "@/components/social-links";
 import { LogoBlock } from "@/components/logo-block";
+import { Chevron } from "@/components/icons";
 
 /** Dark footer: emblem, description, social icons, four columns mirroring the nav groups, bottom bar. */
 export function SiteFooter({ lang }: { lang: Locale }) {
@@ -27,15 +29,22 @@ export function SiteFooter({ lang }: { lang: Locale }) {
             </div>
           ))}
         </nav>
+        {/* Phones: the same groups, closed until tapped (native details). Only one of the two is ever displayed. */}
+        <nav className="ft-acc" aria-label={ui.footerNav[lang]}>
+          {groups.map((g) => (
+            <details key={g.id}>
+              <summary>{g.label}<Chevron /></summary>
+              <ul className="site-footer__links">
+                {g.items.map((i) => <li key={i.href}><Link href={i.href}>{i.label}</Link></li>)}
+              </ul>
+            </details>
+          ))}
+        </nav>
       </div>
       <div className="site-footer__bottom">
         <div className="wrap site-footer__bottom-inner">
           <p>{ui.draft[lang]}</p>
           <ul>
-            <li><Link href={`/${lang}/news`}>{ui.news[lang]}</Link></li>
-            <li><Link href={`/${lang}/credits`}>{ui.credits[lang]}</Link></li>
-            <li><Link href={`/${lang}/contribute`}>{ui.contribute[lang]}</Link></li>
-            <li><Link href={`/${lang}/my`}>{ui.my[lang]}</Link></li>
             <li><Link href={`/${lang}/profile`}>{ui.profile[lang]}</Link></li>
           </ul>
         </div>

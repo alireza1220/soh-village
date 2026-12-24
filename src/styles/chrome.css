@@ -1,0 +1,60 @@
+/* Site chrome: top bar, header, footer, short banners, related pages.
+   Unlayered on purpose, so these win over the component layer in globals.css. */
+
+/* "+" button with its words */
+.ut-bar .cm__btn { inline-size: auto; gap: 8px; padding-inline: 6px; font: inherit; font-weight: 600; white-space: nowrap; }
+.ut-bar .cm__btn:hover { background: var(--panel-2); }
+.ut-bar .cm__btn > svg { inline-size: 26px; block-size: 26px; padding: 4px; flex: none; }
+
+/* Contribute stays visible in the header at every width */
+.hdr-contribute { white-space: nowrap; }
+
+/* Phone top bar: language, create, account. Social links live in the menu and the footer. */
+@media (max-width: 639px) {
+  .ut-bar .ut-social { display: none; }
+  .ut-bar .ut-link { padding-inline: 8px; white-space: nowrap; }
+  .ut-bar .acct:not(.acct--drawer) .acct__name { display: none; }
+  .site-header__inner { gap: 8px; }
+  .site-header__actions { gap: 0; }
+  .site-header .hdr-contribute { min-height: 40px; padding: 8px 10px; margin-inline-end: 2px; font-size: 13px; letter-spacing: 0; text-transform: none; }
+}
+
+/* Footer: columns from 640px, collapsible groups on phones */
+.ft-acc { display: none; }
+@media (min-width: 768px) { .site-footer .site-footer__cols { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 20px; } }
+@media (max-width: 639px) {
+  .site-footer .site-footer__cols { display: none; }
+  .ft-acc { display: block; }
+  .site-footer .site-footer__top { gap: 20px; padding-block: 32px 16px; }
+  .site-footer .site-footer__bottom-inner { padding-block: 12px; }
+}
+.ft-acc details { border-block-end: 1px solid var(--panel-2); }
+.ft-acc summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; color: var(--turq); font-weight: 700; font-size: 15px; }
+.ft-acc summary::-webkit-details-marker { display: none; }
+.ft-acc details[open] > summary .icon-chevron { transform: rotate(180deg); }
+.ft-acc .site-footer__links { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; padding-block-end: 8px; }
+
+/* Short banner: service, board, contact, contribute, map, photos, references, credits.
+   The photo credit sits under the text so it never covers it. */
+.page-banner.page-banner--slim { min-height: 0; flex-direction: column; align-items: stretch; }
+.page-banner.page-banner--slim .page-banner__inner { padding-block: 16px; }
+.page-banner.page-banner--slim h1 { margin-block-start: 4px; font-size: clamp(26px, 4vw, 36px); }
+.page-banner.page-banner--slim .page-banner__intro { margin-block-start: 12px; font-size: 15px; line-height: 1.6; }
+.page-banner.page-banner--slim .page-banner__credit {
+  order: 2; position: relative; inset: auto; align-self: flex-end; max-width: 100%; padding: 0 var(--gutter) 6px; background: none; font-size: 11px; line-height: 1.5; text-align: end;
+}
+
+/* Related pages */
+.rel-pages { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .rel-pages { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+.rel-pages li { display: flex; }
+.rel-pages .rel-pages__link { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* Five menu groups on narrow desktops: no wrapping, and the emblem alone names the site */
+.nav-primary .nav-trigger { white-space: nowrap; }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .site-header .site-title { display: none; }
+  .site-header__inner { gap: 12px; }
+  .nav-primary .nav-trigger { padding-inline: 9px; }
+  .nav-primary .nav-trigger::after { inset-inline: 9px; }
+}

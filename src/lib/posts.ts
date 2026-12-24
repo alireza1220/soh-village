@@ -98,7 +98,7 @@ export type PostRowPatch = {
 export type PostError = "bad_fields" | "bad_priority" | "bad_cover" | "bad_kind" | "title_required" | "bad_date" | "event_date_required" | "too_long";
 
 // Control characters and bidi controls are dropped from single-line fields; bodies keep newlines and tabs.
-const clipLine = (v: unknown, n: number) =>
+const clipLine = (v: unknown) =>
   typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[‪-‮⁦-⁩﻿]/g, "").replace(/\s+/g, " ").trim() : "";
 const clipBody = (v: unknown) =>
   typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/[‪-‮⁦-⁩﻿]/g, "").trim() : "";
@@ -135,7 +135,7 @@ export function parsePostInput(
   }
   for (const [key, col, max] of [["titleFa", "title_fa", POST_LIMITS.title], ["titleEn", "title_en", POST_LIMITS.title]] as const) {
     if (create || has(b, key)) {
-      const s = clipLine(b[key], max);
+      const s = clipLine(b[key]);
       if (s.length > max) return fail("too_long");
       v[col] = s;
     }
@@ -149,7 +149,7 @@ export function parsePostInput(
   }
   for (const [key, col] of [["placeFa", "place_fa"], ["placeEn", "place_en"]] as const) {
     if (create || has(b, key)) {
-      const s = b[key] === null ? "" : clipLine(b[key], POST_LIMITS.place);
+      const s = b[key] === null ? "" : clipLine(b[key]);
       if (s.length > POST_LIMITS.place) return fail("too_long");
       v[col] = s || null;
     }
@@ -168,7 +168,7 @@ export function parsePostInput(
   }
   for (const [key, col] of [["coverCaptionFa", "cover_caption_fa"], ["coverCaptionEn", "cover_caption_en"]] as const) {
     if (has(b, key)) {
-      const c = b[key] === null ? "" : clipLine(b[key], POST_LIMITS.caption);
+      const c = b[key] === null ? "" : clipLine(b[key]);
       if (c.length > POST_LIMITS.caption) return fail("too_long");
       v[col] = c || null;
     }

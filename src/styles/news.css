@@ -47,3 +47,7 @@
 .nw-cap { margin-block-start: 8px; font-size: 14px; line-height: 1.6; color: var(--muted); }
 .nw-thumb { flex: none; align-self: flex-start; width: 120px; height: 90px; }
 @media (max-width: 479px) { .nw-thumb { order: -1; width: 100%; height: auto; } }
+
+/* /news only: a story card that stays readable on wide screens (the 4:3 cover keeps its ratio) */
+.nw-page .nw-list { max-width: 880px; }
+@media (max-width: 479px) { .nw-page .nw-filters { gap: 6px; margin-block-end: 20px; } .nw-page .nw-chip { padding-inline: 12px; font-size: 14px; } }

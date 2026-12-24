@@ -29,7 +29,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   return (
-    <html lang={lang} dir={dirOf(lang)} className={`${poppins.variable} ${fraunces.variable} ${vazir.variable}`}>
+    <html lang={lang} dir={dirOf(lang)} data-scroll-behavior="smooth" className={`${poppins.variable} ${fraunces.variable} ${vazir.variable}`}>
       <body lang={lang} className="min-h-screen flex flex-col">
         <a href="#main" className="skip-link">{ui.skip[lang]}</a>
         <SiteHeader lang={lang} />

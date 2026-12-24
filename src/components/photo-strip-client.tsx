@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import "@/styles/pages.css";
 import type { Locale } from "@/lib/i18n";
 import type { Photo, Shot } from "@/lib/photos";
@@ -15,6 +15,7 @@ import { SitePhotoUpload } from "./site-photo-upload";
 
 const T = {
   title: { fa: "عکس‌ها", en: "Photos" },
+  wanted: { fa: "عکس‌هایی که لازم داریم", en: "Photos we still need" },
   needed: { fa: "عکس لازم است: ", en: "Photo needed: " },
   remove: { fa: "برداشتن عکس", en: "Remove photo" },
   rmTitle: { fa: "این عکس برداشته شود؟", en: "Remove this photo?" },
@@ -22,6 +23,8 @@ const T = {
   rmGo: { fa: "بله، بردار", en: "Yes, remove" },
   forThis: { fa: "بارگذاری عکس برای این جعبه (مدیر)", en: "Upload a photo for this box (admin)" },
   another: { fa: "افزودن عکس دیگر (مدیر)", en: "Add another photo (admin)" },
+  above: { fa: "عکس‌هایی که برای جعبه‌ها فرستاده شده در بخش «عکس‌ها» دیده می‌شود.", en: "Photos sent for these boxes are shown under Photos." },
+  see: { fa: "دیدن عکس‌ها", en: "See them" },
   angles: { fa: "افزودن عکس‌های بیشتر از همین رویداد (مدیر)", en: "Add more photos of this event (admin)" },
   setLabel: { fa: "عکس‌های این رویداد", en: "Photos of this event" },
   nth: { fa: "عکس", en: "Photo" },
@@ -43,8 +46,12 @@ function StaticCard({ p, lang }: { p: Photo; lang: Locale }) {
   );
 }
 
-/** Photos of a section: the ones in the code, the ones admins uploaded (they fill the "photo needed" boxes first), then admin tools. */
-export function SectionPhotos({ section, lang, have, needed }: { section: string; lang: Locale; have: Photo[]; needed: Shot[] }) {
+/**
+ * Photos of a section around its content (`children`): above it the real photos (from the code and uploaded by admins,
+ * including those that filled a "photo needed" box); below it the boxes still waiting for a photo, and the admin tools.
+ * `after`: the real photos come below the content too, so the page opens with its text.
+ */
+export function SectionPhotos({ section, lang, have, needed, after, children }: { section: string; lang: Locale; have: Photo[]; needed: Shot[]; after?: boolean; children?: ReactNode }) {
   const prof = useProfile();
   const admin = prof.profile?.role === "admin";
   // The upload form of a "photo needed" box goes away with its first photo, so its errors are kept here.
@@ -55,31 +62,49 @@ export function SectionPhotos({ section, lang, have, needed }: { section: string
   const boxes = needed.map((s) => ({ s, mine: groupSitePhotos(uploaded.filter((u) => u.shotId === s.id)) }));
   const extras = groupSitePhotos(uploaded.filter((u) => !u.shotId || !needed.some((s) => s.id === u.shotId)));
   const stillNeeded = boxes.filter((b) => b.mine.length === 0);
-  if (have.length === 0 && uploaded.length === 0 && stillNeeded.length === 0 && !admin) return null;
+  const filled = boxes.flatMap((b) => b.mine);
+  const shown = [...filled, ...extras];
+
+  const band = (have.length > 0 || shown.length > 0) && (
+        <section className="section section--mist section--tight pg-photos" aria-labelledby="pg-photos-title">
+          <div className="wrap">
+            <h2 id="pg-photos-title" className="eyebrow pg-eyebrow">{T.title[lang]}</h2>
+            <ul className="pg-photos__grid">
+              {have.map((p) => <StaticCard key={p.file} p={p} lang={lang} />)}
+              {shown.map((set) => <li key={set[0].groupId ?? set[0].id} className="pg-up-li"><PhotoSet set={set} lang={lang} admin={admin} section={section} /></li>)}
+            </ul>
+          </div>
+        </section>
+      );
 
   return (
-    <section className="section section--mist section--tight pg-photos" aria-labelledby="pg-photos-title">
-      <div className="wrap">
-        <h2 id="pg-photos-title" className="eyebrow pg-eyebrow">{T.title[lang]}</h2>
-        {admin && problems && <p className="adm-msg adm-msg--bad adm-msg--lines" role="alert">{problems}</p>}
-        <ul className="pg-photos__grid">
-          {have.map((p) => <StaticCard key={p.file} p={p} lang={lang} />)}
-          {boxes.map(({ s, mine }) =>
-            mine.length > 0 ? mine.map((set) => <li key={set[0].groupId ?? set[0].id} className="pg-up-li"><PhotoSet set={set} lang={lang} admin={admin} section={section} /></li>) : (
-              <li key={s.id} className="pg-needed">
-                <b className="pg-needed__title">{T.needed[lang]}{s.title[lang]}</b>
-                <span className="pg-needed__detail">{s.detail[lang]}</span>
-                {admin && <SitePhotoUpload lang={lang} section={section} shotId={s.id} label={T.forThis[lang]} onProblems={setProblems} />}
-              </li>
-            ))}
-          {extras.map((set) => <li key={set[0].groupId ?? set[0].id} className="pg-up-li"><PhotoSet set={set} lang={lang} admin={admin} section={section} /></li>)}
-          {admin && (
-            <li className="pg-needed pg-needed--add">
-              <SitePhotoUpload lang={lang} section={section} label={T.another[lang]} />
-            </li>
-          )}
-        </ul>
-      </div>
-    </section>
+    <>
+      {!after && band}
+      {children}
+      {after && band}
+      {(stillNeeded.length > 0 || admin) && (
+        <section className="section section--tight pg-photos pg-photos--wanted" aria-labelledby="pg-wanted-title">
+          <div className="wrap">
+            <h2 id="pg-wanted-title" className="eyebrow pg-eyebrow">{stillNeeded.length > 0 ? T.wanted[lang] : T.title[lang]}</h2>
+            {admin && problems && <p className="adm-msg adm-msg--bad adm-msg--lines" role="alert">{problems}</p>}
+            {admin && filled.length > 0 && <p className="pg-wanted__note">{T.above[lang]} <a className="link" href="#pg-photos-title">{T.see[lang]}</a></p>}
+            <ul className="pg-photos__grid">
+              {stillNeeded.map(({ s }) => (
+                <li key={s.id} className="pg-needed">
+                  <b className="pg-needed__title">{T.needed[lang]}{s.title[lang]}</b>
+                  <span className="pg-needed__detail">{s.detail[lang]}</span>
+                  {admin && <SitePhotoUpload lang={lang} section={section} shotId={s.id} label={T.forThis[lang]} onProblems={setProblems} />}
+                </li>
+              ))}
+              {admin && (
+                <li className="pg-needed pg-needed--add">
+                  <SitePhotoUpload lang={lang} section={section} label={T.another[lang]} />
+                </li>
+              )}
+            </ul>
+          </div>
+        </section>
+      )}
+    </>
   );
 }

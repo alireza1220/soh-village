@@ -2,14 +2,16 @@ import "@/styles/pages.css";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Blocks, cardAnchors } from "@/components/blocks";
+import { Blocks, cardAnchors, tocGroups } from "@/components/blocks";
 import { PageBanner, bannerPhoto } from "@/components/page-banner";
 import { PhotoStrip } from "@/components/photo-strip";
 import { SectionPlaces } from "@/components/section-places";
 import { MarketBoard } from "@/components/market-board";
 import { AuthGate } from "@/components/auth-gate";
+import { KeepHashInView } from "@/components/keep-hash-in-view";
 import { ListingForm } from "@/components/listing-form";
 import { MediaBlock } from "@/components/media-block";
+import { RelatedPages } from "@/components/related-pages";
 import { Arrow } from "@/components/icons";
 import { illustrationFor } from "@/lib/illustrations";
 import { photos } from "@/lib/photos";
@@ -17,6 +19,11 @@ import { BOARDS, isBoard } from "@/lib/boards";
 import { hasLocale, locales } from "@/lib/i18n";
 import { mediaFor, withoutPreviewed } from "@/lib/media";
 import { sectionBySlug, sections } from "@/lib/site";
+
+/** Services, boards and the short food page open with a short header, so the useful part is on the first screen. */
+const COMPACT = new Set(["stay", "shop", "stores", "hospital", "banks", "market", "needs", "careers", "property", "food"]);
+/** Long reading pages: the text opens the page and the photo band follows it. */
+const PHOTOS_AFTER = new Set(["history", "traditions"]);
 
 export function generateStaticParams() {
   return locales.flatMap((lang) => sections.map((s) => ({ lang, section: s.slug })));
@@ -27,20 +34,39 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
   if (!hasLocale(lang)) notFound();
   const s = sectionBySlug(section);
   if (!s) notFound();
-  const index = sections.findIndex((item) => item.slug === s.slug);
-  const prev = index > 0 ? sections[index - 1] : undefined;
-  const next = index >= 0 && index < sections.length - 1 ? sections[index + 1] : undefined;
   // Videos and posts as previews; a link in this section's own link list that is now a preview is not shown twice.
   const media = mediaFor(s.slug, lang, s.blocks);
   const blocks = withoutPreviewed(s.blocks, media);
   const anchors = cardAnchors(s.blocks);
   const board = isBoard(s.slug) ? s.slug : null;
   const hasToc = anchors.length >= 4;
-  const tocAnchors = media.length > 0 ? [...anchors, { id: `media-${s.slug}`, title: { fa: "ویدیوها و پست‌ها", en: "Videos and posts" } }] : anchors;
+  const toc = [...tocGroups(s.blocks), ...(media.length > 0 ? [{ label: undefined, items: [{ id: `media-${s.slug}`, title: { fa: "ویدیوها و پست‌ها", en: "Videos and posts" } }] }] : [])];
+  const tocTitle = lang === "fa" ? "در این صفحه" : "On this page";
+  const tocList = (
+    <ul className="pg-toc__list">
+      {toc.flatMap((group, i) => [
+        ...(group.label ? [<li key={`g${i}`} className="pg-toc__group">{group.label[lang]}</li>] : []),
+        ...group.items.map((a) => <li key={a.id}><a href={`#${a.id}`}>{a.title[lang]}</a></li>),
+      ])}
+    </ul>
+  );
+  // On a phone the list is closed until asked for. Desktop keeps the sidebar.
+  const tocPhone = hasToc && (
+    <details className="pg-toc-m">
+      <summary>{tocTitle}</summary>
+      <nav aria-label={tocTitle}>{tocList}</nav>
+    </details>
+  );
+  // Read before the photos: tourism's short orientation; the dialect page's introduction and way to help.
+  const lead = s.slug === "tourism" ? blocks.slice(0, 2) : s.slug === "words" ? blocks.filter((b) => b.t !== "links") : [];
+  // The requests board shows its examples itself: inside the invitation while it is empty, under the ads after that.
+  const examples = s.slug === "needs" ? blocks.find((b) => b.t === "tags") : undefined;
+  const rest = blocks.filter((b) => !lead.includes(b) && b !== examples);
+  const compact = COMPACT.has(s.slug);
   // A real photo of the section wins; else its illustration (labelled); else the region fallback photo.
   const hasOwnPhoto = photos.some((p) => p.section === s.slug);
   const illustration = hasOwnPhoto ? undefined : illustrationFor(s.slug);
-  const photo = illustration ? undefined : bannerPhoto(s.slug);
+  const photo = illustration || compact ? undefined : bannerPhoto(s.slug);
   // The banner uses the section's own first photo; PhotoStrip then skips it so it is not shown twice.
   const bannerIsSectionPhoto = !!photo && photo.section === s.slug;
   return (
@@ -50,22 +76,27 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
         title={s.title[lang]}
         intro={s.intro[lang]}
         photo={photo}
-        illustration={illustration}
+        illustration={compact ? undefined : illustration}
+        compact={compact}
         crumbs={[{ label: lang === "fa" ? "خانه" : "Home", href: `/${lang}` }, { label: s.title[lang] }]}
       />
-      <PhotoStrip section={s.slug} lang={lang} skipFirst={bannerIsSectionPhoto} />
+      {lead.length > 0 && (
+        <div className="section section--tight pg-lead-band">
+          <div className="wrap pg-lead"><Blocks blocks={lead} lang={lang} /></div>
+        </div>
+      )}
+      <PhotoStrip section={s.slug} lang={lang} skipFirst={bannerIsSectionPhoto} after={PHOTOS_AFTER.has(s.slug)}>
       <div className="section pg-content">
         <div className={`wrap pg-layout${hasToc ? " pg-layout--toc" : ""}`}>
           {hasToc && (
             <nav className="pg-toc" aria-labelledby="pg-toc-title">
-              <p id="pg-toc-title" className="eyebrow pg-eyebrow">{lang === "fa" ? "در این صفحه" : "On this page"}</p>
-              <ul className="pg-toc__list">
-                {tocAnchors.map((a) => <li key={a.id}><a href={`#${a.id}`}>{a.title[lang]}</a></li>)}
-              </ul>
+              <p id="pg-toc-title" className="eyebrow pg-eyebrow">{tocTitle}</p>
+              {tocList}
             </nav>
           )}
           <div className="pg-main">
-            {board && <MarketBoard lang={lang} board={board} />}
+            {!board && tocPhone}
+            {board && <MarketBoard lang={lang} board={board} examples={examples} />}
             {board && (
               <p className="brd-myads">
                 <Link className="link-arrow" href={`/${lang}/my`}>
@@ -73,7 +104,13 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
                 </Link>
               </p>
             )}
-            <Blocks blocks={blocks} lang={lang} section={s.slug} />
+            {board && hasToc && (
+              <>
+                <h2 className="pg-h pg-h--guide">{lang === "fa" ? "راهنمای کارها در سُه" : "Guide to work in Soh"}</h2>
+                {tocPhone}
+              </>
+            )}
+            <Blocks blocks={rest} lang={lang} section={s.slug} />
             {!board && <SectionPlaces section={s.slug} lang={lang} />}
             <MediaBlock section={s.slug} lang={lang} items={media} />
             {board && (
@@ -87,27 +124,9 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
           </div>
         </div>
       </div>
-      <section className="section section--mist section--tight pg-pager-band">
-        <div className="wrap">
-          <nav aria-label={lang === "fa" ? "بخش‌های دیگر" : "Other sections"}>
-            <p className="eyebrow pg-eyebrow">{lang === "fa" ? "بخش‌های دیگر" : "More from the guide"}</p>
-            <div className="pg-pager">
-              {prev ? (
-                <Link href={`/${lang}/${prev.slug}`} className="pg-pager__link" rel="prev">
-                  <span className="pg-pager__label"><Arrow className="pg-flip" />{lang === "fa" ? "بخش پیش" : "Previous"}</span>
-                  <span className="pg-pager__title">{prev.title[lang]}</span>
-                </Link>
-              ) : <span />}
-              {next ? (
-                <Link href={`/${lang}/${next.slug}`} className="pg-pager__link pg-pager__link--next" rel="next">
-                  <span className="pg-pager__label">{lang === "fa" ? "بخش بعد" : "Next"}<Arrow /></span>
-                  <span className="pg-pager__title">{next.title[lang]}</span>
-                </Link>
-              ) : <span />}
-            </div>
-          </nav>
-        </div>
-      </section>
+      </PhotoStrip>
+      <RelatedPages lang={lang} section={s.slug} />
+      <KeepHashInView />
     </article>
   );
 }

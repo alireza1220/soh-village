@@ -1,6 +1,6 @@
 "use client";
 // The Contact us form. Anyone can send; a logged-in visitor's name and email are filled in (they can change them).
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import "@/styles/forms.css";
 import type { Locale } from "@/lib/i18n";
 import { errorText } from "@/lib/api-errors";
@@ -41,6 +41,13 @@ export function ContactForm({ lang }: { lang: Locale }) {
   const hp = useRef<HTMLInputElement>(null);
   const headRef = useRef<HTMLHeadingElement>(null);
 
+  // A link may preselect the topic (?topic=share, used by the Contribute page).
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("topic");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
+    if (t && (CONTACT_TOPICS as readonly string[]).includes(t)) setTopic(t as ContactTopic);
+  }, []);
+
   // Defaults from the account (used until the person types something).
   const nameVal = name ?? (profile ? `${profile.firstName} ${profile.familyName}`.trim() : "");
   const emailVal = email ?? session?.user.email ?? "";
@@ -77,6 +84,7 @@ export function ContactForm({ lang }: { lang: Locale }) {
         <label className="label" htmlFor={`${uid}-n`}>{T.name[lang]}</label>
         <input id={`${uid}-n`} className="input" type="text" autoComplete="name" maxLength={CONTACT_LIMITS.name} value={nameVal} onChange={(e) => setName(e.target.value)} disabled={busy} />
       </div>
+      <p id={`${uid}-w`} className="field-hint">{T.way[lang]}</p>
       <div className="field">
         <label className="label" htmlFor={`${uid}-e`}>{T.email[lang]}</label>
         <input id={`${uid}-e`} className="input" type="email" dir="ltr" autoComplete="email" maxLength={CONTACT_LIMITS.email} value={emailVal} onChange={(e) => setEmail(e.target.value)} disabled={busy} aria-describedby={`${uid}-w`} />
@@ -84,7 +92,6 @@ export function ContactForm({ lang }: { lang: Locale }) {
       <div className="field">
         <label className="label" htmlFor={`${uid}-p`}>{T.phone[lang]}</label>
         <input id={`${uid}-p`} className="input" type="tel" dir="ltr" autoComplete="tel" maxLength={CONTACT_LIMITS.phone} value={phone} onChange={(e) => setPhone(e.target.value)} disabled={busy} aria-describedby={`${uid}-w`} />
-        <span id={`${uid}-w`} className="field-hint">{T.way[lang]}</span>
       </div>
       <div className="field">
         <label className="label" htmlFor={`${uid}-m`}>{T.message[lang]}</label>

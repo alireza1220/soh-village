@@ -104,7 +104,8 @@ export function NewsClient({ lang }: { lang: Locale }) {
       )}
       {showWritten && writtenList.length > 0 && (
         <section className="nw-section" aria-labelledby="nw-latest">
-          <h2 id="nw-latest" className="nw-h">{T.latest[lang]}</h2>
+          {/* the page banner already names this list; the heading shows only when events sit beside it */}
+          <h2 id="nw-latest" className={(showUpcoming && upcoming.length > 0) || (showPast && past.length > 0) ? "nw-h" : "sr-only"}>{T.latest[lang]}</h2>
           <ul className="nw-list">{writtenList.map(card)}</ul>
         </section>
       )}

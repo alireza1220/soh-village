@@ -83,10 +83,19 @@ export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGr
         </div>
         <p className="tab-count" role="status" aria-live="polite">{num(total)} {T.count[lang]}</p>
       </div>
+      {shown.length > 1 && (
+        <nav aria-label={fa ? "موضوع‌های گالری" : "Gallery topics"}>
+          <ul className="ms-jump">
+            {shown.map((g) => <li key={g.id}><a href={`#g-${g.id}`}>{g.title}</a></li>)}
+          </ul>
+        </nav>
+      )}
       {shown.length === 0 && <p className="notice">{T.none[lang]}</p>}
       {shown.map((g) => {
         const capped = g.media.length > MEDIA_CAP && !more[g.id];
         const media = capped ? g.media.slice(0, MEDIA_CAP) : g.media;
+        // a caption shared by several photos is printed once per topic; the enlarged view always has it
+        const repeated = g.photos.map((p, i) => g.photos.findIndex((x) => x.caption[lang] === p.caption[lang]) < i);
         return (
           <section key={g.id} className="ms-block" aria-labelledby={`g-${g.id}`}>
             <div className="ms-head">
@@ -94,14 +103,14 @@ export function Gallery({ groups: base, lang, titles = {} }: { groups: GalleryGr
               <h2 id={`g-${g.id}`}>{g.title}</h2>
             </div>
             <ul className="ms-tiles" id={`gl-${g.id}`}>
-              {g.photos.map((p) => (
+              {g.photos.map((p, i) => (
                 <li key={`${p.section}-${p.file}`} className="ms-tile">
                   <button type="button" onClick={() => setOpen(p)} className="ms-tile__btn" aria-label={(fa ? "بزرگ‌نمایی: " : "Enlarge: ") + p.alt[lang]}>
                     <PhotoFrame src={p.url ?? `/photos/${p.file}`} optimize={!p.url} alt={p.alt[lang]} className="ms-tile__img" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px" />
                     {p.scope === "region" && <span className="region-badge">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
                   </button>
                   <div className="ms-tile__body">
-                    {p.url ? <LongText text={p.caption[lang]} lang={lang} /> : <p>{p.caption[lang]}</p>}
+                    {repeated[i] ? null : p.url ? <LongText text={p.caption[lang]} lang={lang} /> : <p>{p.caption[lang]}</p>}
                     <Credit p={p} lang={lang} />
                   </div>
                 </li>

@@ -1,3 +1,4 @@
+import "@/styles/chrome.css";
 import Link from "next/link";
 import { dirOf, type Locale } from "@/lib/i18n";
 import { resolveNav, ui } from "@/lib/nav";
@@ -20,7 +21,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
         <div className="wrap ut-bar__inner">
           <div className="ut-bar__group"><LangSwitch lang={lang} /></div>
           <div className="ut-bar__group">
-            <span className="ut-bar__group" role="group" aria-label={ui.social[lang]}>
+            <span className="ut-bar__group ut-social" role="group" aria-label={ui.social[lang]}>
               <SocialLinks lang={lang} size={18} />
             </span>
             <CreateMenu lang={lang} />
@@ -35,7 +36,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
           <NavMenu groups={groups} label={ui.mainNav[lang]} dir={dirOf(lang)} />
           <div className="site-header__actions">
             <SiteSearch lang={lang} />
-            <Link href={`/${lang}/contribute`} className="btn btn--primary hidden sm:inline-flex">{ui.contribute[lang]}</Link>
+            <Link href={`/${lang}/contribute`} className="btn btn--primary hdr-contribute">{ui.contribute[lang]}</Link>
             <MobileDrawer
               lang={lang}
               groups={groups}

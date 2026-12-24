@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavGroup } from "@/lib/nav";
@@ -22,7 +22,8 @@ export function NavMenu({ groups, label, dir }: { groups: NavGroup[]; label: str
   const close = useCallback(() => setOpen(null), []);
   const triggers = () => Array.from(root.current?.querySelectorAll<HTMLButtonElement>("button.nav-trigger") ?? []);
 
-  useEffect(() => { close(); }, [pathname, close]);
+  // Close on navigation: the cleanup runs when the path changes and when Activity hides this layout.
+  useLayoutEffect(() => () => close(), [pathname, close]);
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (!open) return;

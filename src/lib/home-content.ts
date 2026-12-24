@@ -168,5 +168,5 @@ export const planCards: { slug: string; title: L; text: L; thumb: "map" | "mark"
   { slug: "stay", title: { fa: "کجا بمانیم", en: "Where to stay" }, text: { fa: "اقامت در سُه و اطراف", en: "Stays in and near Soh" }, thumb: "mark", mark: "stay", ill: "stay" },
   { slug: "banks", title: { fa: "بانک‌ها", en: "Banks" }, text: { fa: "بانک و خودپرداز نزدیک", en: "Banks and ATMs nearby" }, thumb: "mark", mark: "banks", ill: "banks" },
   { slug: "tourism", title: { fa: "بهترین زمان سفر", en: "Best time to visit" }, text: { fa: "بهار و اوایل تابستان", en: "Spring and early summer" }, thumb: "mark", mark: "tourism", ill: "tourism" },
-  { slug: "shop", title: { fa: "خرید", en: "Where to buy" }, text: { fa: "محصولات سُه", en: "What Soh grows and makes" }, thumb: "mark", mark: "shop", ill: "shop" },
+  { slug: "shop", title: { fa: "محصولات محلی", en: "Local products" }, text: { fa: "محصولات سُه", en: "What Soh grows and makes" }, thumb: "mark", mark: "shop", ill: "shop" },
 ];

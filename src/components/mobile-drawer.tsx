@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Locale } from "@/lib/i18n";
@@ -22,7 +22,8 @@ export function MobileDrawer({ lang, groups, labels }: { lang: Locale; groups: N
   const toggle = useRef<HTMLButtonElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => { setOpen(false); }, [pathname]);
+  // Close on navigation: the cleanup runs when the path changes and when Activity hides this layout.
+  useLayoutEffect(() => () => setOpen(false), [pathname]);
 
   // Scroll lock, initial focus, return focus on close, close when the viewport becomes desktop
   useEffect(() => {

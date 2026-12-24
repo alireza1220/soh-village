@@ -29,17 +29,17 @@ export default async function Contact({ params }: PageProps<"/[lang]/contact">) 
         intro={fa ? "پرسش، پیشنهاد یا گزارش مشکل دارید؟ برای ما بنویسید." : "A question, a suggestion or a problem to report? Write to us."}
       />
       <div className="wrap ms-body">
-        <section className="ms-block" aria-labelledby="cf-title">
+        <section className="ms-block cf-col" aria-labelledby="cf-title">
           <div className="ms-head">
             <p className="eyebrow">{fa ? "پیام" : "Message"}</p>
             <h2 id="cf-title">{fa ? "برای ما بنویسید" : "Send us a message"}</h2>
           </div>
-          <div className="cf-wrap"><ContactForm lang={lang} /></div>
+          <p className="notice">
+            {fa ? "عکس، خاطره یا اصلاح هم از همین فرم بفرستید. چه چیزی به کار می‌آید: " : "Photos, memories and corrections go through this form too. What helps: "}
+            <Link className="link-arrow" href={`/${lang}/contribute`}>{fa ? "مشارکت" : "Contribute"} <Arrow /></Link>
+          </p>
+          <ContactForm lang={lang} />
         </section>
-        <p className="notice ms-read">
-          {fa ? "برای فرستادن عکس، واژه یا اطلاعات درباره‌ی سُه، راهنمای " : "To send photos, words or information about Soh, see "}
-          <Link className="link-arrow" href={`/${lang}/contribute`}>{fa ? "مشارکت" : "Contribute"} <Arrow /></Link>
-        </p>
       </div>
     </article>
   );

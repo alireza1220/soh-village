@@ -2,8 +2,9 @@
    Tokens only; the few new tokens below are scoped to .mkb and .mkb-modal and follow the dark-mode token swap. */
 
 .mkb, .mkb-modal {
-  --radius-card: 16px;
-  --radius-pill: 999px;
+  /* same corners as the rest of the site */
+  --radius-card: var(--radius);
+  --radius-pill: var(--radius-sm);
   --mk-gap: 16px;
   /* Category tints (decorative backgrounds and icons; text never depends on them) */
   --mk-fruit: #d9534a; --mk-nuts: #a8743a; --mk-bread: #d99a2b; --mk-dairy: #4d8fd1; --mk-crafts: #8b5cb8;
@@ -60,7 +61,7 @@
 
 /* Filters */
 .mkb-filters { display: flex; flex-direction: column; gap: 12px; }
-.mkb-bar { display: flex; align-items: center; gap: 10px; }
+.mkb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .mkb-bar .mkb-seg:first-child { flex: 1 1 auto; min-inline-size: 0; max-inline-size: max-content; }
 .mkb-bar .mkb-seg:first-child .mkb-seg__b { flex: 1 1 auto; padding-inline: 10px; white-space: nowrap; font-size: 15px; }
 .mkb-bar__end { flex: none; }
@@ -81,7 +82,9 @@
 
 .mkb-cats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0 8px; }
 .mkb-cats__sep { display: none; }
-@media (max-width: 639px) { .mkb-cats { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding-block-end: 12px; } }
+.mkb-more-filters { display: none; }
+.mkb-more-filters[aria-expanded="true"] { background: var(--mist); }
+@media (max-width: 639px) { .mkb-more-filters { display: inline-flex; } .mkb-cats:not(.is-open) { display: none; } }
 .mkb-cats .mkb-toggle { flex: none; scroll-snap-align: start; white-space: nowrap; }
 .mkb-cat { flex: none; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 600; white-space: nowrap; transition: background-color .15s, border-color .15s, transform .15s; }
 .mkb-cat .mkb-i { color: var(--mk-c, var(--action)); }
@@ -161,6 +164,7 @@
 .mkb-state p { margin: 0; max-width: 46ch; color: var(--text); }
 .mkb-state--err { border-style: solid; border-color: var(--amber); }
 .mkb-state__icon { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--surface); color: var(--action); }
+.mkb-state .pg-tags__list { justify-content: center; }
 .mkb-more { display: flex; justify-content: center; }
 .mkb-source { margin: 0; font-size: 14px; color: var(--muted); }
 .mkb-skel { pointer-events: none; }

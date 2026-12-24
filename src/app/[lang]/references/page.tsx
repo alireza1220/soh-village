@@ -42,6 +42,28 @@ export default async function ReferencesPage({ params }: PageProps<"/[lang]/refe
       {body}
     </section>
   );
+  // the first few previews, the rest behind "Show more" (a link to a hidden one still opens it)
+  const previews = (platform: string) => {
+    const all = media.filter((m) => m.platform === platform);
+    const rest = all.slice(3);
+    return (
+      <>
+        <MediaList items={all.slice(0, 3)} lang={lang} />
+        {rest.length > 0 && (
+          <details className="ms-details">
+            <summary>{fa ? `نمایش بیشتر (${rest.length.toLocaleString("fa-IR")})` : `Show more (${rest.length})`}</summary>
+            <div className="ms-details__body"><MediaList items={rest} lang={lang} /></div>
+          </details>
+        )}
+      </>
+    );
+  };
+  const jumps = [
+    { id: "youtube", label: fa ? "یوتیوب" : "YouTube" },
+    { id: "facebook", label: fa ? "فیسبوک" : "Facebook" },
+    { id: "instagram", label: fa ? "اینستاگرام" : "Instagram" },
+    { id: "links-all", label: fa ? "پیوندهای تحقیق" : "Research links" },
+  ];
   return (
     <article className="ms-page">
       <MsBanner
@@ -60,26 +82,31 @@ export default async function ReferencesPage({ params }: PageProps<"/[lang]/refe
             {steps.map((s) => <li key={s.en}>{s[lang]}</li>)}
           </ol>
         </section>
+        <nav aria-label={fa ? "در این صفحه" : "On this page"}>
+          <ul className="ms-jump">
+            {jumps.map((j) => <li key={j.id}><a href={`#${j.id}`}>{j.label}</a></li>)}
+          </ul>
+        </nav>
         {sec(
           "youtube", fa ? "ویدیو" : "Video", fa ? "یوتیوب" : "YouTube",
           fa
             ? `جستجو در ${youtubeSearched.fa}. فقط فیلم‌های همین سُهِ میمه. SohiranTube همنام صفحه‌ی فیسبوک روستاست. شرح‌ها از روی عنوان است.`
             : `Searched ${youtubeSearched.en}. Only this Soh, near Meymeh. SohiranTube shares the village Facebook page's name. Notes follow titles.`,
-          <MediaList items={media.filter((m) => m.platform === "youtube")} lang={lang} />,
+          previews("youtube"),
         )}
         {sec(
           "facebook", fa ? "شبکه‌های اجتماعی" : "Social", fa ? "فیسبوک" : "Facebook",
           fa
             ? "صفحه‌ی «روستای تاریخی سُه» و ویدیوهای عنوان‌دار. شرح‌ها از روی عنوان است."
             : "The “historic village of Soh” page and its titled videos. Notes follow titles.",
-          <MediaList items={media.filter((m) => m.platform === "facebook")} lang={lang} />,
+          previews("facebook"),
         )}
         {sec(
           "instagram", fa ? "شبکه‌های اجتماعی" : "Social", fa ? "اینستاگرام" : "Instagram",
           fa
             ? "پست‌ها و ریل‌های \u2066@soh_village\u2069 درباره‌ی همین روستا. تصویر بازسازی‌شده یا ساخته‌ی هوش مصنوعی عکس تاریخی حساب نشده."
             : "Posts and reels from @soh_village about this village. Reconstructed or AI images are not treated as historical photos.",
-          <MediaList items={media.filter((m) => m.platform === "instagram")} lang={lang} />,
+          previews("instagram"),
         )}
         <section className="ms-block" aria-labelledby="links-all">
           <div className="ms-head">

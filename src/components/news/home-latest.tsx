@@ -2,13 +2,14 @@
 import { PhotoFrame } from "@/components/photo-frame";
 import Link from "next/link";
 import { Arrow } from "@/components/icons";
+import { PriorityIcon } from "@/lib/admin-icons";
 import type { L, Locale } from "@/lib/i18n";
 import { postText } from "@/lib/posts";
 import { latestPosts, useLivePosts } from "@/lib/use-live-posts";
-import { coverUrls, excerptOf, fmtPostDate, nt, postWhen } from "./news-common";
+import { coverUrls, excerptOf, fmtPostDate, nt, postWhen, priorityLabel } from "./news-common";
 
 const T = {
-  eyebrow: { fa: "تازه‌ها", en: "What's new" },
+  eyebrow: { fa: "خبرها", en: "News" },
   title: { fa: "تازه‌ترین خبرها و نوشته‌ها", en: "Latest news and blog posts" },
   read: { fa: "ادامه‌ی مطلب", en: "Read more" },
   all: { fa: "همه‌ی خبرها و نوشته‌ها", en: "All news and posts" },
@@ -39,6 +40,7 @@ export function HomeLatest({ lang }: { lang: Locale }) {
                   )}
                   <div className="hm-feat__body">
                     <p className="hm-feat__meta">
+                      {p.priority === "urgent" && <span className="nw-prio" data-priority="urgent"><PriorityIcon priority="urgent" size={16} />{priorityLabel.urgent[lang]}</span>}
                       <span className="tag">{nt[p.kind][lang]}</span>
                       <span className="muted">{fmtPostDate(postWhen(p), lang)}</span>
                     </p>

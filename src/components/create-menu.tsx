@@ -61,11 +61,10 @@ export function CreateMenu({ lang }: { lang: Locale }) {
         className="cm__btn"
         aria-expanded={open}
         aria-controls={`${id}-pop`}
-        aria-label={T.button[lang]}
-        title={T.button[lang]}
         onClick={() => setOpen((o) => !o)}
       >
         <PlusI size={20} />
+        <span>{T.button[lang]}</span>
       </button>
       {open && (
         <div className="cm__pop" id={`${id}-pop`} role="region" aria-label={T.button[lang]}>

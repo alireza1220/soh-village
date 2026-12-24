@@ -33,3 +33,7 @@
 .fo-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .fo-form .btn { min-block-size: 44px; }
 .fo-focus:focus { outline: none; }
+.fo-welcome { display: flex; flex-direction: column; gap: 10px; max-inline-size: 720px; padding: 24px 20px; background: var(--mist); border: 1px solid var(--line); border-block-start: 3px solid var(--turq); }
+.fo-welcome p { margin: 0; }
+.fo-welcome__label { font-size: 14px; font-weight: 600; color: var(--muted); }
+.fo-welcome ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-inline-start: 20px; list-style: disc; }

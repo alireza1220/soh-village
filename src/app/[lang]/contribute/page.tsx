@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ContributeCard } from "@/components/contribute-card";
 import { Arrow } from "@/components/icons";
 import { MsBanner } from "@/components/ms-banner";
 import { hasLocale, locales } from "@/lib/i18n";
@@ -19,22 +20,20 @@ export default async function Contribute({ params }: PageProps<"/[lang]/contribu
       <MsBanner lang={lang} file="opening.jpg" title={fa ? "مشارکت" : "Contribute"} intro={contact.note[lang]} />
       <div className="wrap ms-body">
         <div className="notice ms-read ms-channel" role="note">
-          {ch.url ? (
-            <p><a className="link" href={ch.url} target="_blank" rel="noopener noreferrer">{ch.label || ch.url}</a></p>
-          ) : (
-            <p>{contact.pending[lang]}</p>
-          )}
+          <p>{contact.pending[lang]}</p>
+          <p><Link className="btn btn--primary" href={`/${lang}/contact?topic=share`}>{fa ? "باز کردن فرم تماس" : "Open the contact form"}</Link></p>
+          {ch.url && <p><a className="link" href={ch.url} target="_blank" rel="noopener noreferrer">{ch.label || ch.url}</a></p>}
         </div>
         <section className="ms-block" aria-labelledby="send">
           <div className="ms-head">
             <p className="eyebrow">{fa ? "چه چیزی بفرستید" : "What to send"}</p>
             <h2 id="send">{fa ? "شش راه برای کمک" : "Six ways to help"}</h2>
           </div>
+          <noscript><style>{".ms-give__body{display:flex!important}"}</style></noscript>
           <ul className="ms-cards">
             {contribute.map((c) => (
               <li key={c.title.en}>
-                <section className="ms-give">
-                  <h3 className="ms-h3">{c.title[lang]}</h3>
+                <ContributeCard title={c.title[lang]}>
                   <p className="ms-give__lead">{fa ? "لطفاً بفرستید:" : "Please send:"}</p>
                   <ul>
                     {c.send.map((x) => <li key={x.en}>{x[lang]}</li>)}
@@ -42,7 +41,7 @@ export default async function Contribute({ params }: PageProps<"/[lang]/contribu
                   {c.title.en === "Photos" && (
                     <Link className="link-arrow" href={`/${lang}/photos`}>{fa ? "فهرست عکس‌هایی که لازم داریم" : "See the list of photos we need"} <Arrow /></Link>
                   )}
-                </section>
+                </ContributeCard>
               </li>
             ))}
           </ul>

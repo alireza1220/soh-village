@@ -3,6 +3,8 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import "@/styles/market.css";
 import "@/styles/market-board.css";
 import type { Locale } from "@/lib/i18n";
+import type { Block } from "@/lib/site";
+import { Blocks } from "./blocks";
 import { BOARDS, categoryLabel, typeLabel, type BoardId } from "@/lib/boards";
 import { listings as localListings, type Listing } from "@/lib/market";
 import { useLiveListings } from "@/lib/use-live-listings";
@@ -53,7 +55,7 @@ function buildUrl(f: Filters, ad: string | null, viewExplicit: boolean) {
   return window.location.pathname + (qs ? `?${qs}` : "") + (ad ? `#ad=${ad}` : "");
 }
 
-export function MarketBoard({ lang, board }: { lang: Locale; board: BoardId }) {
+export function MarketBoard({ lang, board , examples }: { lang: Locale; board: BoardId; examples?: Extract<Block, { t: "tags" }> }) {
   const cfg = BOARDS[board];
   const { listings: remote, status, reload } = useLiveListings(board);
   const [f, setF] = useState<Filters>(DEFAULTS);
@@ -183,6 +185,8 @@ export function MarketBoard({ lang, board }: { lang: Locale; board: BoardId }) {
   if (f.saved) chips.push({ key: "saved", label: T.saved[lang], patch: { saved: false } });
 
   const view = f.view;
+  // an empty (or still loading) board has nothing to filter or sort
+  const hasAds = !loading && all.length > 0;
   const cardProps = { lang, board, today, toks, onToggleSave: toggleSave, onOpen: openAd };
   const postBtn = <a className="mkb-post" href="#pg-form-title"><PlusI size={20} />{cfg.postCta[lang]}</a>;
 
@@ -192,15 +196,16 @@ export function MarketBoard({ lang, board }: { lang: Locale; board: BoardId }) {
         <p className="mkb-intro">{cfg.intro[lang]}</p>
         <div className="mkb-top__row">
           <SearchBox lang={lang} board={board} value={f.q} onChange={(v) => set({ q: v })} />
-          {postBtn}
+          {/* the empty board has its own post button in the invitation below */}
+          {(loading || all.length > 0 || status === "error") && postBtn}
         </div>
       </div>
 
       <noscript><p className="mk-msg mk-msg--warn">{T.noJs[lang]} <a href={`/${lang}/contribute`}>{T.noJsLink[lang]}</a></p></noscript>
 
-      <FilterBar lang={lang} board={board} f={f} set={set} catCounts={catCounts} savedCount={saved.length} />
+      {hasAds && <FilterBar lang={lang} board={board} f={f} set={set} catCounts={catCounts} savedCount={saved.length} />}
 
-      <div className="mkb-summary">
+      {(loading || hasAds) && <div className="mkb-summary">
         <p className="mkb-summary__count" role="status" aria-live="polite">
           {loading ? T.loading[lang] : active ? filteredCount(shown.length, all.length) : countText(all.length)}
         </p>
@@ -212,8 +217,8 @@ export function MarketBoard({ lang, board }: { lang: Locale; board: BoardId }) {
             <li><button type="button" className="mkb-linkbtn" onClick={clearAll}>{T.clearAll[lang]}</button></li>
           </ul>
         )}
-        <SortSelect lang={lang} f={f} set={set} />
-      </div>
+        {hasAds && <SortSelect lang={lang} f={f} set={set} />}
+      </div>}
 
       {gone && <p className="mk-msg mk-msg--warn" role="status">{T.gone[lang]}</p>}
 
@@ -230,6 +235,7 @@ export function MarketBoard({ lang, board }: { lang: Locale; board: BoardId }) {
           <span className="mkb-state__icon"><CatIcon cat={cfg.categories[0].v} size={44} /></span>
           <h3>{cfg.empty.title[lang]}</h3>
           <p>{cfg.empty.text[lang]}</p>
+          {examples && <Blocks blocks={[examples]} lang={lang} />}
           {postBtn}
         </div>
       ) : shown.length === 0 ? (
@@ -259,6 +265,7 @@ export function MarketBoard({ lang, board }: { lang: Locale; board: BoardId }) {
 
       {status === "error" && all.length > 0 && <p className="mk-msg mk-msg--warn" role="alert">{T.errTitle[lang]}. <button type="button" className="mkb-linkbtn" onClick={reload}>{T.retry[lang]}</button></p>}
       <p className="mkb-source">{T.source[lang]}</p>
+      {examples && (loading || all.length > 0 || status === "error") && <Blocks blocks={[examples]} lang={lang} />}
 
       {open && (
         <MarketDetail

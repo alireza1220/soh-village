@@ -168,3 +168,41 @@
   .ms-tile:hover, .ms-give:hover { transform: none; }
 }
 .ms-lightbox__cap { max-block-size: 45vh; overflow: auto; }
+
+/* Guide: the rest of a link group */
+.ms-rest > summary { list-style: none; cursor: pointer; width: fit-content; }
+.ms-rest > summary::-webkit-details-marker { display: none; }
+.ms-rest[open] > summary { margin-block-end: 16px; }
+
+/* Contribute cards: fold on phones */
+.ms-give > .ms-h3 { margin: 0; }
+.ms-give__toggle { display: none; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.ms-give__toggle::after { content: "+"; font-size: 24px; color: var(--accent-text); }
+.ms-give__toggle[aria-expanded="true"]::after { content: "\2212"; }
+.ms-give__toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ms-give__body { display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 639px) {
+  .ms-give { height: auto; padding: 10px 16px; gap: 8px; } .ms-give.is-open { padding-block-end: 16px; } .ms-cards { gap: 12px; }
+  .ms-give__wide { display: none; } .ms-give__toggle { display: flex; }
+  .ms-give:not(.is-open) .ms-give__body { display: none; }
+}
+
+/* Jump links (gallery, guide) */
+.ms-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ms-jump a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--field-line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-weight: 600; text-decoration: none; }
+.ms-jump a:hover { background: var(--mist); }
+.ms-jump a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Gallery: long captions are folded short on tiles (full text in the enlarged view) */
+.ms-tile__body .lt__clip { max-block-size: 5em; }
+
+/* Map */
+.ms-maplinks { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
+.ms-details > summary .ms-h3 { font-size: 19px; }
+
+/* Credits */
+.ms-credits { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .ms-credits { grid-template-columns: 1fr 1fr; } }
+.ms-credits .ms-credit__thumb { width: 72px; min-height: 72px; }
+.ms-credits .ms-credit__body { padding: 8px 12px; font-size: 14px; }
+.ms-head h2[id^="g-"], .ms-head h2#youtube, .ms-head h2#facebook, .ms-head h2#instagram, .ms-head h2#links-all { scroll-margin-top: calc(var(--header-h) + 16px); }

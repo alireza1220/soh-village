@@ -12,7 +12,9 @@ const T = {
   empty: { fa: "پیوندی با این عبارت پیدا نشد.", en: "No link matches that." },
   count: { fa: "پیوند", en: "links" },
   comment: { fa: "نظر", en: "Comment" },
+  more: { fa: "نمایش بیشتر", en: "Show more" },
 };
+const FIRST = 3;
 
 export function ReferenceBrowser({ groups, lang }: { groups: RefGroup[]; lang: Locale }) {
   const [q, setQ] = useState("");
@@ -27,6 +29,17 @@ export function ReferenceBrowser({ groups, lang }: { groups: RefGroup[]; lang: L
       .filter((g) => g.items.length > 0);
   }, [groups, query]);
   const total = shown.reduce((n, g) => n + g.items.length, 0);
+
+  const row = (item: RefGroup["items"][number], index: number) => (
+    <li key={`${item.url}-${index}`} className="ms-ref">
+      <a href={item.url} target="_blank" rel="noopener noreferrer" dir="ltr">{item.url}</a>
+      <span className="ms-ref__label">
+        {T.comment[lang]}
+        {item.status ? <span className="chip">{statusLabel(item.status, lang)}</span> : null}
+      </span>
+      <p>{item.comment[lang]}</p>
+    </li>
+  );
 
   return (
     <div className="ms-block">
@@ -48,18 +61,13 @@ export function ReferenceBrowser({ groups, lang }: { groups: RefGroup[]; lang: L
       {shown.map((g) => (
         <section key={g.id} className="ms-block" aria-labelledby={g.id}>
           <div className="ms-head"><h2 id={g.id}>{g.title[lang]}</h2></div>
-          <ul className="ms-list">
-            {g.items.map((item, index) => (
-              <li key={`${item.url}-${index}`} className="ms-ref">
-                <a href={item.url} target="_blank" rel="noopener noreferrer" dir="ltr">{item.url}</a>
-                <span className="ms-ref__label">
-                  {T.comment[lang]}
-                  {item.status ? <span className="chip">{statusLabel(item.status, lang)}</span> : null}
-                </span>
-                <p>{item.comment[lang]}</p>
-              </li>
-            ))}
-          </ul>
+          <ul className="ms-list">{(query ? g.items : g.items.slice(0, FIRST)).map(row)}</ul>
+          {!query && g.items.length > FIRST && (
+            <details className="ms-rest">
+              <summary className="btn btn--ghost mp-more">{T.more[lang]} ({(g.items.length - FIRST).toLocaleString(lang === "fa" ? "fa-IR" : "en-US")})</summary>
+              <ul className="ms-list">{g.items.slice(FIRST).map(row)}</ul>
+            </details>
+          )}
         </section>
       ))}
     </div>

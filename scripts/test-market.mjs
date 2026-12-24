@@ -844,10 +844,10 @@ async function scenarioPublicView() {
   const U2 = await mkUser("pv2", { first: "Hidden", family: "Secretfamily2", phone: "09127654322", show: false });
   const U3 = await mkUser("pv3", { profile: false });
   const mkApproved = async (u, title, over = {}) => { const id = await mk(u, title, over); await admin(`approve?id=${id}`); return id; };
-  const hidden = await mkApproved(U1, "view-hidden-contact", { contactPublic: false, contactValue: "SECRET-HIDDEN" });
-  const defaultPrivate = await mkApproved(U1, "view-default-private");
+  await mkApproved(U1, "view-hidden-contact", { contactPublic: false, contactValue: "SECRET-HIDDEN" });
+  await mkApproved(U1, "view-default-private");
   const shown = await mkApproved(U1, "view-shown-contact", { contactPublic: true, contactValue: "SHOWN-123" });
-  const noName = await mkApproved(U2, "view-no-name");
+  await mkApproved(U2, "view-no-name");
   const noProfile = await mkApproved(U2, "view-no-profile");
   await admin(`set?id=${noProfile}&field=owner_id&value=${U3.id}`);
   const pend = await mk(U1, "view-pending", { contactPublic: true }); await admin(`set?id=${pend}&field=status&value=pending`); // legacy row
@@ -1168,7 +1168,7 @@ async function scenarioPages() {
 function scenarioSource() {
   section("source: manage codes retired, secrets");
   const files = [];
-  const walk = (dir) => { for (const n of readdirSync(dir)) { const p = join(dir, n); statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx|css|mjs)$/.test(n) && files.push(p); } };
+  const walk = (dir) => { for (const n of readdirSync(dir)) { const p = join(dir, n); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|tsx|css|mjs)$/.test(n)) files.push(p); } };
   walk(join(ROOT, "src"));
   const isComment = (l) => /^\s*(\/\/|\*|\/\*)/.test(l);
   const hits = (re) => files.flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => re.test(l) && !isComment(l)).map((l) => `${f.slice(ROOT.length + 1)}: ${l.trim().slice(0, 80)}`));
