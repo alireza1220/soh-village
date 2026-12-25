@@ -4,7 +4,7 @@
 // What it emulates (it is NOT the real database; review the SQL files by hand and try them once in the real SQL Editor):
 //   Auth     signup (Confirm email switchable), token grant_type=password and refresh_token, otp (magic link), recover, user GET/PUT.
 //            Tokens are "tok-<email>" and refresh tokens "ref-<email>", so test code can mint a session for any email without signing up.
-//   REST     tables listings, profiles (with role), posts, rate_events (service key only; the anon key gets 401) and the views public_listings + public_posts (anon allowed).
+//   REST     tables listings, profiles (with role), posts, dialect_entries (+ view public_dialect_entries), rate_events (service key only; the anon key gets 401) and the views public_listings + public_posts (anon allowed).
 //            Filters: eq neq gt gte lt lte in is like ilike and or=(...); order, limit, offset, Range, Prefer count=exact / return=representation.
 //            Unknown columns are refused like PostgREST does. Check constraints and the owner_id insert trigger are emulated.
 //   Storage  buckets "listing-images" and "post-images" (600 KB, webp/jpeg) and "avatars" (20 KB, webp/jpeg): signed upload, public GET, list, remove.
@@ -36,7 +36,7 @@ const SVC = "svc-key";
 const ANON = "anon-key";
 const DAY = 86_400_000;
 
-const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [], forum_threads: [], forum_comments: [], forum_votes: [] };
+const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [], forum_threads: [], forum_comments: [], forum_votes: [], dialect_entries: [] };
 const resendMail = []; // mail the site "sent" through the Resend API (POST /__resend/emails)
 const resendState = { fail: null }; // HTTP status every send answers (e.g. 500), or null
 let rateSeq = 0;
@@ -57,6 +57,7 @@ const COLUMNS = {
   forum_threads: ["id", "author_id", "category", "title", "body", "status", "pinned", "locked", "created_at", "updated_at", "last_activity_at"],
   forum_comments: ["id", "thread_id", "author_id", "body", "status", "created_at"],
   forum_votes: ["user_id", "target_type", "target_id", "value", "created_at"],
+  dialect_entries: ["id", "author_id", "kind", "soh", "meaning_fa", "meaning_en", "note", "told_by", "status", "confirmed", "created_at", "updated_at"],
   site_places: ["id", "section", "title_fa", "title_en", "text_fa", "text_en", "status", "source", "author_id", "created_at", "updated_at"],
   playground_comments: ["id", "page_id", "author_id", "author_name", "quote", "body", "resolved", "created_at"],
 };
@@ -67,6 +68,7 @@ COLUMNS.public_site_photos = ["id", "section", "shot_id", "file", "width", "heig
 COLUMNS.public_site_places = ["id", "section", "title_fa", "title_en", "text_fa", "text_en", "status", "source", "created_at"];
 COLUMNS.public_forum_threads = ["id", "category", "title", "body", "author_name", "pinned", "locked", "created_at", "last_activity_at", "up", "down", "score", "comments"];
 COLUMNS.public_forum_comments = ["id", "thread_id", "body", "author_name", "created_at", "up", "down"];
+COLUMNS.public_dialect_entries = ["id", "kind", "soh", "meaning_fa", "meaning_en", "note", "told_by", "confirmed", "author_name", "created_at"];
 COLUMNS.public_posts = PUBLIC_POST_COLS; // the view: no author_id, no published flag, published rows only
 const TYPES = ["sell", "need", "service", "seeking", "hiring", "offer", "rent"];
 const BOARD_IDS = ["market", "careers", "needs", "property"];
@@ -209,7 +211,9 @@ const forumThreadsView = () => db.forum_threads.filter((t) => t.status === "open
   return { id: t.id, category: t.category, title: t.title, body: t.body, author_name: forumAuthor(t.author_id), pinned: t.pinned, locked: t.locked, created_at: t.created_at, last_activity_at: t.last_activity_at, up, down, score: up - down, comments: db.forum_comments.filter((c) => c.thread_id === t.id && c.status === "ok").length };
 });
 const forumCommentsView = () => db.forum_comments.filter((c) => c.status === "ok" && db.forum_threads.some((t) => t.id === c.thread_id && t.status === "open")).map((c) => ({ id: c.id, thread_id: c.thread_id, body: c.body, author_name: forumAuthor(c.author_id), created_at: c.created_at, up: voteCount("comment", c.id, 1), down: voteCount("comment", c.id, -1) }));
-const VIEWS = { public_forum_threads: forumThreadsView, public_forum_comments: forumCommentsView, public_listings: publicView, public_posts: postsView, public_site_photos: () => db.site_photos.map((r) => Object.fromEntries(COLUMNS.public_site_photos.map((c) => [c, r[c] ?? null]))),
+// public.public_dialect_entries (migration 018): visible entries only, first name only when shown on ads, never the author's id.
+const dialectView = () => db.dialect_entries.filter((r) => r.status === "ok").map((r) => Object.fromEntries(COLUMNS.public_dialect_entries.map((c) => [c, c === "author_name" ? forumAuthor(r.author_id) : r[c]])));
+const VIEWS = { public_dialect_entries: dialectView, public_forum_threads: forumThreadsView, public_forum_comments: forumCommentsView, public_listings: publicView, public_posts: postsView, public_site_photos: () => db.site_photos.map((r) => Object.fromEntries(COLUMNS.public_site_photos.map((c) => [c, r[c] ?? null]))),
   public_site_places: () => db.site_places.map((r) => Object.fromEntries(COLUMNS.public_site_places.map((c) => [c, r[c] ?? null]))) };
 
 function project(rows, select) {
@@ -303,6 +307,16 @@ const validForumComment = (r) => {
   if (!["ok", "removed"].includes(r.status)) return "status";
   return null;
 };
+const validDialect = (r) => { // migration 018
+  if (!["word", "sentence"].includes(r.kind)) return "kind";
+  if (typeof r.soh !== "string" || r.soh.length < 1 || r.soh.length > 500) return "soh";
+  for (const [k, max] of [["meaning_fa", 1000], ["meaning_en", 1000], ["note", 2000], ["told_by", 100]]) if (typeof r[k] !== "string" || r[k].length > max) return k;
+  if (!r.meaning_fa && !r.meaning_en) return "dialect_entries_meaning";
+  if (!["ok", "removed"].includes(r.status)) return "status";
+  if (typeof r.confirmed !== "boolean") return "confirmed";
+  if (r.author_id != null && !(typeof r.author_id === "string" && UUID_RE.test(r.author_id))) return "author_id";
+  return null;
+};
 const validComment = (r) => {
   if (typeof r.body !== "string" || r.body.length < 1 || r.body.length > 10000) return "body";
   if (r.quote != null && (typeof r.quote !== "string" || r.quote.length > 300)) return "quote";
@@ -337,7 +351,7 @@ async function rest(req, res, url) {
   const key = req.headers["apikey"];
   const bearer = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
   const isView = table in VIEWS;
-  if (!isView && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos", "site_places", "contact_requests", "forum_threads", "forum_comments", "forum_votes"].includes(table)) return send(res, 404, { message: "no such table" });
+  if (!isView && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos", "site_places", "contact_requests", "forum_threads", "forum_comments", "forum_votes", "dialect_entries"].includes(table)) return send(res, 404, { message: "no such table" });
   if (isView) {
     if (![SVC, ANON].includes(key)) return send(res, 401, { message: "Invalid API key" });
   } else if (key !== SVC || (bearer !== "" && bearer !== SVC)) {
@@ -425,6 +439,12 @@ async function rest(req, res, url) {
         if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
         if (!db.forum_threads.some((t) => t.id === row.thread_id)) return send(res, 409, { code: "23503", message: "violates foreign key constraint: forum_threads" });
         out.push(row);
+      } else if (table === "dialect_entries") {
+        const row = { author_id: null, meaning_fa: "", meaning_en: "", note: "", told_by: "", status: "ok", confirmed: false, created_at: now, updated_at: now, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID() };
+        const bad = validDialect(row);
+        if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
+        if (row.author_id && ![...users.values()].some((u) => u.id === row.author_id)) return send(res, 409, { code: "23503", message: "violates foreign key constraint: auth.users" });
+        out.push(row);
       } else if (table === "forum_votes") {
         const row = { ...it, created_at: now };
         if (!UUID_RE.test(String(row.user_id)) || !["thread", "comment"].includes(row.target_type) || !UUID_RE.test(String(row.target_id)) || ![1, -1].includes(row.value)) return send(res, 400, { code: "23514", message: "check violation: vote" });
@@ -487,7 +507,7 @@ async function rest(req, res, url) {
     const hit = db[table].filter((r) => matches(r, filters));
     for (const r of hit) {
       const merged = { ...r, ...body };
-      const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : table === "site_photos" ? validSitePhoto(merged) : table === "site_places" ? validSitePlace(merged) : table === "contact_requests" ? validContact(merged) : table === "forum_threads" ? validForumThread(merged) : table === "forum_comments" ? validForumComment(merged) : null;
+      const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : table === "site_photos" ? validSitePhoto(merged) : table === "site_places" ? validSitePlace(merged) : table === "contact_requests" ? validContact(merged) : table === "forum_threads" ? validForumThread(merged) : table === "forum_comments" ? validForumComment(merged) : table === "dialect_entries" ? validDialect(merged) : null;
       if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
     }
     for (const r of hit) {
@@ -819,6 +839,16 @@ function seed() {
   add({ board: "property", type: "rent", category: "house", title: "Small house for rent, spring and summer", quantity: "60 m²", price: "8,000,000 toman per month", area: "Soh centre", available: "Full title", details: "Two rooms, courtyard." }, 4, who.reza);
   add({ board: "property", type: "need", category: "plot", title: "دنبال زمین برای باغ", quantity: "حدود ۱۰۰۰ متر", area: "سه یا میمه", contact_public: false }, 0, who.sara);
   add({ board: "property", type: "sell", category: "shop", title: "مغازه کنار میدان", quantity: "۲۰ متر", price: "۲ میلیارد تومان", area: "سه، میدان", available: "شش‌دانگ" }, 3, who.reza);
+  // dialect: made-up demo entries only ("نمونه" = sample); NOT real Sohi words
+  [
+    { kind: "word", soh: "نمونه‌واژه‌ی یک", meaning_fa: "معنی نمونه (واژه‌ی ساختگی)", meaning_en: "Sample meaning (made-up word)", note: "این فقط یک نمونه‌ی آزمایشی است.", told_by: "گوینده‌ی نمونه", confirmed: true, author_id: who.maryam },
+    { kind: "word", soh: "نمونه‌واژه‌ی دو", meaning_fa: "معنی نمونه‌ی دوم", author_id: who.sara },
+    { kind: "sentence", soh: "این یک جمله‌ی نمونه است، نه سُهی واقعی.", meaning_en: "This is a sample sentence, not real Sohi.", author_id: who.reza },
+    { kind: "sentence", soh: "جمله‌ی نمونه‌ی دوم", meaning_fa: "معنی جمله‌ی نمونه", meaning_en: "Meaning of the sample sentence", confirmed: true, author_id: who.nobody },
+  ].forEach((e, n) => {
+    const at = new Date(Date.now() - (n + 1) * 3600_000).toISOString();
+    db.dialect_entries.push({ id: randomUUID(), meaning_fa: "", meaning_en: "", note: "", told_by: "", status: "ok", confirmed: false, created_at: at, updated_at: at, ...e });
+  });
 }
 if (process.env.MOCK_SEED) seed();
 
@@ -829,7 +859,7 @@ function admin(req, res, url) {
   const flag = (v) => v === "1" || v === "true";
   if (p === "/__admin/dump") {
     return send(res, 200, {
-      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places, contact_requests: db.contact_requests, resend_mail: resendMail, forum_threads: db.forum_threads, forum_comments: db.forum_comments, forum_votes: db.forum_votes,
+      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places, contact_requests: db.contact_requests, resend_mail: resendMail, forum_threads: db.forum_threads, forum_comments: db.forum_comments, forum_votes: db.forum_votes, dialect_entries: db.dialect_entries,
       users: [...users.values()].map((u) => ({ id: u.id, email: u.email, has_password: !!u.password, confirmed: u.confirmed })),
       otp: otpLog, mails, confirm_email: authState.confirm,
       storage: [...BUCKETS["listing-images"].store.keys()], avatars: [...BUCKETS.avatars.store.keys()], post_images: [...BUCKETS["post-images"].store.keys()], playground_images: [...BUCKETS["playground-images"].store.keys()], site_photos_files: [...BUCKETS["site-photos"].store.keys()],
@@ -843,7 +873,7 @@ function admin(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === "/__admin/reset") {
-    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; db.forum_threads.length = 0; db.forum_comments.length = 0; db.forum_votes.length = 0; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
+    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; db.forum_threads.length = 0; db.forum_comments.length = 0; db.forum_votes.length = 0; db.dialect_entries.length = 0; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
     for (const b of Object.values(BUCKETS)) b.store.clear();
     authState.fail = null;
     return send(res, 200, { ok: true });

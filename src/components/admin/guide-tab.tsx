@@ -79,6 +79,14 @@ const ITEMS: Item[] = [
     ],
   },
   {
+    title: { fa: "گویش سُهی (واژه‌ها و جمله‌ها)", en: "Soh dialect (words and sentences)" },
+    steps: [
+      { fa: "همه می‌توانند واژه‌ها و جمله‌ها را بخوانند؛ فقط اعضا (کسانی که وارد شده‌اند) می‌توانند اضافه کنند و مال خودشان را ویرایش یا حذف کنند.", en: "Everyone can read the words and sentences; only members (people who are logged in) can add them, and edit or delete their own." },
+      { fa: "هر مورد بی‌درنگ منتشر می‌شود و «تأییدنشده» است. در زبانه‌ی «گویش» بعد از اطمینان از درستی‌اش «تأیید» را بزنید. اگر فرستنده آن را ویرایش کند دوباره تأییدنشده می‌شود.", en: "Each entry goes live at once as not confirmed. In the “Dialect” tab press “Confirm” once you are sure it is right. If its author edits it, it becomes not confirmed again." },
+      { fa: "می‌توانید جستجو کنید و بر اساس وضعیت فهرست را محدود کنید. «برداشتن» آن را از چشم همه پنهان می‌کند (برمی‌گردانید) و «حذف کامل» برای همیشه پاک می‌کند.", en: "You can search and filter by status. “Remove” hides an entry from everyone (you can restore it) and “Delete for good” erases it." },
+    ],
+  },
+  {
     title: { fa: "کاربران (تأیید فروشنده و عکس پروفایل)", en: "Users (verified sellers and profile pictures)" },
     steps: [
       { fa: "نشانی را فقط مدیران می‌بینند. به دیدن فرد بروید، بررسی کنید، سپس «تأیید به‌عنوان فروشنده» را بزنید تا نشان تأیید کنار آگهی‌هایش بیاید.", en: "Only admins see the address. Visit the person, check them, then press “Mark as verified seller” to show the verified badge on their ads." },

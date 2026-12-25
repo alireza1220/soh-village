@@ -42,6 +42,9 @@ export const API_ERRORS = {
   too_many_threads: { fa: "امروز به اندازه‌ی کافی گفت‌وگو شروع کرده‌اید. فردا دوباره امتحان کنید.", en: "You have started enough conversations today. Try again tomorrow." },
   thread_locked: { fa: "این گفت‌وگو بسته شده و دیگر نظر نمی‌پذیرد.", en: "This conversation is closed to new comments." },
   thread_full: { fa: "این گفت‌وگو به حداکثر تعداد نظر رسیده است. یک گفت‌وگوی تازه شروع کنید.", en: "This conversation has reached its comment limit. Start a new one." },
+  dialect_soh_required: { fa: "واژه یا جمله‌ی سُهی را بنویسید.", en: "Write the word or sentence in Sohi." },
+  dialect_meaning_required: { fa: "معنی را بنویسید: فارسی، انگلیسی یا هر دو.", en: "Write the meaning in Persian, English or both." },
+  too_many_entries: { fa: "امروز خیلی چیزها اضافه کرده‌اید، دستتان درد نکند. بقیه را فردا بنویسید.", en: "You have added a lot today, thank you. Add the rest tomorrow." },
   bad_vote: { fa: "رأی درست نیست.", en: "That vote is not valid." },
   too_long: { fa: "متن از حد مجاز بلندتر است.", en: "That text is longer than allowed." },
   // ---- listing fields ----

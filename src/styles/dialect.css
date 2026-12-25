@@ -1,0 +1,35 @@
+/* Dialect words and sentences (prefix dl-). Tokens only; logical properties; 44px touch targets. */
+.dl-band + .pg-content { padding-block-start: 0; }
+.dl { display: flex; flex-direction: column; gap: 16px; max-inline-size: var(--reading); margin-inline: auto; min-inline-size: 0; }
+.dl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.dl-title { margin: 0; }
+.dl-head .btn, .dl-row .btn, .dl .notice .btn { min-block-size: 44px; display: inline-flex; align-items: center; }
+.dl-add { display: flex; flex-direction: column; gap: 16px; padding: 20px 16px; background: var(--mist); border: 1px solid var(--line); border-block-start: 3px solid var(--turq); scroll-margin-block-start: 96px; }
+@media (min-width: 768px) { .dl-add { padding: 28px 32px; } }
+.dl-h { margin: 0; font-size: 20px; color: var(--ink); scroll-margin-block-start: 112px; }
+.dl-form { display: flex; flex-direction: column; gap: 14px; min-inline-size: 0; }
+.dl-kinds { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; border: 0; }
+.dl-kinds legend { margin-block-end: 4px; padding: 0; }
+.dl-kind { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; cursor: pointer; }
+.dl-kind input { inline-size: 20px; block-size: 20px; margin: 0; accent-color: var(--action); }
+.dl-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 640px) { .dl-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dl-short { min-block-size: 0; }
+.dl-one { margin: 0; }
+.dl-done { margin: 0; font-weight: 600; color: var(--accent-text); }
+.dl-done:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; }
+.dl-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.dl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dl-chips .tab[aria-pressed="true"] { background: var(--action); color: var(--on-action); }
+.dl-list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dl-card { display: flex; flex-direction: column; gap: 10px; min-inline-size: 0; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--line); overflow-wrap: anywhere; }
+.dl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; font-size: 14px; color: var(--muted); }
+.dl-soh { margin: 0; font-size: 21px; line-height: 1.6; color: var(--ink); }
+.dl-meanings { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.dl-meanings dt { font-size: 13px; font-weight: 600; color: var(--muted); }
+.dl-meanings dd { margin: 0; }
+/* These have dir="auto": align with the page, not with each text, so the text stays next to its label. */
+html[dir="rtl"] :is(.dl-soh, .dl-meanings dd) { text-align: right; }
+html[dir="ltr"] :is(.dl-soh, .dl-meanings dd) { text-align: left; }
+.dl-note { white-space: pre-line; }
+.dl-link { min-block-size: 44px; min-inline-size: 44px; padding: 0 4px; background: none; border: 0; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

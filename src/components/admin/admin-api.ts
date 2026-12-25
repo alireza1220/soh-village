@@ -3,14 +3,14 @@ import { authToken } from "@/lib/auth";
 import { postJson } from "@/components/listing-api";
 import { SITE_TZ } from "@/lib/posts";
 
-export type AdminResult = { ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string };
+export type AdminResult = { ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string; data?: Record<string, unknown> };
 
-export async function adminCall(route: "overview" | "listings" | "posts" | "users" | "playground" | "site-photos" | "site-places" | "requests" | "forum", body: Record<string, unknown>): Promise<AdminResult> {
+export async function adminCall(route: "overview" | "listings" | "posts" | "users" | "playground" | "site-photos" | "site-places" | "requests" | "forum" | "dialect", body: Record<string, unknown>): Promise<AdminResult> {
   const token = await authToken();
   if (!token) return { ok: false, status: 401, error: "unauthorized" };
   const r = await postJson(`/api/admin/${route}`, body, token);
   if (r.ok) return { ok: true, data: r.data };
-  return { ok: false, status: r.status, error: typeof r.data.error === "string" ? r.data.error : r.status === 403 ? "forbidden" : "store_failed" };
+  return { ok: false, status: r.status, data: r.data, error: typeof r.data.error === "string" ? r.data.error : r.status === 403 ? "forbidden" : "store_failed" };
 }
 
 /** Date-time for display in the reader's language (Persian calendar for fa; Gregorian for en), in the village time zone. */

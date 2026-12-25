@@ -29,7 +29,7 @@
 
 /* Filters */
 .adm-filters { display: grid; grid-template-columns: 1fr; gap: 12px; }
-@media (min-width: 720px) { .adm-filters { grid-template-columns: 180px 180px 1fr; align-items: end; } }
+@media (min-width: 720px) { .adm-filters { grid-template-columns: 180px 180px 1fr; align-items: end; } .adm-filters--one > .adm-filters__q { grid-column: 2 / -1; } } /* --one: a single select before the search */
 
 /* Cards */
 .adm-list { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 0; padding: 0; list-style: none; }

@@ -41,6 +41,9 @@ export default async function Contribute({ params }: PageProps<"/[lang]/contribu
                   {c.title.en === "Photos" && (
                     <Link className="link-arrow" href={`/${lang}/photos`}>{fa ? "فهرست عکس‌هایی که لازم داریم" : "See the list of photos we need"} <Arrow /></Link>
                   )}
+                  {c.title.en === "Words and dialect" && (
+                    <Link className="link-arrow" href={`/${lang}/words#add-word`}>{fa ? "خودتان واژه یا جمله اضافه کنید" : "Add a word or sentence yourself"} <Arrow /></Link>
+                  )}
                 </ContributeCard>
               </li>
             ))}

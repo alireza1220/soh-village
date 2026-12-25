@@ -21,6 +21,9 @@ Research: `research/all-links.md` is the master list of every URL found (relevan
 - **Money:** the site takes no payment and no commission. Buyer and seller agree and pay outside the site. Do not add checkout without legal advice (US sanctions rules on Iran; Iranian gateways need an Iranian business, e-Namad and usually Iranian hosting).
 - `database/supabase-listings.sql`: the complete fresh-install schema (listings, profiles, rate limits, public view, buckets, grants). `database/migrations/`: the upgrade steps in order (002 manage codes and login, 003 photos, 004 service-role grants, **005 accounts, profiles, avatars, boards; retires manage codes**). All safe to run again.
 
+## Soh dialect words and sentences (migration 018)
+Visitors read Sohi words and sentences with their meaning (Persian, English or both); logged-in members add, change and delete their own (no profile needed, 100 a day). An entry is live at once and marked "not confirmed" until an admin confirms it; editing it removes the mark again. **Run `database/migrations/018-dialect.sql` in Supabase > SQL Editor (after 017) BEFORE deploying this version of the site.** Contract: `src/lib/dialect.ts`; routes `POST /api/dialect` (members) and `POST /api/admin/dialect` (admins); test with `node scripts/test-dialect.mjs`.
+
 ## Connecting Supabase (free plan, no charges)
 Until these steps are done the boards show only the built-in text and the log-in and post forms say "not available yet". Nothing breaks.
 1. Create a free project at supabase.com. Choose the region closest to your visitors.

@@ -569,21 +569,7 @@ export const sections: Section[] = [
         { name: { fa: "گویش میمه‌ای (وبلاگ)", en: "The Meymeh dialect (blog)" }, url: "http://vatankhah.blogfa.com/post/261", note: { fa: "فهرست واژه‌های میمه‌ای؛ سُه نیست", en: "Meymeh word list; not Soh" } },
         { name: { fa: "ایرانیکا: گویش‌های استان اصفهان", en: "Iranica: Isfahan provincial dialects" }, url: "https://www.iranicaonline.org/articles/isfahan-xxi-provincial-dialects", note: { fa: "پیشینه‌ی گویش‌های منطقه", en: "Background on the region's dialects" } },
       ] },
-      {
-        t: "table",
-        head: [{ fa: "واژه‌ی سُه‌ای", en: "Soh word" }, { fa: "فارسی معیار", en: "Standard Persian" }, { fa: "انگلیسی", en: "English" }, { fa: "چه کسی گفته", en: "Told by" }],
-        rows: [],
-        empty: { fa: "هنوز واژه‌ی تأییدشده‌ای نیست. از اهالی جمع می‌کنیم، نه از گویش‌های همسایه.", en: "No confirmed words yet. We collect from residents, not neighbouring dialects." },
-      },
-      {
-        t: "notice",
-        title: { fa: "برای افزودن واژه بفرستید", en: "To add a word, send" },
-        items: [
-          { fa: "واژه به شکل سُه‌ای، با فارسی‌نویسی", en: "The word as said in Soh, in Persian script" },
-          { fa: "معنی، جمله‌ی نمونه و گوینده", en: "Meaning, example sentence, speaker" },
-          { fa: "اگر ممکن است، ضبط صدا", en: "A voice recording, if possible" },
-        ],
-      },
+      { t: "p", text: { fa: "واژه‌ها و جمله‌های سُهی را با معنی فارسی یا انگلیسی بخوانید و جست‌وجو کنید. اعضا می‌توانند خودشان اضافه کنند؛ هر مورد تا وقتی مدیر تأییدش نکند «تأییدنشده» است. آنچه را در سُه گفته می‌شود بنویسید، نه گویش‌های همسایه.", en: "Read and search Sohi words and sentences with their Persian or English meaning. Members can add their own; each one is marked “not confirmed” until an admin confirms it. Write what is said in Soh, not in neighbouring dialects." } },
     ],
   },
   {

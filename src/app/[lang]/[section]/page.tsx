@@ -8,6 +8,7 @@ import { PhotoStrip } from "@/components/photo-strip";
 import { SectionPlaces } from "@/components/section-places";
 import { MarketBoard } from "@/components/market-board";
 import { AuthGate } from "@/components/auth-gate";
+import { DialectClient } from "@/components/dialect/dialect-client";
 import { KeepHashInView } from "@/components/keep-hash-in-view";
 import { ListingForm } from "@/components/listing-form";
 import { MediaBlock } from "@/components/media-block";
@@ -76,6 +77,12 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
       {lead.length > 0 && (
         <div className="section section--tight pg-lead-band">
           <div className="wrap pg-lead"><Blocks blocks={lead} lang={lang} /></div>
+        </div>
+      )}
+      {/* The words and sentences residents have added: near the top, before the photos and links. */}
+      {s.slug === "words" && (
+        <div className="section section--tight dl-band">
+          <div className="wrap"><DialectClient lang={lang} /></div>
         </div>
       )}
       <PhotoStrip section={s.slug} lang={lang} skipFirst={bannerIsSectionPhoto} after={PHOTOS_AFTER.has(s.slug)}>
