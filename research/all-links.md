@@ -45,7 +45,7 @@ This is the complete list, not a filtered one. Section 1 is about Soh itself. La
 | not checked | https://sebinayou.unior.it/opac/resource/caravanserails-diran-et-petites-constructions-routieres/UON00122563 | Library record of the 1949 book |
 | not checked | https://www.researchgate.net/profile/Elham-Andaroodi/publication/328879670_Advanced_Classification_Architectural_Heritage_A_Corpus_of_Desert_on_Rout_Caravanserais/links/63ff0a2ab1704f343f8feb82/Advanced-Classification-Architectural-Heritage-A-Corpus-of-Desert-on-Rout-Caravanserais.pdf | Andaroodi et al.: classification of desert caravanserais (places Soh about 15 km from the highway, subclass 4.6) |
 | 403 | https://www.academia.edu/38057105/Investigation_and_Analysis_of_the_Experience_of_Isfahan_in_the_Re_Functionalization_of_Caravanserais_as_Tourist_Facilities | Isfahan caravanserais as tourist facilities |
-| blocked | https://www.qdl.qa/archive/81055/vdc_100024054422.0x0000c4 | Routes in Persia (19th c.) |
+| 200 (Chrome) | https://www.qdl.qa/archive/81055/vdc_100024054422.0x0000c4 | Routes in Persia (19th c.) |
 | not checked | http://www.isfahancht.ir/Fa.aspx?aiuid=533dfaa7-e60b-45b3-b864-34cd21c9ffda&p=5 | Isfahan heritage: boundaries of three historic caravanserais |
 | 200 | https://www.mehrnews.com/news/5341609/ | Mehr: 9 Isfahan caravanserais near world listing |
 | not checked | https://www.cgie.org.ir/fa/news/271399/ | 54 Iranian caravanserais on the UNESCO list |

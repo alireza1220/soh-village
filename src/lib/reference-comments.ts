@@ -296,8 +296,8 @@ const NOTES: Record<string, L> = {
     en: "A paper on turning Isfahan's caravanserais into tourist facilities. The text was refused.",
   },
   "Routes in Persia (19th c.)": {
-    fa: "کتاب راه‌های ایران در سده‌ی نوزدهم. از «سه»ای روی راه اصفهان نام می‌برد و معلوم نیست همان سُهِ میمه باشد.",
-    en: "A 19th-century route book. It mentions a “Soh” on the Isfahan road, and it is not certain this is the Soh near Meymeh.",
+    fa: "کتاب «راه‌های ایران، بخش سوم» (۱۸۹۸). سُه را روی راه تهران به اصفهان، میان کهرود و مورچه‌خورت، شرح می‌دهد.",
+    en: "“Routes in Persia, Section III” (1898). It describes Soh on the Tehran to Isfahan road, between Kohrud and Morcheh Khort.",
   },
   "Isfahan heritage: boundaries of three historic caravanserais": {
     fa: "صفحه‌ی میراث اصفهان درباره‌ی محدوده‌ی سه کاروانسرای تاریخی. باز نشده و معلوم نیست سُه در آن باشد.",

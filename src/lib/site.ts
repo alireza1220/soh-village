@@ -96,10 +96,10 @@ export const sections: Section[] = [
           {
             title: { fa: "یادداشت قدیمی مسافران", en: "An old travellers' route book" },
             text: {
-              fa: "کتاب راه‌های ایران (سده‌ی نوزدهم) از «سه» روی راه اصفهان می‌گوید: دو ده دیوارکشیده و کاروانسرایی آجری. روشن نیست همان سُه‌ی میمه باشد.",
-              en: "A 19th-century route book mentions a “Soh” on the Isfahan road: two walled villages, a brick caravanserai. Unclear if it is Soh near Meymeh.",
+              fa: "کتاب «راه‌های ایران، بخش سوم» (۱۸۹۸) سُه را روی راه تهران به اصفهان، میان کهرود و مورچه‌خورت، می‌آورد: دو ده بزرگِ دیوارکشیده، کاروانسرای بزرگ آجری و تلگرافخانه.",
+              en: "“Routes in Persia, Section III” (1898) puts Soh on the Tehran to Isfahan road, between Kohrud and Morcheh Khort: two considerable walled villages, a large brick caravanserai and a telegraph station.",
             },
-            status: "unverified",
+            status: "reported",
             source: "Qatar Digital Library",
             href: "https://www.qdl.qa/archive/81055/vdc_100024054422.0x0000c4",
           },
