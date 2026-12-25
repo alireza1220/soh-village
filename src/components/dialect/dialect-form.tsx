@@ -5,6 +5,7 @@ import "@/styles/forms.css";
 import type { Locale } from "@/lib/i18n";
 import { errorText } from "@/lib/api-errors";
 import { DIALECT_KINDS, DIALECT_LIMITS, KIND_LABEL, parseDialectInput, type DialectEntry, type DialectKind } from "@/lib/dialect";
+import { textLang } from "@/lib/forum";
 import { dialectPost } from "@/lib/use-dialect";
 
 const T = {
@@ -69,7 +70,7 @@ export function DialectForm({ lang, entry, onSaved, onCancel }: { lang: Locale; 
 
   const bad = (code: string) => (err === code ? true : undefined);
   const sohProps = {
-    id: `${uid}-soh`, dir: "auto" as const, value: soh, maxLength: DIALECT_LIMITS.soh, readOnly: busy, required: true,
+    id: `${uid}-soh`, dir: "auto" as const, lang: soh ? textLang(soh) : undefined, value: soh, maxLength: DIALECT_LIMITS.soh, readOnly: busy, required: true,
     "aria-invalid": bad("dialect_soh_required"), "aria-describedby": `${uid}-soh-h`,
   };
   return (
@@ -103,12 +104,12 @@ export function DialectForm({ lang, entry, onSaved, onCancel }: { lang: Locale; 
       <p id={`${uid}-one`} className="field-hint dl-one">{T.one[lang]}</p>
       <div className="field">
         <label className="label" htmlFor={`${uid}-note`}>{T.note[lang]}</label>
-        <textarea id={`${uid}-note`} className="textarea dl-short" rows={3} dir="auto" maxLength={DIALECT_LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} readOnly={busy} aria-describedby={`${uid}-note-h`} />
+        <textarea id={`${uid}-note`} className="textarea dl-short" rows={3} lang={note ? textLang(note) : undefined} dir="auto" maxLength={DIALECT_LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} readOnly={busy} aria-describedby={`${uid}-note-h`} />
         <span id={`${uid}-note-h`} className="field-hint">{T.noteHint[lang]}</span>
       </div>
       <div className="field">
         <label className="label" htmlFor={`${uid}-who`}>{T.toldBy[lang]}</label>
-        <input id={`${uid}-who`} className="input" type="text" dir="auto" maxLength={DIALECT_LIMITS.toldBy} value={toldBy} onChange={(e) => setToldBy(e.target.value)} readOnly={busy} aria-describedby={`${uid}-who-h`} />
+        <input id={`${uid}-who`} className="input" type="text" lang={toldBy ? textLang(toldBy) : undefined} dir="auto" maxLength={DIALECT_LIMITS.toldBy} value={toldBy} onChange={(e) => setToldBy(e.target.value)} readOnly={busy} aria-describedby={`${uid}-who-h`} />
         <span id={`${uid}-who-h`} className="field-hint">{T.toldHint[lang]}</span>
       </div>
       {entry && <p className="field-hint dl-one">{T.editNote[lang]}</p>}

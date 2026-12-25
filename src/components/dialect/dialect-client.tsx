@@ -10,6 +10,7 @@ import "@/styles/admin.css";
 import "@/styles/dialect.css";
 import type { Locale } from "@/lib/i18n";
 import { KIND_LABEL, type DialectEntry, type DialectKind } from "@/lib/dialect";
+import { textLang } from "@/lib/forum";
 import { loginHref, rememberNext } from "@/lib/return-to";
 import { dialectPost, fetchDialect, foldText, myDialectIds, type DialectList } from "@/lib/use-dialect";
 import { DialectForm, dialectErrorText } from "./dialect-form";
@@ -156,16 +157,16 @@ export function DialectClient({ lang }: { lang: Locale }) {
             <span className="tag">{KIND_LABEL[e.kind][lang]}</span>
             <span className={`chip ${e.confirmed ? "chip-reported" : "chip-unverified"}`}>{e.confirmed ? T.confirmed[lang] : T.unconfirmed[lang]}</span>
           </p>
-          <h3 id={`dl-${e.id}`} className="dl-soh" dir="auto" tabIndex={-1}>{e.soh}</h3>
+          <h3 id={`dl-${e.id}`} className="dl-soh" lang={textLang(e.soh)} dir="auto" tabIndex={-1}>{e.soh}</h3>
           <dl className="dl-meanings">
             {e.meaningFa && <div><dt>{T.fa[lang]}</dt><dd lang="fa" dir="auto">{e.meaningFa}</dd></div>}
             {e.meaningEn && <div><dt>{T.en[lang]}</dt><dd lang="en" dir="auto">{e.meaningEn}</dd></div>}
-            {e.note && <div><dt>{T.note[lang]}</dt><dd className="dl-note" dir="auto">{e.note}</dd></div>}
+            {e.note && <div><dt>{T.note[lang]}</dt><dd className="dl-note" lang={textLang(e.note)} dir="auto">{e.note}</dd></div>}
           </dl>
           {(e.toldBy || e.authorName) && (
             <p className="dl-meta">
-              {e.toldBy && <span>{T.toldBy[lang]}: <bdi>{e.toldBy}</bdi></span>}
-              {e.authorName && <span>{T.addedBy[lang]}: <bdi>{e.authorName}</bdi></span>}
+              {e.toldBy && <span>{T.toldBy[lang]}: <bdi lang={textLang(e.toldBy)}>{e.toldBy}</bdi></span>}
+              {e.authorName && <span>{T.addedBy[lang]}: <bdi lang={textLang(e.authorName)}>{e.authorName}</bdi></span>}
             </p>
           )}
           {mine.includes(e.id) && (
@@ -214,7 +215,7 @@ export function DialectClient({ lang }: { lang: Locale }) {
         <>
           <div className="field">
             <label className="label" htmlFor="dl-q">{T.search[lang]}</label>
-            <input id="dl-q" className="input" type="search" dir="auto" autoComplete="off" value={query} onChange={(e) => { setQuery(e.target.value); setShown(STEP); }} />
+            <input id="dl-q" className="input" type="search" lang={query ? textLang(query) : undefined} dir="auto" autoComplete="off" value={query} onChange={(e) => { setQuery(e.target.value); setShown(STEP); }} />
           </div>
           <div className="dl-chips" role="group" aria-label={T.show[lang]}>
             {(["all", "word", "sentence"] as const).map((f) => (

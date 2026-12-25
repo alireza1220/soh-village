@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { errorText } from "@/lib/api-errors";
 import { KIND_LABEL, type AdminDialectEntry } from "@/lib/dialect";
+import { textLang } from "@/lib/forum";
 import { adminCall, fmtDate } from "./admin-api";
 import { ConfirmDialog } from "./confirm-dialog";
 
@@ -143,13 +144,13 @@ export function DialectTab({ lang, onForbidden }: { lang: Locale; onForbidden: (
                 <span className={`adm-badge adm-badge--${e.confirmed ? "approved" : "pending"}`}>{e.confirmed ? T.confirmed[lang] : T.unconfirmed[lang]}</span>
                 <span className="chip">{KIND_LABEL[e.kind][lang]}</span>
               </div>
-              <h3 className="adm-card__title" dir="auto">{e.soh}</h3>
+              <h3 className="adm-card__title" lang={textLang(e.soh)} dir="auto">{e.soh}</h3>
               {e.meaningFa && <p className="adm-req__msg">{T.faM[lang]}: <bdi lang="fa" dir="rtl">{e.meaningFa}</bdi></p>}
               {e.meaningEn && <p className="adm-req__msg">{T.enM[lang]}: <bdi lang="en" dir="ltr">{e.meaningEn}</bdi></p>}
-              {e.note && <p className="adm-req__msg" dir="auto">{T.note[lang]}: {e.note}</p>}
+              {e.note && <p className="adm-req__msg">{T.note[lang]}: <bdi lang={textLang(e.note)}>{e.note}</bdi></p>}
               <p className="adm-meta">
-                <span>{T.by[lang]}: <b><bdi>{e.authorName || T.unknown[lang]}</bdi></b></span>
-                {e.toldBy && <span>{T.toldBy[lang]}: <bdi>{e.toldBy}</bdi></span>}
+                <span>{T.by[lang]}: <b><bdi lang={e.authorName ? textLang(e.authorName) : undefined}>{e.authorName || T.unknown[lang]}</bdi></b></span>
+                {e.toldBy && <span>{T.toldBy[lang]}: <bdi lang={textLang(e.toldBy)}>{e.toldBy}</bdi></span>}
                 <span>{fmtDate(e.createdAt, lang, true)}</span>
               </p>
               <div className="adm-row">

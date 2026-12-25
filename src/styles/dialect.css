@@ -33,3 +33,6 @@ html[dir="rtl"] :is(.dl-soh, .dl-meanings dd) { text-align: right; }
 html[dir="ltr"] :is(.dl-soh, .dl-meanings dd) { text-align: left; }
 .dl-note { white-space: pre-line; }
 .dl-link { min-block-size: 44px; min-inline-size: 44px; padding: 0 4px; background: none; border: 0; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Form and search boxes take the page font; Persian typed on the English page needs the Persian one. */
+.dl-form .input:lang(fa), .dl-form .textarea:lang(fa), #dl-q:lang(fa) { font-family: var(--font-fa), Tahoma, sans-serif; }
