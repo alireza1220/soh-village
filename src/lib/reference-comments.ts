@@ -39,6 +39,10 @@ function photoComment(note: string): L | null {
 }
 
 const NOTES: Record<string, L> = {
+  "Haj Seyed Abutorab Hashemi Sohi, “The Folk Culture of the People of Soh Village” (Persian, 1373 / 1994–1995): the village limits, in our post": {
+    fa: "حاج سید ابوتراب هاشمی سُهی، «فرهنگ عامیانه مردم روستای سه» (۱۳۷۳، برابر ۱۹۹۴ تا ۱۹۹۵): حدود روستا، در نوشته‌ی ما",
+    en: "Haj Seyed Abutorab Hashemi Sohi, “The Folk Culture of the People of Soh Village” (Persian, 1373 / 1994–1995): the village limits, in our post",
+  },
   "Qatar Digital Library: Routes in Persia, Section III (1898), f. 296r: Kohrud and the pass to Soh": {
     fa: "کتابخانه‌ی دیجیتال قطر: «راه‌های ایران، بخش سوم» (۱۸۹۸)، برگ 296r: کهرود و گردنه تا سُه",
     en: "Qatar Digital Library: Routes in Persia, Section III (1898), f. 296r: Kohrud and the pass to Soh",
