@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import type { L, Locale } from "@/lib/i18n";
 import { byPriorityThenNewest, isUpcoming, PRIORITY_RANK } from "@/lib/posts";
 import { useLivePosts } from "@/lib/use-live-posts";
@@ -48,19 +48,32 @@ export function NewsClient({ lang }: { lang: Locale }) {
     };
   }, [posts, now]);
 
+  // A search result clicked while this page is open only changes the address, so follow it.
+  const [hash, setHash] = useState(0);
+  const reloadedFor = useRef<string | null>(null);
+  useEffect(() => {
+    const onHash = () => setHash((n) => n + 1);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
   // Deep link: #post=<uuid> opens that post, switches to a filter that shows it and scrolls to it.
   useEffect(() => {
     if (status !== "ready" || now === null) return;
     const id = hashId();
     const p = id ? posts.find((x) => x.id === id) : undefined;
-    if (!p) return;
+    if (!p) {
+      // Search may know a post published after this page loaded: fetch once more.
+      if (id && hash > 0 && reloadedFor.current !== id) { reloadedFor.current = id; reload(); }
+      return;
+    }
     /* eslint-disable react-hooks/set-state-in-effect -- reacting to the address bar */
     setFilter("all");
     setOpened((o) => ({ ...o, [p.id]: true }));
     /* eslint-enable react-hooks/set-state-in-effect */
     const raf = requestAnimationFrame(() => document.getElementById(`post=${p.id}`)?.scrollIntoView({ block: "start" }));
     return () => cancelAnimationFrame(raf);
-  }, [status, posts, now]);
+  }, [status, posts, now, hash, reload]);
 
   const filters: { id: Filter; label: string }[] = [
     { id: "all", label: T.all[lang] }, { id: "news", label: T.news[lang] }, { id: "blog", label: T.blog[lang] },

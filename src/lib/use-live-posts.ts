@@ -7,7 +7,7 @@ import { publicSupabase, keyHeaders } from "@/lib/supabase";
 // Several components on one page (home banner, featured band, news section) ask for the posts at the same moment:
 // they share one request while it is in flight. A later call (retry, new page) fetches again.
 let inflight: Promise<PublicPost[]> | null = null;
-function fetchPosts(sb: { url: string; anon: string }): Promise<PublicPost[]> {
+export function fetchPosts(sb: { url: string; anon: string }): Promise<PublicPost[]> {
   if (inflight) return inflight;
   const get = (query: string) =>
     fetch(`${sb.url}/rest/v1/public_posts?select=${PUBLIC_POST_COLUMNS}&${query}`, { headers: keyHeaders(sb.anon) })

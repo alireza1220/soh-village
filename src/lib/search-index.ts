@@ -1,4 +1,5 @@
 import type { L, Locale } from "./i18n";
+import type { PublicPost } from "./posts";
 import { photos } from "./photos";
 import { socialPosts } from "./social-embeds";
 import { youtubeVideos } from "./youtube";
@@ -89,6 +90,7 @@ const kinds = {
   photo: { fa: "عکس", en: "Photo" },
   video: { fa: "ویدیو", en: "Video" },
   post: { fa: "پست", en: "Post" },
+  article: { fa: "نوشته", en: "Article" },
   word: { fa: "واژه", en: "Word" },
   note: { fa: "یادداشت", en: "Note" },
   table: { fa: "جدول", en: "Table row" },
@@ -250,12 +252,38 @@ function buildDrafts(): Draft[] {
   return d;
 }
 
+/** A post's Markdown as plain words: picture captions stay, links keep their text, marks and addresses go. */
+const plainText = (md: string) =>
+  md
+    .replace(/!?\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/^[ \t]*(?:(?:#{1,6}|[-*+]|\d+\.)[ \t]+|>[ \t]?|-{3,}[ \t]*$)/gm, "")
+    .replace(/[*_`|]/g, "");
+
+/** Published news, blog posts and events, so a name written in a post can be found. */
+function postDrafts(posts: PublicPost[]): Draft[] {
+  return posts.map((p) => ({
+    group: "sections" as const,
+    path: `news#post=${p.id}`,
+    kind: kinds.article,
+    title: { fa: p.titleFa || p.titleEn, en: p.titleEn || p.titleFa },
+    text: {
+      fa: [p.placeFa, plainText(p.bodyFa), p.coverCaptionFa].filter(Boolean).join(" "),
+      en: [p.placeEn, plainText(p.bodyEn), p.coverCaptionEn].filter(Boolean).join(" "),
+    },
+    boost: 1,
+  }));
+}
+
 export type Index = { entries: Entry[] };
 let cached: Index | null = null;
+let cachedFor: PublicPost[] | null = null;
+const NO_POSTS: PublicPost[] = [];
 
-export function buildIndex(): Index {
-  if (cached) return cached;
-  const entries = buildDrafts().map((d, id): Entry => {
+export function buildIndex(posts: PublicPost[] = NO_POSTS): Index {
+  if (cached && cachedFor === posts) return cached;
+  cachedFor = posts;
+  const entries = [...buildDrafts(), ...postDrafts(posts)].map((d, id): Entry => {
     const nt = { fa: normalize(d.title.fa), en: normalize(d.title.en) };
     const nx = { fa: normalize(d.text.fa), en: normalize(d.text.en) };
     return {
@@ -327,6 +355,15 @@ export function search(index: Index, query: string, lang: Locale): Results {
     const g = h.entry.group;
     res.totals[g]++;
     if (res[g].length < PER_GROUP) res[g].push(h);
+  }
+  // Posts tie with the many fixed entries and would sit behind "more": keep up to three of them in view.
+  const isPost = (h: Hit) => h.entry.kind === kinds.article;
+  for (const h of hits.filter(isPost).slice(0, 3)) {
+    if (res.sections.includes(h)) continue;
+    const drop = res.sections.findLastIndex((x) => !isPost(x));
+    if (drop === -1) break;
+    res.sections.splice(drop, 1);
+    res.sections.push(h);
   }
   return res;
 }

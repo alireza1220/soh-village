@@ -4,6 +4,9 @@ import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } fr
 import type { Locale } from "@/lib/i18n";
 import { CloseIcon, SearchIcon } from "@/components/icons";
 import "@/styles/search.css";
+import type { PublicPost } from "@/lib/posts";
+import { publicSupabase } from "@/lib/supabase";
+import { fetchPosts } from "@/lib/use-live-posts";
 
 // Header search: icon button + modal dialog. The index (built from site.ts, photos.ts, the contribute and map data)
 // is loaded with a dynamic import the first time the dialog opens, or when the button gets hover/focus.
@@ -51,6 +54,9 @@ function countText(lang: Locale, n: number, q: string) {
 export function SiteSearch({ lang }: { lang: Locale }) {
   const [open, setOpen] = useState(false);
   const [mod, setMod] = useState<SearchMod | null>(null);
+  const [posts, setPosts] = useState<PublicPost[]>();
+  const [postsPending, setPostsPending] = useState(false);
+  const postsAsked = useRef(0);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -63,6 +69,15 @@ export function SiteSearch({ lang }: { lang: Locale }) {
 
   const load = useCallback(() => {
     import("@/lib/search-index").then(setMod).catch(() => {});
+    // Posts are written in the database, so they are fetched; without them the rest of the site is still searched.
+    const sb = publicSupabase();
+    if (!sb || Date.now() - postsAsked.current < 120_000) return;
+    postsAsked.current = Date.now();
+    setPostsPending(true);
+    fetchPosts(sb)
+      .then(setPosts)
+      .catch(() => { postsAsked.current = 0; })
+      .finally(() => setPostsPending(false));
   }, []);
 
   const show = useCallback(() => {
@@ -106,13 +121,13 @@ export function SiteSearch({ lang }: { lang: Locale }) {
     setActive(0);
     const o = opener.current;
     const back = o && o !== document.body && document.contains(o) ? o : buttonRef.current;
-    back?.focus();
+    back?.focus({ preventScroll: true });
   }, []);
 
   const results = useMemo(() => {
     if (!mod || !query.trim()) return null;
-    return mod.search(mod.buildIndex(), query, lang);
-  }, [mod, query, lang]);
+    return mod.search(mod.buildIndex(posts), query, lang);
+  }, [mod, posts, query, lang]);
 
   const flat = useMemo(() => (results ? [...results.sections, ...results.guide] : []), [results]);
   const total = flat.length;
@@ -181,8 +196,14 @@ export function SiteSearch({ lang }: { lang: Locale }) {
                   onClick={(ev) => {
                     if (e.external) return;
                     // Let Next handle the navigation via a plain anchor: close first so the scroll lock is released
+                    const again = ev.currentTarget.hash !== "" && ev.currentTarget.href === window.location.href;
                     ev.currentTarget.blur();
                     dialogRef.current?.close();
+                    // The same post chosen again leaves the address as it is, so announce it by hand.
+                    if (again) {
+                      ev.preventDefault();
+                      setTimeout(() => window.dispatchEvent(new HashChangeEvent("hashchange")), 0);
+                    }
                   }}
                   className="sr-item__link"
                   lang={foreign ? l : undefined}
@@ -218,7 +239,7 @@ export function SiteSearch({ lang }: { lang: Locale }) {
   let status = "";
   if (open) {
     if (!q) status = "";
-    else if (!mod) status = t("loading");
+    else if (!mod || (postsPending && results && !results.totals.sections && !results.totals.guide)) status = t("loading");
     else if (results) status = countText(lang, results.totals.sections + results.totals.guide, q);
   }
 
@@ -328,7 +349,7 @@ export function SiteSearch({ lang }: { lang: Locale }) {
                   </div>
                 </div>
               ) : null}
-              {q && mod && results && total === 0 ? (
+              {q && mod && results && total === 0 && !postsPending ? (
                 <div className="sr-empty" aria-hidden="true">
                   <p>{countText(lang, 0, q)}</p>
                   <p className="sr-empty__note">{t("note")}</p>
