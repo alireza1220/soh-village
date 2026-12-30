@@ -4,6 +4,7 @@
 //   item keys   card written in the code "<section>/<title slug>", admin place "p:<id>" (place-keys.ts), page block "<section>/_<kind>-<name>"
 //   list keys   "lead|<page>" and "main|<page>" blocks | "cards|<block key>" cards of one block | "band|<page>" photo band above or below
 //               "photos|<page>/_photos" photo sets of a page's band | "photos|<card key>" photo sets inside a card
+//               "photos|<category key>" photo sets under a headed group (membership AND order, see categoriesOf)
 // Only differences are stored: a key that is in no list keeps its default spot after the listed ones, so new items never disappear.
 import { PLACE_KEY_RE, slugOf, staticCardKey } from "@/lib/place-keys";
 import type { L } from "@/lib/i18n";
@@ -182,6 +183,43 @@ export function sectionUnits(slug: string, blocks: readonly Block[]): Unit[] {
 export const PAGE_PARTS = ["_places", "_media", "_photos", "_wanted", "_related", "_dialect", "_book", "_board", "_form"] as const;
 /** The home page's sections, in their default order. */
 export const HOME_PARTS = ["_intro", "_quick", "_highlights", "_news", "_featured", "_events", "_ads", "_plan", "_explore", "_traditions", "_glance", "_guide", "_cta"] as const;
+
+// ---------- photo categories ----------
+// A category is a headed group of a section page. Its list "photos|<block key>" names the photo sets under that heading, in order:
+// being in the list IS the membership (no other column), so a deleted photo leaves a key that nothing matches.
+export type Category = { key: string; name: L };
+export function categoriesOf(slug: string, blocks: readonly Block[]): Category[] {
+  return sectionUnits(slug, blocks).flatMap((u) => {
+    // "Nature and walks" has its heading in a block of its own; its cards carry the same words as their contents label.
+    const name = u.heading ?? (u.source.t === "cards" ? u.source.tocLabel : undefined);
+    return name && (u.source.t === "cards" || u.source.t === "links") ? [{ key: u.key, name }] : [];
+  });
+}
+export const categoryList = (category: string): string => `photos|${category}`;
+/** A list that holds category membership (not the order of a page's photo band or of a card's photos). */
+export const isCategoryList = (list: string): boolean => /^photos\|[a-z0-9-]+\/_(?!photos$)/.test(list);
+/** Every photo set that is under a category heading: of the given categories (one page's), or of any page. */
+export const categorisedSets = (layout: Layout, categories?: readonly string[]): Set<string> =>
+  new Set((categories ? categories.map(categoryList) : Object.keys(layout.orders).filter(isCategoryList)).flatMap((list) => layout.orders[list] ?? []));
+/**
+ * The new saved order after reordering only the `shown` keys: keys that are saved but not on screen now (a photo under a
+ * category, say) keep their place, so they come back to it.
+ */
+export function reordered(saved: readonly string[] | undefined, shown: readonly string[]): string[] {
+  const moving = new Set(shown);
+  const queue = [...shown];
+  const out = (saved ?? []).map((k) => (moving.has(k) ? queue.shift()! : k));
+  return [...out, ...queue];
+}
+/** `keys` with `key` added at the end or taken out. Everything else stays as it was. */
+export const withMember = (keys: readonly string[], key: string, on: boolean): string[] =>
+  on ? (keys.includes(key) ? [...keys] : [...keys, key]) : keys.filter((k) => k !== key);
+/** `keys` with `a` and `b` exchanged, or null when one of them is no longer there. */
+export function exchanged(keys: readonly string[], a: string, b: string): string[] | null {
+  const i = keys.indexOf(a);
+  const j = keys.indexOf(b);
+  return i < 0 || j < 0 ? null : swapped(keys, i, j);
+}
 
 /** Every code card of a section with the unit it is written in. */
 export function codeCards(slug: string, blocks: readonly Block[]) {

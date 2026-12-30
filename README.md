@@ -36,6 +36,13 @@ Admins arrange the section pages and the home page from the page itself; everyth
 - **Run `021-photo-placements.sql` again** if you ran an earlier copy of it (safe to run twice). Without these tables the pages show as written and saving answers "not set up yet". Pages read a cached copy that is expired on every save (and refreshed every minute).
 - Test: `node scripts/test-layout.mjs`.
 
+## Photos under categories
+The categories are the headed groups already on the section pages (tourism: Landmarks, Religious sites, Nature and walks; resources: its three link groups), `categoriesOf()` in `src/lib/site-layout.ts`. An admin ticks one or several in **Show this picture in** (under each page's name, also of other pages) or under **Category** when uploading. A picture with a category shows under that heading, no longer in that page's top photo band, and on a page it was not on before. A card's photo with a category moves from inside the card to the heading. Unticking a page hides the picture there but keeps its categories. Under the heading admins move it earlier / later or remove it from the category. Pictures without a category stay where they were.
+- **Stored** as the `site_orders` list `photos|<block key>`: the photo sets' ids, in order. No new SQL (migration 021 is enough); one row and one file per picture, never copies. A category holds a whole set (all angles of one event).
+- Changes are made by the server on the stored list as it is then, and written only if nobody else wrote in between (`POST /api/admin/layout`, actions `category` and `category-move`), so an old open page cannot drop other photos.
+- A deleted photo's id stays in the list and matches nothing. Rewording a group's title in `site.ts` empties that category (its photos go back to the top band).
+- Hiding still applies: a photo hidden from the page, a hidden card's photo or a hidden block is for admins only. The gallery and home page are not affected. The built-in pictures in `public/photos/` cannot be put in a category.
+
 ## Village map (migration 019)
 The places shipped in `src/lib/map-places.ts` show without any database. Admins move, rename, hide and add places and roads (`map_features`), and logged-in members keep private places of their own (`user_places`, up to 100). **Run `database/migrations/019-map.sql` in Supabase > SQL Editor (after 018).** Until then the public map shows the shipped places, and saving answers "not available yet". Contracts: `src/lib/map-features.ts`, `src/lib/my-places.ts`; routes `POST /api/admin/map` (admins) and `POST /api/my/places` (members); test with `node scripts/test-map.mjs`.
 

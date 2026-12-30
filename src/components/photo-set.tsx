@@ -8,7 +8,9 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { LongText } from "@/components/long-text";
 import { errorText } from "@/lib/api-errors";
 import type { Locale } from "@/lib/i18n";
-import { showsIn, type SitePhoto } from "@/lib/site-photos";
+import { categorisedSets } from "@/lib/site-layout";
+import { groupKey, showsIn, type SitePhoto } from "@/lib/site-photos";
+import { useSiteLayout } from "@/lib/use-site-layout";
 import { reloadSitePhotos, sitePhotoAsPhoto } from "@/lib/use-site-photos";
 import { Credit } from "./credit";
 import { PhotoFrame } from "./photo-frame";
@@ -31,15 +33,16 @@ const T = {
   removeThis: { fa: "برداشتن فقط این عکس", en: "Remove only this photo" },
   rmTitle: { fa: "این عکس برداشته شود؟", en: "Remove this photo?" },
   removeAll: { fa: "حذف عکس از همه‌جا", en: "Delete photo everywhere" },
-  rmText: { fa: "عکس از همه‌ی صفحه‌هایی که در آن‌ها دیده می‌شود و از فضای ذخیره پاک می‌شود و برگشتی ندارد. اگر فقط می‌خواهید در یک صفحه نباشد، در «نمایش این عکس در» تیک همان صفحه را بردارید.", en: "The photo is deleted EVERYWHERE: from every page that shows it and from storage. It cannot be undone. To remove it from one page only, untick that page under “Show this picture in”." },
+  rmText: { fa: "عکس از همه‌ی صفحه‌هایی که در آن‌ها دیده می‌شود و از فضای ذخیره پاک می‌شود و برگشتی ندارد. اگر فقط می‌خواهید در یک صفحه نباشد، در «نمایش این عکس در» تیک همان صفحه را بردارید؛ و اگر فقط می‌خواهید زیر یک عنوان نباشد، «برداشتن از این دسته» را بزنید.", en: "The photo is deleted EVERYWHERE: from every page that shows it and from storage. It cannot be undone. To remove it from one page only, untick that page under “Show this picture in”; to take it out from under one heading only, use “Remove from this category”." },
   rmGo: { fa: "بله، بردار", en: "Yes, remove" },
 };
 
-export function PhotoSet({ set, event, lang, admin, place, zoom }: { set: SitePhoto[]; /** all photos of this event, also those this page does not show */ event: SitePhoto[]; lang: Locale; admin: boolean; /** the page it is shown on: a section slug or "home" */ place: string; /** offer the full-screen view */ zoom?: boolean }) {
+export function PhotoSet({ set, event, lang, admin, place, zoom, category }: { set: SitePhoto[]; /** all photos of this event, also those this page does not show */ event: SitePhoto[]; lang: Locale; admin: boolean; /** the page it is shown on: a section slug or "home" */ place: string; /** offer the full-screen view */ zoom?: boolean; /** shown under a category heading: the category puts it on this page */ category?: boolean }) {
   const [pick, setPick] = useState(0);
   const [ask, setAsk] = useState<SitePhoto | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const layout = useSiteLayout();
   const idx = Math.max(0, Math.min(pick, set.length - 1));
   if (pick > idx && set.length) setPick(idx); // the last photo was removed: stay on its neighbour, also when more arrive later
   const cur = set[idx];
@@ -50,8 +53,8 @@ export function PhotoSet({ set, event, lang, admin, place, zoom }: { set: SitePh
   // the whole event: "all photos of this event" and new angles are about it, not only about what is on this page
   const total = Math.max(n, event.length);
   const elsewhere = total - n;
-  // shown here from another section, or also shown somewhere else: deleting reaches further than this page
-  const shared = cur.section !== place || cur.alsoIn.some((x) => showsIn(cur, x));
+  // shown here from another section, also shown somewhere else, or under a category heading: deleting reaches further than this spot
+  const shared = cur.section !== place || cur.alsoIn.some((x) => showsIn(cur, x)) || categorisedSets(layout).has(groupKey(cur));
   const label = (i: number) => `${T.nth[lang]} ${i + 1} ${T.of[lang]} ${n}`;
 
   const remove = async () => {
@@ -90,7 +93,7 @@ export function PhotoSet({ set, event, lang, admin, place, zoom }: { set: SitePh
           </figure>
         </li>
       </ul>
-      {admin && <PhotoPlaceMarks lang={lang} photo={cur} place={place} />}
+      {admin && <PhotoPlaceMarks lang={lang} photo={cur} place={place} category={category} />}
       {admin && elsewhere > 0 && <p className="pg-marks"><span className="chip">{T.more[lang](elsewhere)}</span></p>}
       {admin && set.map((sp) => (
         // one form per photo, so text typed for one angle is still there after looking at another

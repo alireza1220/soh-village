@@ -8,6 +8,8 @@ import { PhotoError, processImage } from "@/lib/image-resize";
 import { uploadBlob } from "@/lib/photo-upload";
 import { DEFAULT_LICENSE, SITE_PHOTO_LIMITS, type SitePhoto } from "@/lib/site-photos";
 import { reloadSitePhotos } from "@/lib/use-site-photos";
+import { reloadSiteLayout } from "@/lib/use-site-layout";
+import { CategoryChoice } from "./category-choice";
 import "@/styles/admin.css";
 
 const T = {
@@ -25,6 +27,7 @@ const T = {
   sending: { fa: "در حال بارگذاری…", en: "Uploading…" },
   done: { fa: "عکس بارگذاری شد و همین حالا دیده می‌شود.", en: "Photo uploaded. It shows now." },
   pick: { fa: "یک عکس انتخاب کنید.", en: "Choose a photo." },
+  noCategory: { fa: "عکس بارگذاری شد ولی در دسته قرار نگرفت. از «ویرایش این عکس» دوباره دسته را تیک بزنید.", en: "The photo was uploaded but not put in the category. Tick it again under “Edit this photo”." },
   savedSoFar: { fa: "ذخیره شد؛ بقیه را دوباره بفرستید", en: "saved; send the rest again" },
   tick: { fa: "تأیید کنید که اجازه‌ی نشر عکس را دارید.", en: "Confirm that you may publish this photo." },
 };
@@ -41,6 +44,7 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
   const [capFa, setCapFa] = useState("");
   const [capEn, setCapEn] = useState("");
   const [own, setOwn] = useState(false);
+  const [categories, setCategories] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
@@ -57,6 +61,7 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
     // Several files = several angles of one event: the first starts the set (or joins `groupId`), the rest join it.
     let setId = groupId ?? setRef.current ?? null;
     let saved = 0;
+    let firstKey = setId; // the set the saved photos are in
     const problems: string[] = []; // one line per photo that did not get in
     const kept: File[] = []; // worth sending again: these stay in the file box, so saved ones are not repeated
     const finish = () => {
@@ -74,7 +79,14 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
       }
       if (kept.length) return;
       setRef.current = null;
-      if (saved > 0) { setOk(T.done[lang]); setCapFa(""); setCapEn(""); setOwn(false); }
+      if (saved > 0) { setOk(T.done[lang]); setCapFa(""); setCapEn(""); setOwn(false); setCategories([]); }
+    };
+    // The chosen categories hold the set, so one call once its first photo is in.
+    const categorise = async () => {
+      if (groupId || !firstKey || saved === 0 || categories.length === 0) return;
+      const r = await adminCall("layout", { action: "category", set: firstKey, changes: Object.fromEntries(categories.map((c) => [c, true])) });
+      if (!r.ok) problems.push(`${T.noCategory[lang]} ${errorText(r.error, lang)}`);
+      await reloadSiteLayout();
     };
     let at = 0;
     try {
@@ -115,12 +127,15 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
         }
         if (!setId && files.length > 1) { setId = made.id; setRef.current = made.id; }
         if (saved === 0 && !groupId) { try { localStorage.setItem("soh.photoCredit", credit); } catch { /* ignore */ } }
+        firstKey ??= made.id;
         saved++;
       }
+      await categorise();
       finish();
     } catch {
       problems.push(errorText("upload_failed", lang));
       kept.push(...files.slice(at));
+      await categorise().catch(() => {});
       finish();
     } finally {
       setBusy(false); setProgress("");
@@ -155,6 +170,7 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
           <label className="label" htmlFor={`${uid}-li`}>{T.license[lang]}</label>
           <input id={`${uid}-li`} className="input" type="text" dir="auto" maxLength={SITE_PHOTO_LIMITS.license} value={license} onChange={(e) => setLicense(e.target.value)} disabled={busy} />
         </div>
+        <CategoryChoice lang={lang} value={categories} onChange={setCategories} disabled={busy} />
         </>}
         <label className="pg-add__own"><input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} disabled={busy} /> <span>{T.own[lang]}</span></label>
         <button type="submit" className="btn btn--primary" disabled={busy || (!groupId && !credit.trim())}>{busy ? `${T.sending[lang]} ${progress}` : T.send[lang]}</button>

@@ -196,7 +196,9 @@ h2.pg-eyebrow:lang(fa) { font-size: 14px; }
 /* Admin: where an uploaded photo shows ("Show this picture in") and the small marks on shared or hidden ones. */
 .pg-places-pick { margin: 0; padding: 0; border: 0; min-width: 0; }
 .pg-places-pick__list { display: grid; gap: 4px 16px; margin-block: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
-.pg-places-pick__list > label { display: flex; align-items: center; gap: 8px; min-block-size: 36px; line-height: 1.4; }
+.pg-places-pick__list label { display: flex; align-items: center; gap: 8px; min-block-size: 36px; line-height: 1.4; }
+.pg-places-pick__list > div { min-width: 0; }
+.pg-places-pick__cats { padding-inline-start: 24px; font-size: 14px; }
 .pg-marks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 
 /* Hide / share / move (src/components/arrange) */
@@ -215,3 +217,4 @@ h2.pg-eyebrow:lang(fa) { font-size: 14px; }
 .pg-unit__name { font-size: 13px; font-weight: 700; color: var(--muted); margin-inline-end: auto; }
 .pg-photos .pg-unit__bar { margin-block-end: 16px; }
 .pg-highlight-cards { margin-block-end: 24px; }
+.pg-cat-choice > legend { padding: 0; }

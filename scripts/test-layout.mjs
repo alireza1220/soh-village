@@ -186,6 +186,20 @@ function unit() {
   const holder = L.codeCards("history", history.blocks).find((c) => c.key === ROAD).unit.key;
   check("its block hidden: not found", found(lay({ [holder]: { alsoIn: [], hiddenIn: ["history"] } })).length === 0);
 
+  section("photo categories: the rules");
+  const cats = (slug) => L.categoriesOf(slug, sections.find((s) => s.slug === slug).blocks);
+  check("tourism: the headed groups", cats("tourism").map((c) => c.name.en).join("|") === "Landmarks|Religious sites|Nature and walks", JSON.stringify(cats("tourism")));
+  check("headed link groups are categories too", cats("resources").length === 3, JSON.stringify(cats("resources")));
+  check("a page without headed groups has none", cats("history").length === 0);
+  check("every category list key is accepted and recognised", sections.every((s) => cats(s.slug).every((c) => L.LIST_KEY_RE.test(L.categoryList(c.key)) && L.isCategoryList(L.categoryList(c.key)))));
+  check("band and card photo orders are not category lists", !L.isCategoryList("photos|tourism/_photos") && !L.isCategoryList("photos|tourism/imamzadeh-yusuf") && !L.isCategoryList("photos|p:x") && !L.isCategoryList("cards|tourism/_cards-landmarks"));
+  check("withMember adds once and removes only that key", L.withMember(["a", "b"], "c", true).join("") === "abc" && L.withMember(["a", "b"], "a", true).join("") === "ab" && L.withMember(["a", "b", "c"], "b", false).join("") === "ac");
+  check("exchanged swaps two keys, or says they are gone", L.exchanged(["a", "x", "b"], "a", "b").join("") === "bxa" && L.exchanged(["a"], "a", "b") === null);
+
+  check("reordering what is on screen keeps the other saved places", L.reordered(["a", "x", "b"], ["b", "a"]).join("") === "bxa" && L.reordered(["a", "x"], ["c", "a"]).join("") === "cxa" && L.reordered(undefined, ["b", "a"]).join("") === "ba");
+  const inCats = lay({}, { "photos|tourism/_cards-landmarks": ["s1"], "photos|resources/_links-reference-sources": ["s2"], "photos|tourism/_photos": ["s3"] });
+  check("categorised sets: of one page's categories, or of any", [...L.categorisedSets(inCats, ["tourism/_cards-landmarks"])].join() === "s1" && [...L.categorisedSets(inCats)].sort().join() === "s1,s2" && L.categorisedSets(inCats, []).size === 0);
+
   section("migration 021 SQL");
   const sql = readFileSync(join(ROOT, "database/migrations/021-photo-placements.sql"), "utf8");
   for (const t of ["site_placements", "site_orders"]) {
@@ -299,6 +313,59 @@ async function scenarios() {
   const seen = await (await fetch(`${MOCK}/rest/v1/public_site_orders?select=${L.ORDER_COLUMNS}`, { headers: { apikey: ANON } })).json();
   const got = L.layoutFromRows([], seen).orders;
   check("the public view carries them", got["band|history"].join() === "content,photos" && got["photos|history/_photos"].join() === "f:opening.jpg" && got[`photos|${AGE}`].length === 1, JSON.stringify(seen));
+
+  section("photo categories: admin API");
+  await mock("reset");
+  const boss5 = await mkUser("boss", { role: "admin" });
+  const plain5 = await mkUser("plain");
+  const LAND = "tourism/_cards-landmarks", HOLY = "tourism/_cards-religious-sites", REF = "resources/_links-reference-sources";
+  let n = 0;
+  const addPhoto = async (extra = {}) => {
+    const r = await fetch(`${MOCK}/rest/v1/site_photos`, { method: "POST", headers: { apikey: SVC, Authorization: `Bearer ${SVC}`, "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({ section: "tourism", file: `categ000000${++n}.webp`, width: 800, height: 600, credit: "Test", license: "Test", ...extra }) });
+    return (await r.json())[0].id;
+  };
+  const stored = async (cat) => ((await dump()).site_orders.find((o) => o.list_key === L.categoryList(cat))?.keys ?? []);
+  const cat = (set, changes, u = boss5) => A({ action: "category", set, changes }, u);
+  const one = await addPhoto();
+  const angle = await addPhoto({ group_id: one });
+  check("not an admin -> 403", (await cat(one, { [LAND]: true }, plain5)).status === 403);
+  for (const [label, body] of [["no such category", { set: one, changes: { "history/_cards": true } }], ["the photo band", { set: one, changes: { "tourism/_photos": true } }], ["not a boolean", { set: one, changes: { [LAND]: "yes" } }], ["no changes", { set: one, changes: {} }], ["not a set id", { set: "x", changes: { [LAND]: true } }]])
+    check(`category: ${label} -> bad_fields`, is(await A({ action: "category", ...body }, boss5), 400, "bad_fields"));
+  check("a photo that does not exist -> 404", is(await cat("00000000-0000-4000-8000-000000000000", { [LAND]: true }), 404, "not_found"));
+  check("an angle is not a set of its own -> 404", is(await cat(angle, { [LAND]: true }), 404, "not_found"));
+  const two = await cat(one, { [LAND]: true, [REF]: true });
+  check("one set in two categories, one of another section", two.status === 200 && (await stored(LAND)).join() === one && (await stored(REF)).join() === one, JSON.stringify(two));
+  await cat(one, { [LAND]: true });
+  check("ticking again adds nothing", (await stored(LAND)).length === 1);
+  check("nothing is copied", (await dump()).site_photos.length === 2);
+  check("the whole-list save cannot overwrite a category", is(await A({ action: "order", lists: { [L.categoryList(LAND)]: [] } }, boss5), 400, "bad_fields") && (await stored(LAND)).join() === one);
+
+  const more = [];
+  for (let i = 0; i < 5; i++) more.push(await addPhoto());
+  const all = await Promise.all(more.map((id) => cat(id, { [LAND]: true, [HOLY]: true })));
+  check("saves at the same moment all succeed", all.every((r) => r.status === 200), JSON.stringify(all));
+  const land = await stored(LAND), holy = await stored(HOLY);
+  check("...and none drops another", [one, ...more].every((id) => land.includes(id)) && land.length === 6 && more.every((id) => holy.includes(id)) && holy.length === 5, JSON.stringify([land, holy]));
+
+  const mv = await A({ action: "category-move", category: LAND, key: land[1], other: land[0] }, boss5);
+  check("earlier / later is saved", mv.status === 200 && (await stored(LAND)).join() === [land[1], land[0], ...land.slice(2)].join(), JSON.stringify(mv));
+  check("moving past a photo that is no longer there -> layout_changed, nothing written", is(await A({ action: "category-move", category: HOLY, key: more[0], other: one }, boss5), 409, "layout_changed") && (await stored(HOLY)).join() === holy.join());
+  await cat(more[0], { [LAND]: false });
+  const after = await stored(LAND);
+  check("removed from one category only", !after.includes(more[0]) && after.length === 5 && (await stored(HOLY)).includes(more[0]), JSON.stringify(after));
+
+  const gone = await adm("/api/admin/site-photos", { action: "delete", id: more[1] }, boss5);
+  const rest = await stored(LAND);
+  const mv2 = await A({ action: "category-move", category: LAND, key: rest[0], other: rest.at(-1) }, boss5);
+  check("a deleted photo leaves a harmless key", gone.status === 200 && rest.includes(more[1]) && mv2.status === 200, JSON.stringify([gone, mv2]));
+  check("...and it can still be taken out", (await cat(more[1], { [LAND]: false })).status === 200 && !(await stored(LAND)).includes(more[1]));
+
+  const res = await html("/en/resources");
+  check("a category of links keeps its heading, once", res.split(">Reference sources</h2>").length === 2, res.split(">Reference sources</h2>").length);
+  await mock("layout-missing?on=1");
+  check("before the layout tables: 503 layout_not_ready", is(await cat(one, { [HOLY]: true }), 503, "layout_not_ready"));
+  await mock("layout-missing?on=0");
 
   section("Supabase failing while the page is re-read");
   await mock("reset");

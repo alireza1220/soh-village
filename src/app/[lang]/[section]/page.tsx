@@ -21,7 +21,7 @@ import { BOARDS, isBoard } from "@/lib/boards";
 import { hasLocale, locales } from "@/lib/i18n";
 import { mediaFor, withoutPreviewed } from "@/lib/media";
 import { sectionBySlug, sections, type Section } from "@/lib/site";
-import { cardBlocks, codeCards, sectionUnits, type Layout, type Unit } from "@/lib/site-layout";
+import { cardBlocks, categoriesOf, codeCards, sectionUnits, type Layout, type Unit } from "@/lib/site-layout";
 import { getSiteSnapshot } from "@/lib/site-layout-server";
 
 /** Services, boards and the short food page open with a short header, so the useful part is on the first screen. */
@@ -68,15 +68,20 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
   const units: Unit[] = sectionUnits(s.slug, s.blocks).flatMap((u) => {
     if (u.block.t !== "links") return [u];
     const items = u.block.items.filter((l) => kept.has(l.url));
-    return items.length ? [{ ...u, block: { ...u.block, items } }] : [];
+    // A headed group stays even when all its links became previews: it is also a photo category.
+    return items.length || u.heading ? [{ ...u, block: { ...u.block, items } }] : [];
   });
   // Read before the photos: tourism's short orientation; the dialect page's introduction and way to help.
   const lead = s.slug === "tourism" ? units.filter((u) => s.blocks.indexOf(u.source) < 2) : s.slug === "words" ? units.filter((u) => u.source.t !== "links") : [];
   // The requests board shows its examples itself: inside the invitation while it is empty, under the ads after that.
   const examples = s.slug === "needs" ? s.blocks.find((b) => b.t === "tags") : undefined;
+  const categories = categoriesOf(s.slug, s.blocks).map((c) => c.key);
   const toItem = (u: Unit): UnitItem => u.block.t === "cards"
     ? { key: u.key, name: u.name, kind: "cards", heading: u.heading, tocLabel: u.source.t === "cards" ? u.source.tocLabel : undefined }
-    : { key: u.key, name: u.name, kind: "node", node: <BlockBody block={u.block} heading={u.heading} lang={lang} /> };
+    : u.block.t === "links" && categories.includes(u.key)
+      // the heading is drawn by UnitList, so the category's photos can sit under it
+      ? { key: u.key, name: u.name, kind: "node", heading: u.heading, empty: u.block.items.length === 0, node: u.block.items.length > 0 && <BlockBody block={u.block} lang={lang} /> }
+      : { key: u.key, name: u.name, kind: "node", node: <BlockBody block={u.block} heading={u.heading} lang={lang} /> };
   const main: UnitItem[] = [
     ...units.filter((u) => !lead.includes(u) && u.source !== examples).map(toItem),
     { key: `${s.slug}/_places`, name: PART.places, kind: "places" },
@@ -84,6 +89,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
   ];
   const data = {
     page: s.slug,
+    categories,
     containers: main.filter((u) => u.kind === "cards").map((u) => u.key),
     cards: pageCards(s, layout, lang),
     blocks: cardBlocks(sections),

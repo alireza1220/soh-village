@@ -43,7 +43,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
       </div>
       <div className="site-footer__bottom">
         <div className="wrap site-footer__bottom-inner">
-          <p>{ui.draft[lang]}</p>
+          <p>{ui.draft[lang]} <span className="site-footer__by">{ui.builtBy[lang]} <span aria-hidden="true">💙</span></span></p>
           <ul>
             <li><Link href={`/${lang}/profile`}>{ui.profile[lang]}</Link></li>
           </ul>

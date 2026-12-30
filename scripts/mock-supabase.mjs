@@ -602,7 +602,7 @@ async function rest(req, res, url) {
     for (const r of hit) {
       const old = { ...r };
       Object.assign(r, body);
-      if (table !== "rate_events" && table !== "playground_comments" && table !== "site_photos" && table !== "forum_comments" && table !== "forum_votes") touchOnUpdate(table, old, r);
+      if (!LAYOUT_PK[table] && table !== "rate_events" && table !== "playground_comments" && table !== "site_photos" && table !== "forum_comments" && table !== "forum_votes") touchOnUpdate(table, old, r);
     }
     if (prefer.includes("return=representation")) return send(res, 200, hit);
     res.writeHead(204, cors);

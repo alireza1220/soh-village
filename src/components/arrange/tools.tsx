@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import "@/styles/pages.css";
 import { adminCall } from "@/components/admin/admin-api";
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { errorText } from "@/lib/api-errors";
 import type { Locale } from "@/lib/i18n";
 import { applyShow, isOnPage, isVisible, type Layout } from "@/lib/site-layout";
@@ -19,6 +20,13 @@ const T = {
   later: { fa: "عکس عقب‌تر", en: "Photo later" },
   hide: { fa: "پنهان کردن", en: "Hide" },
   show: { fa: "دوباره نشان بده", en: "Show again" },
+  hideCard: { fa: "پنهان کردن همین کارت", en: "Hide this card" },
+  showCard: { fa: "دوباره این کارت را نشان بده", en: "Show this card again" },
+  hideUnit: { fa: "پنهان کردن کل این بخش", en: "Hide the whole section" },
+  showUnit: { fa: "دوباره کل بخش را نشان بده", en: "Show the whole section again" },
+  askTitle: { fa: "کل این بخش پنهان شود؟", en: "Hide the whole section?" },
+  askText: { fa: "همه‌ی آنچه در این بخش است، از جمله عکس‌هایی که زیر این عنوان گذاشته شده‌اند، از دید بازدیدکنندگان برداشته می‌شود. برای پنهان کردن فقط یک کارت، دکمه‌ی زیر همان کارت را بزنید.", en: "Everything in this section, including photos placed under this heading, disappears for visitors. To hide just one card, use the button under that card." },
+  askGo: { fa: "بله، کل بخش", en: "Yes, the whole section" },
   hidden: { fa: "پنهان؛ فقط مدیر می‌بیند", en: "Hidden; only admins see this" },
   share: { fa: "هم‌رسانی", en: "Share" },
   copied: { fa: "پیوند کپی شد.", en: "Link copied." },
@@ -104,8 +112,19 @@ export function MoveButtons({ lang, name, up, down, photo }: { lang: Locale; nam
   );
 }
 
-export function HideButton({ lang, name, hidden, onClick }: { lang: Locale; name: string; hidden: boolean; onClick: () => void }) {
-  return <ToolButton label={hidden ? T.show[lang] : T.hide[lang]} name={name} onClick={onClick} />;
+/** `of` says what the button acts on. A whole section asks first: it is easy to mistake for the one card under it. */
+export function HideButton({ lang, name, hidden, onClick, of }: { lang: Locale; name: string; hidden: boolean; onClick: () => void; of?: "card" | "unit" }) {
+  const [ask, setAsk] = useState(false);
+  const label = hidden
+    ? of === "card" ? T.showCard[lang] : of === "unit" ? T.showUnit[lang] : T.show[lang]
+    : of === "card" ? T.hideCard[lang] : of === "unit" ? T.hideUnit[lang] : T.hide[lang];
+  if (of !== "unit") return <ToolButton label={label} name={name} onClick={onClick} />;
+  return (
+    <>
+      <ToolButton label={label} name={name} onClick={hidden ? onClick : () => setAsk(true)} />
+      <ConfirmDialog lang={lang} open={ask} title={T.askTitle[lang]} text={T.askText[lang]} confirmLabel={T.askGo[lang]} busy={false} onConfirm={() => { setAsk(false); onClick(); }} onCancel={() => setAsk(false)} />
+    </>
+  );
 }
 
 export const HiddenMark = ({ lang }: { lang: Locale }) => <span className="chip chip-unverified">{T.hidden[lang]}</span>;

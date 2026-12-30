@@ -35,6 +35,8 @@ export const API_ERRORS = {
   too_many_site_photos: { fa: "برای این بخش یا این جعبه عکس به اندازه‌ی کافی گذاشته شده؛ اول یکی را بردارید.", en: "This section or box already has the most photos allowed. Remove one first." },
   placements_not_ready: { fa: "نمایش عکس در جاهای دیگر هنوز در پایگاه داده آماده نشده است. اول فایل 021-photo-placements.sql را در Supabase اجرا کنید و بعد دوباره ذخیره کنید.", en: "Showing photos in other places is not set up in the database yet. Run 021-photo-placements.sql in Supabase first, then save again." },
   layout_not_ready: { fa: "جابه‌جا کردن و پنهان کردن هنوز در پایگاه داده آماده نشده است. اول فایل 021-photo-placements.sql را در Supabase اجرا کنید و بعد دوباره امتحان کنید.", en: "Moving and hiding are not set up in the database yet. Run 021-photo-placements.sql in Supabase first, then try again." },
+  layout_changed: { fa: "همین حالا تغییر کرد. صفحه را تازه کنید و دوباره امتحان کنید.", en: "It just changed. Refresh and try again." },
+  category_full: { fa: "این دسته پر است؛ اول عکسی را از آن بردارید.", en: "This category is full. Take a photo out of it first." },
   too_many_places: { fa: "برای این بخش جای کافی اضافه شده؛ اول یکی را بردارید.", en: "This section already has the most places allowed. Remove one first." },
   request_name_required: { fa: "نام خود را بنویسید.", en: "Write your name." },
   request_contact_required: { fa: "یک راه تماس بنویسید: ایمیل یا شماره‌ی تلفن.", en: "Give a way to reach you: an email or a phone number." },

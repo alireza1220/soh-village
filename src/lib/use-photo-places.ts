@@ -4,8 +4,9 @@
 import { useEffect, useState } from "react";
 import type { L } from "@/lib/i18n";
 import { GALLERY_PLACE, HOME_PLACE } from "@/lib/site-photos";
+import { categoriesOf, type Category } from "@/lib/site-layout";
 
-export type PhotoPlace = { slug: string; name: L };
+export type PhotoPlace = { slug: string; name: L; /** the headed groups of that section page */ categories?: Category[] };
 const FIXED: PhotoPlace[] = [
   { slug: HOME_PLACE, name: { fa: "صفحه‌ی اول (برگزیده‌ها)", en: "Home page (highlighted)" } },
   { slug: GALLERY_PLACE, name: { fa: "گالری عکس‌ها", en: "Gallery" } },
@@ -18,7 +19,7 @@ export function usePhotoPlaces(): { places: PhotoPlace[] | null; nameOf: (slug: 
   useEffect(() => {
     let alive = true;
     import("@/lib/site")
-      .then(({ sections }) => { if (alive) setPlaces([...FIXED, ...sections.map((s) => ({ slug: s.slug, name: s.title }))]); })
+      .then(({ sections }) => { if (alive) setPlaces([...FIXED, ...sections.map((s) => ({ slug: s.slug, name: s.title, categories: categoriesOf(s.slug, s.blocks) }))]); })
       .catch(() => {});
     return () => { alive = false; };
   }, []);

@@ -61,8 +61,8 @@ export function useSiteLayout(): Layout {
   return now ?? seed ?? EMPTY_LAYOUT;
 }
 
-/** The page being shown and the block each code card is written in (set by PageProvider, read by the photos). */
-export const CardScope = createContext<{ page: string; blocks: Record<string, string> } | null>(null);
+/** The page being shown, the block each code card is written in and its photo categories (set by PageProvider, read by the photos). */
+export const CardScope = createContext<{ page: string; blocks: Record<string, string>; categories?: string[] } | null>(null);
 export const useCardScope = () => useContext(CardScope);
 
 /** For visitors: is the posting form of this board hidden? Then links to it are left out. */

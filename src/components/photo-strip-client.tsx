@@ -15,7 +15,7 @@ import { PhotoSet } from "./photo-set";
 import { SitePhotoUpload } from "./site-photo-upload";
 import { PageBlock } from "./arrange/page";
 import { HiddenMark, HideButton, MoveButtons, useLayoutSave } from "./arrange/tools";
-import { applyOrder, cardPhotoAllowed, isHiddenOn, swapped } from "@/lib/site-layout";
+import { applyOrder, cardPhotoAllowed, categorisedSets, isHiddenOn, reordered, swapped } from "@/lib/site-layout";
 
 const T = {
   title: { fa: "عکس‌ها", en: "Photos" },
@@ -65,7 +65,10 @@ export function SectionPhotos({ section, lang, have, needed, after, children }: 
   // marked), then photos of other sections that were ticked for this page. All of them are in the gallery too.
   const all = useSitePhotos();
   const save = useLayoutSave(lang);
-  const blocks = useCardScope()?.blocks;
+  const scope = useCardScope();
+  const blocks = scope?.blocks;
+  // A photo set in a category of this page shows under that heading, not up here.
+  const categorised = categorisedSets(save.layout, scope?.categories ?? []);
   const own = all.filter((p) => p.section === section && !p.placeKey && (admin || showsIn(p, section)));
   // a photo of a card stays away when the card is hidden
   const borrowed = all.filter((p) => p.section !== section && showsIn(p, section) && (admin || !p.placeKey || cardPhotoAllowed(save.layout, p.placeKey, p.section, section, blocks?.[p.placeKey])));
@@ -73,8 +76,8 @@ export function SectionPhotos({ section, lang, have, needed, after, children }: 
   // A box is filled by a photo that visitors can see here.
   const boxes = needed.map((s) => ({ s, mine: own.filter((u) => u.shotId === s.id && showsIn(u, section)) }));
   const stillNeeded = boxes.filter((b) => b.mine.length === 0);
-  const filled = boxes.flatMap((b) => b.mine);
-  const shown = groupSitePhotos([...filled, ...own.filter((u) => !filled.includes(u)), ...borrowed]);
+  const filled = boxes.flatMap((b) => b.mine).filter((u) => !categorised.has(groupKey(u)));
+  const shown = groupSitePhotos([...filled, ...own.filter((u) => !filled.includes(u)), ...borrowed].filter((u) => !categorised.has(groupKey(u))));
 
   // Static photos and uploaded sets share one saved order.
   const list = `photos|${section}/_photos`;
@@ -83,7 +86,7 @@ export function SectionPhotos({ section, lang, have, needed, after, children }: 
     (e) => e.key,
     save.layout.orders[list],
   );
-  const move = (i: number, j: number) => (j < 0 || j >= entries.length ? null : () => void save.order({ [list]: swapped(entries.map((e) => e.key), i, j) }));
+  const move = (i: number, j: number) => (j < 0 || j >= entries.length ? null : () => void save.order({ [list]: reordered(save.layout.orders[list], swapped(entries.map((e) => e.key), i, j)) }));
   const tools = (i: number) => admin && (
     <div className="pg-tools"><MoveButtons photo lang={lang} name={`${T.nth[lang]} ${i + 1}`} up={move(i, i - 1)} down={move(i, i + 1)} /></div>
   );

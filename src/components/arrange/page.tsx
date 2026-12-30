@@ -11,6 +11,7 @@ import { placeTitle, type SitePlace } from "@/lib/site-places";
 import { usePhotoPlaces } from "@/lib/use-photo-places";
 import { CardScope, LayoutSeed, useSiteLayout } from "@/lib/use-site-layout";
 import { useSitePlaces } from "@/lib/use-site-places";
+import { CategoryPhotos, useCategoryPhotos } from "@/components/category-photos";
 import { CardPlaces, HiddenMark, HideButton, MoveButtons, ShareButton, useIsAdmin, useLayoutSave } from "./tools";
 
 /** A card written in the code that belongs on this page or could: its own section's, or one ticked for this page. */
@@ -24,10 +25,12 @@ export type PageData = {
   places: SitePlace[];
   /** card key -> block, every code card of the site */
   blocks: Record<string, string>;
+  /** block keys that are photo categories */
+  categories?: string[];
   /** admin places of this section are not listed on this page (the boards), only ones ticked for it */
   noOwnPlaces?: boolean;
 };
-export type UnitItem = { key: string; name: L; node?: ReactNode; kind: "node" | "cards" | "places" | "media"; heading?: L; tocLabel?: L };
+export type UnitItem = { key: string; name: L; node?: ReactNode; kind: "node" | "cards" | "places" | "media"; heading?: L; tocLabel?: L; /** a category of links with no link left to show */ empty?: boolean };
 
 const Page = createContext<PageData | null>(null);
 export function PageProvider({ layout, data, children }: { layout: Layout; data: PageData; children: ReactNode }) {
@@ -85,12 +88,16 @@ function CardList({ lang, block, units }: { lang: Locale; block: string; units?:
               <div className={hidden ? "pg-dim" : undefined}>{c.place ? <PlaceBody place={c.place} lang={lang} /> : c.node}</div>
               <ShareButton lang={lang} anchor={anchorOf(c.key)} title={name} />
               {admin && (
+                <div className="pg-tools">
+                  <HideButton of="card" lang={lang} name={name} hidden={hidden} onClick={() => void save.show(c.key, c.home, { [page]: hidden })} />
+                </div>
+              )}
+              {admin && (
                 // one closed row per card; opening it also shows the card's photo tools (pages.css)
                 <details className="pg-add pg-manage">
                   <summary>{lang === "fa" ? "مدیریت کارت (مدیر)" : "Manage card (admin)"}<span className="sr-only">: {name}</span></summary>
                   <div className="pg-tools">
                     <MoveButtons lang={lang} name={name} up={up && (() => void save.order(up))} down={down && (() => void save.order(down))} />
-                    <HideButton lang={lang} name={name} hidden={hidden} onClick={() => void save.show(c.key, c.home, { [page]: hidden })} />
                   </div>
                   <CardPlaces lang={lang} cardKey={c.key} home={c.home} />
                   {c.place && <PlaceAdmin place={c.place} lang={lang} />}
@@ -114,7 +121,7 @@ function Arranged({ lang, hidden, name, children, move, onHide }: { lang: Locale
         <span className="pg-unit__name">{name}</span>
         {hidden && <HiddenMark lang={lang} />}
         {move && <MoveButtons lang={lang} name={name} up={move.up} down={move.down} />}
-        <HideButton lang={lang} name={name} hidden={hidden} onClick={onHide} />
+        <HideButton of="unit" lang={lang} name={name} hidden={hidden} onClick={onHide} />
       </div>
       <div className={hidden ? "pg-dim" : undefined}>{children}</div>
     </div>
@@ -135,11 +142,14 @@ export function UnitList({ lang, list, units, addPlace }: { lang: Locale; list: 
   const save = useLayoutSave(lang);
   const cards = usePageCards(list === "main" ? keys : []);
   const { page, admin } = cards;
+  const photos = useCategoryPhotos();
   const ordered = applyOrder(units, (u) => u.key, save.layout.orders[`${list}|${page}`]);
   // Move past only what this viewer sees: an empty "More places" part renders nothing.
   const renders = (u: UnitItem) => {
     const count = cards.lists.get(u.key)?.length ?? 0;
-    if (u.kind === "cards") return count > 0 || admin;
+    const pictures = photos.sets.get(u.key)?.length ?? 0;
+    if (u.kind === "cards") return count > 0 || pictures > 0 || admin;
+    if (u.empty) return pictures > 0 || admin;
     if (u.kind === "places") return count > 0 || (admin && !!addPlace);
     return true;
   };
@@ -156,11 +166,22 @@ export function UnitList({ lang, list, units, addPlace }: { lang: Locale; list: 
       {visible.map((u) => {
         const hidden = isHiddenOn(save.layout, u.key, page);
         const count = cards.lists.get(u.key)?.length ?? 0;
+        const sets = photos.sets.get(u.key);
+        const pictures = sets?.length ? <CategoryPhotos lang={lang} category={u.key} sets={sets} all={photos.all} page={page} admin={admin} /> : null;
         let body: ReactNode = u.node;
-        if (u.kind === "cards") {
+        if (sets && u.kind === "node") {
           body = (
             <div className="pg-group">
               {u.heading && <h2 className="pg-h">{u.heading[lang]}</h2>}
+              {pictures}
+              {u.node}
+            </div>
+          );
+        } else if (u.kind === "cards") {
+          body = (
+            <div className="pg-group">
+              {u.heading && <h2 className="pg-h">{u.heading[lang]}</h2>}
+              {pictures}
               <CardList lang={lang} block={u.key} units={keys} />
             </div>
           );
