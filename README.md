@@ -3,7 +3,7 @@
 Village of Soh (سه), Murcheh Khvort Rural District, Shahin Shahr and Meymeh County, Isfahan, Iran. Persian (default, RTL) and English.
 
 - `src/lib/site.ts`: all page text in Persian + English, by section (history, tourism, traditions, stay, shop, words, resources, banks, property, needs, careers), plus the contribute page and map data.
-- `src/lib/photos.ts` + `public/photos/`: photos with caption, author, licence and source link. Five free-licence Wikimedia Commons photos of the area (none shows Soh itself; each is labelled "Region photo, not Soh"). Credits page: `/{fa,en}/credits`. Add Soh's own photos here with `scope: "soh"`.
+- `src/lib/photos.ts` + `public/photos/`: photos with caption, author, licence and source link. The opening photo and `soh-panorama.jpg` (credit Soh_Village) show Soh; the free-licence Wikimedia Commons photos of the area do not and are labelled "Region photo, not Soh". Credits page: `/{fa,en}/credits`. Add Soh's own photos here with `scope: "soh"`.
 - `content/content.json` + `scripts/build-artifact.mjs`: English research base and the private Claude Artifact (`node scripts/build-artifact.mjs`). Update `site.ts` when `content.json` changes (and vice versa).
 - Routes: `/fa`, `/en`, `/{fa,en}/{credits,history,tourism,traditions,market,stay,shop,words,resources,banks,property,needs,careers,map,photos,contribute}` plus the account routes `/{fa,en}/{login,reset-password,profile,my}` (`/{fa,en}/manage` redirects to `my`).
 - Run: `npm run dev` (port 3000) / `npm run build`. Deploy: import the GitHub repo in Vercel.

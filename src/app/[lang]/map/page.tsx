@@ -21,7 +21,7 @@ export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
     <article className="ms-page">
       <MsBanner
         lang={lang}
-        file="karkas-mountain.jpg"
+        file="soh-panorama.jpg"
         title={fa ? "نقشه" : "Map"}
         intro={fa
           ? "جای روستا، راه رسیدن و خدمات."
@@ -32,7 +32,7 @@ export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
           <a className="btn btn--ghost" href={mapInfo.osm} target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
         </div>
       </MsBanner>
-      <div className="wrap ms-body">
+      <div className="wrap ms-body ms-body--map">
         <SohMap lang={lang} />
 
         <section className="ms-block" aria-labelledby="road">

@@ -57,6 +57,7 @@ export function SohMap({ lang }: { lang: Locale }) {
   const popBody = useRef<HTMLDivElement>(null);
   const { ctx, failed } = useLeaflet(mapEl, HOME_AT, 13);
   const [full, setFull] = useFullScreen(box);
+  const [more, setMore] = useState(false); // phones: layers and categories open
   const { features, setFeatures, settled } = useFeatures();
   const { session, ready } = useSession();
   const userId = session?.user.id ?? null;
@@ -349,11 +350,16 @@ export function SohMap({ lang }: { lang: Locale }) {
         <div className="sm-row" role="group" aria-label={T.base[lang]}>
           {(["satellite", "streets"] as const).map((b) => <button key={b} type="button" className="sm-chip" aria-pressed={base === b} onClick={() => setBase(b)}>{T[b][lang]}</button>)}
         </div>
-        <div className="sm-row" role="group" aria-label={T.layers[lang]}>
+        {/* phones: layers and categories are folded, so the map is on the first screen */}
+        <div className="sm-row sm-phone">
+          <button type="button" className="sm-chip" aria-expanded={more} aria-controls={`${uid}-layers ${uid}-cats`} onClick={() => setMore((o) => !o)}>{T.fold[lang]} <span aria-hidden="true">{more ? "−" : "+"}</span></button>
+          <a className="sm-link" href={`#${listId}`} onClick={(e) => { e.preventDefault(); const el = document.getElementById(`${uid}-q`); el?.scrollIntoView({ block: "center" }); el?.focus({ preventScroll: true }); }}>{T.toList[lang]}</a>
+        </div>
+        <div id={`${uid}-layers`} className={more ? "sm-row sm-fold is-open" : "sm-row sm-fold"} role="group" aria-label={T.layers[lang]}>
           <label className="sm-check"><input type="checkbox" checked={roadsOn} onChange={(e) => setRoadsOn(e.target.checked)} /> {T.roads[lang]}</label>
           <label className="sm-check"><input type="checkbox" checked={tracksOn} onChange={(e) => setTracksOn(e.target.checked)} /> {T.tracks[lang]}</label>
         </div>
-        <div className="sm-row sm-row--cats" role="group" aria-label={T.cats[lang]}>
+        <div id={`${uid}-cats`} className={more ? "sm-row sm-row--cats sm-fold is-open" : "sm-row sm-row--cats sm-fold"} role="group" aria-label={T.cats[lang]}>
           {CATS.map((c) => (
             <button key={c} type="button" className="sm-chip" aria-pressed={cats.has(c)} onClick={() => setCats((s) => { const n = new Set(s); if (!n.delete(c)) n.add(c); return n; })}>{PLACE_CATS[c][lang]}</button>
           ))}

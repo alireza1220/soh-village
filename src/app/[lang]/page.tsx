@@ -63,7 +63,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   // Discover cards: History, Sights, Traditions. History and Traditions use illustrations, so the hero photo is not repeated.
   const exploreCards = [
     { slug: "history", photo: undefined, ill: illustrationFor("history") },
-    { slug: "tourism", photo: photoOf("karkas-mountain.jpg"), ill: undefined },
+    { slug: "tourism", photo: photoOf("soh-panorama.jpg"), ill: undefined },
     { slug: "traditions", photo: undefined, ill: illustrationFor("tasua") },
   ].flatMap((d) => {
     const s = sec(d.slug);

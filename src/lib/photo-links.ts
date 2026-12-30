@@ -145,12 +145,6 @@ export const possiblySohLinks: PhotoLink[] = [
 
 export const freeAreaPhotoLinks: { title: string; url: string; author: string; license: string }[] = [
   {
-    "title": "Karkas mountain view, Natanz",
-    "url": "https://commons.wikimedia.org/wiki/File:Iran_-_Natanz_-_Karkas_Mountain_view_-_panoramio.jpg",
-    "author": "Alireza Javaheri",
-    "license": "CC BY 3.0"
-  },
-  {
     "title": "Karkas from the east, Kuh-e Ghalabeh Shah",
     "url": "https://commons.wikimedia.org/wiki/File:Karkas_Mountains,_Iran,_from_East_-_panoramio_-_mehrdad68_(52).jpg",
     "author": "mehrdad68",
@@ -251,12 +245,6 @@ export const freeAreaPhotoLinks: { title: string; url: string; author: string; l
     "url": "https://commons.wikimedia.org/wiki/File:Hassan_Robat_Village,_Isfahan_21_(Mehr,_2025).jpg",
     "author": "Khadijeh Naderi",
     "license": "CC BY 4.0"
-  },
-  {
-    "title": "Amin Abad caravanserai, Shahreza (not Soh)",
-    "url": "https://commons.wikimedia.org/wiki/File:Amin_Abad_old_caravanserai_1.jpg",
-    "author": "Alireza Javaheri",
-    "license": "CC BY 3.0"
   },
   {
     "title": "Walnut harvest, location not stated",

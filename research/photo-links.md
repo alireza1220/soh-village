@@ -5,7 +5,6 @@ None of the free-licence photos shows Soh itself. Section A is on the site; B ar
 ## A. On the site (free licence, labelled "Region photo, not Soh")
 | File | Shows | Author | Licence |
 |---|---|---|---|
-| https://commons.wikimedia.org/wiki/File:Karkas_Kooh.jpg | Karkas mountains (snow peaks) | Alireza Javaheri | CC BY 3.0 |
 | https://commons.wikimedia.org/wiki/File:Madar_Shah_Caravanserai-_Murchehkhort_Iran_(cropped).jpg | Madar Shah caravanserai, Murcheh Khvort | EbrahimFaryabi | CC BY-SA 4.0 |
 | https://commons.wikimedia.org/wiki/File:Village_of_Abyaneh,_Iran.jpg | Abyaneh | Bernard Gagnon | CC BY-SA 4.0 |
 | https://commons.wikimedia.org/wiki/File:Masjed_meymeh.jpg | Jame Mosque of Meymeh | Wikicommuni | CC BY-SA 4.0 |
@@ -14,7 +13,6 @@ None of the free-licence photos shows Soh itself. Section A is on the site; B ar
 ## B. Free-licence photos of the area (not used)
 | File | Shows | Author | Licence |
 |---|---|---|---|
-| https://commons.wikimedia.org/wiki/File:Iran_-_Natanz_-_Karkas_Mountain_view_-_panoramio.jpg | Karkas mountain view, Natanz | Alireza Javaheri | CC BY 3.0 |
 | https://commons.wikimedia.org/wiki/File:Karkas_Mountains,_Iran,_from_East_-_panoramio_-_mehrdad68_(52).jpg | Karkas from the east, Kuh-e Ghalabeh Shah | mehrdad68 | CC BY 3.0 |
 | https://commons.wikimedia.org/wiki/File:Kuh-e_Karkas_1.JPG | Kuh-e Karkas (hazy; downloaded, not used) | Orijentolog | CC BY-SA 3.0 |
 | https://commons.wikimedia.org/wiki/File:Kuh-e_Karkas_2.JPG | Kuh-e Karkas | Orijentolog | CC BY-SA 3.0 |
@@ -32,7 +30,6 @@ None of the free-licence photos shows Soh itself. Section A is on the site; B ar
 | https://commons.wikimedia.org/wiki/File:Abyaneh_Darafsh_(109).jpg | Abyaneh | Darafsh | CC BY-SA 3.0 |
 | https://commons.wikimedia.org/wiki/File:مسجد_جامع_میمه.jpg | Jame Mosque of Meymeh | Mayyamak | CC BY-SA 4.0 |
 | https://commons.wikimedia.org/wiki/File:Hassan_Robat_Village,_Isfahan_21_(Mehr,_2025).jpg | Hassan Robat village, Isfahan province (not Soh) | Khadijeh Naderi | CC BY 4.0 |
-| https://commons.wikimedia.org/wiki/File:Amin_Abad_old_caravanserai_1.jpg | Amin Abad caravanserai, Shahreza (not Soh) | Alireza Javaheri | CC BY 3.0 |
 | https://commons.wikimedia.org/wiki/File:Harvesting_modified_walnuts_with_a_mechanized_machine_2_(2025)_Tasnim.jpg | Walnut harvest, location not stated | Amir Badra Azimi | CC BY 4.0 |
 
 ## C. Possibly Soh, identity uncertain (not used)

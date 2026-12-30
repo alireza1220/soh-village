@@ -3,6 +3,7 @@ import { errorText } from "@/lib/api-errors";
 import type { Locale } from "@/lib/i18n";
 
 export const T = {
+  fold: { fa: "لایه‌ها و دسته‌ها", en: "Layers and filters" },
   label: { fa: "نقشه‌ی سُه و پیرامون آن", en: "Map of Soh and around" },
   base: { fa: "نقشه‌ی پایه", en: "Base map" },
   satellite: { fa: "ماهواره‌ای", en: "Satellite" },

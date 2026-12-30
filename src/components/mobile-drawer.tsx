@@ -11,6 +11,8 @@ import { SocialLinks } from "@/components/social-links";
 import { LangSwitch } from "@/components/lang-switch";
 import { LogoBlock } from "@/components/logo-block";
 
+const QUICK = ["news", "tourism", "map", "photos", "market"];
+
 export type DrawerLabels = { menu: string; close: string; contribute: string; logo: string; social: string };
 
 /** Full-height navigation drawer for < 1024px: accordion groups, 44px targets, focus trap, Escape, scroll lock. */
@@ -53,8 +55,9 @@ export function MobileDrawer({ lang, groups, labels }: { lang: Locale; groups: N
 
   return (
     <>
-      <button ref={toggle} type="button" className="icon-btn menu-toggle" aria-label={labels.menu} aria-expanded={open} aria-controls="mobile-drawer" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button ref={toggle} type="button" className="icon-btn menu-toggle" aria-label={labels.menu} aria-expanded={open} aria-controls="mobile-drawer" aria-haspopup="dialog" onClick={() => { setGroup(groups.find((g) => g.items.some((i) => i.href === pathname))?.id ?? null); setOpen(true); }}>
         <MenuIcon size={24} />
+        <span aria-hidden="true">{labels.menu}</span>
       </button>
       {open && (
         <div ref={panel} id="mobile-drawer" className="drawer" role="dialog" aria-modal="true" aria-label={labels.menu} onKeyDown={onKeyDown}>
@@ -65,6 +68,12 @@ export function MobileDrawer({ lang, groups, labels }: { lang: Locale; groups: N
             </button>
           </div>
           <nav className="drawer__body" aria-label={labels.menu}>
+            <ul className="drawer__quick">
+              <li><Link href={`/${lang}`} aria-current={pathname === `/${lang}` ? "page" : undefined}>{lang === "fa" ? "خانه" : "Home"}</Link></li>
+              {QUICK.flatMap((slug) => groups.flatMap((g) => g.items).find((i) => i.slug === slug) ?? []).map((i) => (
+                <li key={i.href}><Link href={i.href} aria-current={pathname === i.href ? "page" : undefined}>{i.label}</Link></li>
+              ))}
+            </ul>
             {groups.map((g) => (
               <div key={g.id} className="drawer__group">
                 <button type="button" className="drawer__trigger" aria-expanded={group === g.id} aria-controls={`drawer-${g.id}`} onClick={() => setGroup(group === g.id ? null : g.id)}>

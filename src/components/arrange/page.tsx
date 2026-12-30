@@ -1,6 +1,7 @@
 "use client";
 // The arrangeable parts of a page: blocks (UnitList, PageBlock), cards (CardList) and "on this page" (PageToc).
 // The server renders each piece; here they are put in the saved order, hidden ones left out (admins see them dimmed).
+import { Chevron } from "@/components/icons";
 import { createContext, Fragment, useContext, type ReactNode } from "react";
 import "@/styles/pages.css";
 import { PlaceAdmin, PlaceBody } from "@/components/section-places";
@@ -226,8 +227,10 @@ export function PageToc({ lang, units, media }: { lang: Locale; units: UnitItem[
   if (cards < 4) return null;
   return (
     <nav className="wrap pg-toc" aria-labelledby="pg-toc-title">
-      <p id="pg-toc-title" className="eyebrow pg-eyebrow">{lang === "fa" ? "در این صفحه" : "On this page"}</p>
-      <ul className="pg-toc__list">
+      <details className="pg-toc__box">
+      <summary id="pg-toc-title" className="pg-toc__summary">{lang === "fa" ? "در این صفحه" : "On this page"}<Chevron /></summary>
+      {/* closed again before the jump, so the target does not move after it */}
+      <ul className="pg-toc__list" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) e.currentTarget.closest("details")?.removeAttribute("open"); }}>
         {groups.map((g, i) => (
           <Fragment key={i}>
             {g.label && <li className="pg-toc__group">{g.label[lang]}</li>}
@@ -235,6 +238,7 @@ export function PageToc({ lang, units, media }: { lang: Locale; units: UnitItem[
           </Fragment>
         ))}
       </ul>
+      </details>
     </nav>
   );
 }

@@ -5,7 +5,7 @@
 .hm-head { max-width: 780px; margin-block-end: 32px; }
 .hm-head .hm-section-h { margin-block-end: 12px; }
 .hm-head__intro { margin: 0; }
-.hm-credit { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.hm-credit { margin: 8px 0 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .hm-credit .photo-credit { opacity: 1; }
 .hm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-block-start: 32px; }
 
@@ -17,7 +17,8 @@
 .hm-intro__buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 .hm-intro__share { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--on-panel); text-decoration: underline; text-underline-offset: 3px; }
 .hm-intro__photo { min-width: 0; }
-.hm-intro__credit { margin: 8px 0 0; font-size: 12.5px; }
+.hm-intro__photo .pf { aspect-ratio: 1024 / 601; }
+.hm-intro__credit { margin: 8px 0 0; font-size: 14px; }
 @media (min-width: 900px) {
   .hm-intro__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; padding-block: 48px; }
 }

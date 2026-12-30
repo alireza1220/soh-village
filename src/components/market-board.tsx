@@ -196,11 +196,11 @@ export function MarketBoard({ lang, board , examples }: { lang: Locale; board: B
     <div className="mkb" data-view={view} data-board={board}>
       <div className="mkb-top" role="search" aria-label={T.searchLabel[lang]}>
         <p className="mkb-intro">{cfg.intro[lang]}</p>
-        <div className="mkb-top__row">
+        {(loading || all.length > 0 || status === "error") && <div className="mkb-top__row">
           <SearchBox lang={lang} board={board} value={f.q} onChange={(v) => set({ q: v })} />
-          {/* the empty board has its own post button in the invitation below */}
-          {(loading || all.length > 0 || status === "error") && postBtn}
-        </div>
+          {/* the empty board has its own post button in the invitation below, and nothing to search */}
+          {postBtn}
+        </div>}
       </div>
 
       <noscript><p className="mk-msg mk-msg--warn">{T.noJs[lang]} <a href={`/${lang}/contribute`}>{T.noJsLink[lang]}</a></p></noscript>

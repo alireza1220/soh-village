@@ -19,11 +19,10 @@ export type Photo = {
   sourceUrl?: string; // page the photo came from (Wikimedia Commons file page)
   year?: number;
 };
-const CC3 = "https://creativecommons.org/licenses/by/3.0/";
 const CCSA3 = "https://creativecommons.org/licenses/by-sa/3.0/";
 const commons = (name: string) => `https://commons.wikimedia.org/wiki/File:${name.replace(/ /g, "_")}`;
 
-// The opening photo was supplied for this site. The rest are free-licence photos from Wikimedia Commons. Those are the area around Soh, not the village, and stay labelled.
+// The opening photo was supplied for this site. The panorama is one of the site's own History uploads, credited Soh_Village, used with permission. The rest are free-licence photos from Wikimedia Commons. Those are the area around Soh, not the village, and stay labelled.
 export const photos: Photo[] = [
   {
     file: "opening.jpg", width: 1024, height: 601, section: "village", scope: "soh",
@@ -32,10 +31,10 @@ export const photos: Photo[] = [
     credit: "Supplied for this site", license: "Used with permission",
   },
   {
-    file: "karkas-mountain.jpg", width: 1920, height: 1251, section: "village", scope: "region",
-    alt: { fa: "قله‌های برفی کوه‌های کرکس بالای دشتی زردرنگ", en: "Snow-capped peaks of the Karkas mountains above a golden plain" },
-    caption: { fa: "کوه‌های کرکس در استان اصفهان؛ سُه در دامنه‌ی این رشته‌کوه است. عکس از خود سُه نیست.", en: "The Karkas mountains in Isfahan province; Soh sits on the slopes of this range. Not a photo of Soh." },
-    credit: "Alireza Javaheri", license: "CC BY 3.0", licenseUrl: CC3, sourceUrl: commons("Karkas Kooh.jpg"),
+    file: "soh-panorama.jpg", width: 1280, height: 960, section: "village", scope: "soh",
+    alt: { fa: "خانه‌های خشتی قدیمی در میان درختان، با تپه‌ها و آسمان آبی در پشت", en: "Old earthen houses among trees, with hills and a blue sky behind" },
+    caption: { fa: "نمایی از سُه: خانه‌های خشتی قدیمی در میان درختان، با تپه‌ها در پشت.", en: "A view of Soh: old earthen houses among trees, with hills behind." },
+    credit: "Soh_Village", license: "Used with permission",
   },
   {
     file: "opening.jpg", width: 1024, height: 601, section: "history", scope: "soh",

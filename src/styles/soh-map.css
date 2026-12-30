@@ -62,7 +62,7 @@
 
 .sm-stage { position: relative; }
 .sm-full {
-  position: absolute; z-index: 1; inset-block-start: 13px; right: 10px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px;
+  position: absolute; z-index: 1; inset-block-start: 13px; right: 10px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px;
   background: var(--surface); color: var(--ink); border: 1px solid var(--field-line); border-radius: var(--radius-sm);
   box-shadow: 0 1px 4px color-mix(in srgb, var(--scrim) 35%, transparent); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer;
 }
@@ -131,4 +131,11 @@ h2.sm-h { margin: 0; font-size: 20px; }
 @media (max-width: 639px) {
   .sm-row--cats { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-block: 4px; }
   .sm-row--cats .sm-chip { flex: none; }
+}
+.sm-map.leaflet-container .leaflet-bar a { inline-size: 44px; block-size: 44px; line-height: 44px; font-size: 22px; }
+.sm-phone { display: none; }
+@media (max-width: 639px) {
+  .sm:not(.sm--full) .sm-phone { display: flex; justify-content: space-between; }
+  .sm:not(.sm--full) .sm-fold:not(.is-open) { display: none; }
+  .sm:not(.sm--full) .sm-row--cats.sm-fold { flex-wrap: wrap; overflow: visible; }
 }

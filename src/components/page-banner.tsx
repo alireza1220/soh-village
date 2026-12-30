@@ -7,9 +7,9 @@ import { Breadcrumb, type Crumb } from "./breadcrumb";
 import { illustrationSrc, type Illustration } from "@/lib/illustrations";
 import { Credit } from "./credit";
 
-/** The banner photo of a section: its first photo, else the Karkas mountain photo (a region photo, labelled). */
+/** The banner photo of a section: its first photo, else the Soh panorama. */
 export function bannerPhoto(section: string): Photo | undefined {
-  return photos.find((p) => p.section === section) ?? photos.find((p) => p.file === "karkas-mountain.jpg");
+  return photos.find((p) => p.section === section) ?? photos.find((p) => p.file === "soh-panorama.jpg");
 }
 
 // Inner-page banner: background photo under a deep-teal gradient (set in globals.css), breadcrumb, h1, intro, photo credit.

@@ -16,7 +16,7 @@
   .ut-bar .acct:not(.acct--drawer) .acct__name { display: none; }
   .site-header__inner { gap: 8px; }
   .site-header__actions { gap: 0; }
-  .site-header .hdr-contribute { min-height: 40px; padding: 8px 10px; margin-inline-end: 2px; font-size: 13px; letter-spacing: 0; text-transform: none; }
+  .site-header .hdr-contribute { min-height: 44px; padding: 8px 10px; margin-inline-end: 4px; font-size: 15px; letter-spacing: 0; text-transform: none; }
 }
 
 /* Footer: columns from 640px, collapsible groups on phones */
@@ -58,3 +58,20 @@
   .nav-primary .nav-trigger { padding-inline: 9px; }
   .nav-primary .nav-trigger::after { inset-inline: 9px; }
 }
+
+/* The menu button says what it is */
+.menu-toggle.icon-btn { width: auto; min-width: 44px; gap: 6px; padding-inline: 10px; background: var(--mist); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; }
+@media (min-width: 1024px) { .menu-toggle.icon-btn { display: none; } }
+.ut-bar .ut-link { min-block-size: 44px; min-inline-size: 44px; justify-content: center; }
+
+/* Menu: the most used pages before the groups */
+.drawer__quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 4px 0 12px; list-style: none; border-block-end: 1px solid var(--line); }
+.drawer__quick a { display: flex; align-items: center; min-height: 48px; height: 100%; padding: 4px 12px; background: var(--mist); color: var(--ink); font-weight: 700; line-height: 1.4; }
+.drawer__quick a[aria-current="page"] { color: var(--accent-text); box-shadow: inset 0 0 0 2px var(--action); }
+
+/* Back to top, on long pages */
+.to-top { position: fixed; z-index: 30; inset-inline-end: 12px; inset-block-end: calc(12px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 52px; height: 48px; padding: 0 14px; background: var(--panel); color: var(--on-panel); border: 2px solid var(--turq); border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.1; cursor: pointer; }
+.to-top:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+html.scroll-lock .to-top, html:has(input:focus, textarea:focus, dialog[open], .sm--full) .to-top { display: none; }
+/* Very narrow phones: the header has no room for the word beside the menu icon */
+@media (max-width: 359px) { .menu-toggle.icon-btn > span { display: none; } }

@@ -15,7 +15,7 @@ export function photoOf(...files: string[]): Photo | undefined {
 }
 
 /** Hero order from the design spec. Files not yet registered in photos.ts are skipped; karkas-peak fills the gap. */
-export const heroFiles = ["opening.jpg", "karkas-mountain.jpg", "abyaneh.jpg", "madar-shah-caravanserai.jpg", "karkas-peak.jpg"];
+export const heroFiles = ["opening.jpg", "soh-panorama.jpg", "abyaneh.jpg", "madar-shah-caravanserai.jpg", "karkas-peak.jpg"];
 
 export const hc = {
   heroLabel: { fa: "عکس‌های سُه و اطراف آن", en: "Photos of Soh and its surroundings" },

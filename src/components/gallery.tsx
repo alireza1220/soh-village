@@ -19,6 +19,7 @@ import "@/styles/misc.css";
 export type GalleryGroup = { id: string; title: string; photos: Photo[]; media: MediaItem[] };
 type Filter = "all" | "photos" | "videos";
 const MEDIA_CAP = 8;
+const PHOTO_CAP = 8;
 
 const T = {
   filter: { fa: "نمایش", en: "Show" },
@@ -59,17 +60,14 @@ export function Gallery({ groups: base, lang, titles = {}, blocks = NO_BLOCKS, c
   const [filter, setFilter] = useState<Filter>("all");
   const [more, setMore] = useState<Record<string, boolean>>({});
   const fa = lang === "fa";
-  const focusAfter = useRef<string | null>(null);
+  const focusAfter = useRef<{ id: string; index: number } | null>(null);
   // After "Show all", the button unmounts; move focus to the first newly revealed tile.
   useEffect(() => {
-    const id = focusAfter.current;
-    if (!id) return;
+    const at = focusAfter.current;
+    if (!at) return;
     focusAfter.current = null;
-    const list = document.getElementById(`gl-${id}`);
-    const g = groups.find((x) => x.id === id);
-    const target = list?.children[(g?.photos.length ?? 0) + MEDIA_CAP]?.querySelector<HTMLElement>("button, a");
-    target?.focus();
-  }, [more, groups]);
+    document.getElementById(`gl-${at.id}`)?.children[at.index]?.querySelector<HTMLElement>("button, a")?.focus();
+  }, [more]);
   // Open the dialog after React has rendered the photo into it, so the Close button exists and can take focus.
   useEffect(() => {
     if (!open || !ref.current) return;
@@ -95,9 +93,19 @@ export function Gallery({ groups: base, lang, titles = {}, blocks = NO_BLOCKS, c
         <p className="tab-count" role="status" aria-live="polite">{num(total)} {T.count[lang]}</p>
       </div>
       {shown.length === 0 && <p className="notice">{T.none[lang]}</p>}
+      {shown.length > 1 && (
+        <nav aria-label={fa ? "موضوع‌های گالری" : "Gallery topics"}>
+          <ul className="ms-jump">
+            {shown.map((g) => <li key={g.id}><a href={`#g-${g.id}`}>{g.title}</a></li>)}
+          </ul>
+        </nav>
+      )}
+      {/* without JavaScript the "show all" button cannot work, so nothing is hidden */}
+      <noscript><style>{".ms-tiles > .ms-tile[hidden]{display:flex}"}</style></noscript>
       {shown.map((g) => {
         const capped = g.media.length > MEDIA_CAP && !more[g.id];
         const media = capped ? g.media.slice(0, MEDIA_CAP) : g.media;
+        const cappedPhotos = g.photos.length > PHOTO_CAP && !more[`photos:${g.id}`];
         // a caption shared by several photos is printed once per topic; the enlarged view always has it
         const repeated = g.photos.map((p, i) => g.photos.findIndex((x) => x.caption[lang] === p.caption[lang]) < i);
         return (
@@ -107,8 +115,9 @@ export function Gallery({ groups: base, lang, titles = {}, blocks = NO_BLOCKS, c
               <h2 id={`g-${g.id}`}>{g.title}</h2>
             </div>
             <ul className="ms-tiles" id={`gl-${g.id}`}>
+              {/* every photo is in the HTML; the ones past the cap are hidden (their lazy images do not load) */}
               {g.photos.map((p, i) => (
-                <li key={`${p.section}-${p.file}`} className="ms-tile">
+                <li key={`${p.section}-${p.file}`} className="ms-tile" hidden={cappedPhotos && i >= PHOTO_CAP}>
                   <button type="button" onClick={() => setOpen(p)} className="ms-tile__btn" aria-label={(fa ? "بزرگ‌نمایی: " : "Enlarge: ") + p.alt[lang]}>
                     <PhotoFrame src={p.url ?? `/photos/${p.file}`} optimize={!p.url} alt={p.alt[lang]} className="ms-tile__img" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px" />
                     {p.scope === "region" && <span className="region-badge">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
@@ -121,8 +130,13 @@ export function Gallery({ groups: base, lang, titles = {}, blocks = NO_BLOCKS, c
               ))}
               {media.map((m) => <MediaCard key={m.id} item={m} lang={lang} variant="tile" />)}
             </ul>
+            {cappedPhotos && (
+              <button type="button" className="btn btn--ghost mp-more" onClick={() => { focusAfter.current = { id: g.id, index: PHOTO_CAP }; setMore((s) => ({ ...s, [`photos:${g.id}`]: true })); }}>
+                {fa ? `نمایش همه‌ی ${num(g.photos.length)} عکس` : `Show all ${g.photos.length} photos`}
+              </button>
+            )}
             {capped && (
-              <button type="button" className="btn btn--ghost mp-more" onClick={() => { focusAfter.current = g.id; setMore((s) => ({ ...s, [g.id]: true })); }}>
+              <button type="button" className="btn btn--ghost mp-more" onClick={() => { focusAfter.current = { id: g.id, index: g.photos.length + MEDIA_CAP }; setMore((s) => ({ ...s, [g.id]: true })); }}>
                 {fa ? `نمایش همه‌ی ${num(g.media.length)} ویدیو و پست` : `Show all ${g.media.length} videos and posts`}
               </button>
             )}
@@ -130,13 +144,6 @@ export function Gallery({ groups: base, lang, titles = {}, blocks = NO_BLOCKS, c
         );
       })}
       {children}
-      {shown.length > 1 && (
-        <nav aria-label={fa ? "موضوع‌های گالری" : "Gallery topics"}>
-          <ul className="ms-jump">
-            {shown.map((g) => <li key={g.id}><a href={`#g-${g.id}`}>{g.title}</a></li>)}
-          </ul>
-        </nav>
-      )}
       <dialog
         ref={ref}
         onClose={() => setOpen(null)}

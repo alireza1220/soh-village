@@ -7,6 +7,7 @@ import { ui } from "@/lib/nav";
 import { siteName } from "@/lib/site";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { ToTop } from "@/components/to-top";
 
 const poppins = Poppins({ variable: "--font-body", subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap" });
 const fraunces = Fraunces({ variable: "--font-serif", subsets: ["latin"], weight: ["600"], display: "swap" });
@@ -35,6 +36,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
         <SiteHeader lang={lang} />
         <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
         <SiteFooter lang={lang} />
+        <ToTop lang={lang} />
       </body>
     </html>
   );

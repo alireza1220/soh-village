@@ -27,8 +27,8 @@ export default async function Credits({ params }: PageProps<"/[lang]/credits">) 
         file="karkas-peak.jpg"
         title={fa ? "منبع عکس‌ها و مجوزها" : "Photo credits and licences"}
         intro={fa
-          ? "عکس‌ها از ویکی‌مدیا کامنز با مجوز آزادند. عکاس و مجوز زیر هر عکس آمده است. عکس‌های کجارو و اینستاگرام حق نشر دارند و کپی نشده‌اند."
-          : "Photos are from Wikimedia Commons under free licences, with author and licence shown. Kojaro and Instagram photos are copyrighted and not copied."
+          ? "عکس‌های سُه برای این سایت فرستاده شده‌اند یا با اجازه به کار رفته‌اند. عکس‌های منطقه، با برچسب «نه سُه»، از ویکی‌مدیا کامنز با مجوز آزادند. عکاس یا صاحب هر عکس و مجوز آن زیرش آمده است. عکس‌های دارای حق نشرِ کجارو و اینستاگرام بدون اجازه کپی نمی‌شوند."
+          : "Photos of Soh were supplied for this site or are used with permission. Photos of the area, labelled “not Soh”, are from Wikimedia Commons under free licences. The author or owner and the licence are shown under each. Copyrighted Kojaro and Instagram photos are not copied without permission."
       }
       />
       <div className="wrap ms-body">

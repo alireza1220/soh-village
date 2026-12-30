@@ -27,7 +27,7 @@ import { getSiteSnapshot } from "@/lib/site-layout-server";
 /** Services, boards and the short food page open with a short header, so the useful part is on the first screen. */
 const COMPACT = new Set(["stay", "shop", "stores", "hospital", "banks", "market", "needs", "careers", "property", "food"]);
 /** Long reading pages: the text opens the page and the photo band follows it. */
-const PHOTOS_AFTER = new Set(["history", "traditions"]);
+const PHOTOS_AFTER = new Set(["history", "traditions", "tourism"]);
 
 const PART = {
   places: { fa: "جاهای دیگر", en: "More places" },
@@ -115,6 +115,8 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
         compact={compact}
         crumbs={[{ label: lang === "fa" ? "خانه" : "Home", href: `/${lang}` }, { label: s.title[lang] }]}
       />
+      {/* The contents list is at the top, folded, so the content still comes first. */}
+      <PageToc lang={lang} units={main.map((u) => ({ ...u, node: undefined }))} media={{ id: `media-${s.slug}`, title: PART.media }} />
       {lead.length > 0 && (
         <div className="section section--tight pg-lead-band">
           <div className="wrap pg-lead"><UnitList lang={lang} list="lead" units={lead.map(toItem)} /></div>
@@ -171,8 +173,6 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
         </div>
       </div>
       </PhotoStrip>
-      {/* The contents list closes the page, as tags: readers get the content first. */}
-      <PageToc lang={lang} units={main.map((u) => ({ ...u, node: undefined }))} media={{ id: `media-${s.slug}`, title: PART.media }} />
       <PageBlock lang={lang} block={`${s.slug}/_related`} name={PART.related}>
         <RelatedPages lang={lang} section={s.slug} />
       </PageBlock>

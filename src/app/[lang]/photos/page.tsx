@@ -60,8 +60,8 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
         file="opening.jpg"
         title={fa ? "عکس‌ها و ویدیوها" : "Photos and videos"}
         intro={fa
-          ? "عکس صفحه‌ی اول برای این سایت فرستاده شده. عکس‌های دیگر از منطقه‌اند و برچسب «نه سُه» دارند. ویدیوها و پست‌ها از دیگران است؛ فقط نمایش داده می‌شود، نه کپی."
-          : "The opening photo was sent for this site. Other photos show the region and are labelled “not Soh”. Videos and posts are by others; shown, not copied."}
+          ? "عکس‌های سُه برای این سایت فرستاده شده‌اند یا با اجازه به کار رفته‌اند (نام زیر هر عکس). عکس‌های منطقه از ویکی‌مدیا کامنز برچسب «نه سُه» دارند. ویدیوها و پست‌ها از دیگران است؛ فقط نمایش داده می‌شود، نه کپی."
+          : "Photos of Soh were supplied for this site or are used with permission (credit under each). Wikimedia Commons photos of the area are labelled “not Soh”. Videos and posts are by others; shown, not copied."}
       />
       <div className="wrap ms-body">
         {/* the sections below the gallery are its children, so its topic tags close the page */}

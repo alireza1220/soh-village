@@ -48,6 +48,7 @@
   /* Photos: tiles + link lists */
   .ms-tiles { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
   .ms-tile { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); transition: transform .18s, box-shadow .18s; }
+  .ms-tile[hidden] { display: none; }
   .ms-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
   .ms-tile__btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--mist); cursor: zoom-in; overflow: hidden; }
   .ms-tile__btn:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
@@ -138,6 +139,7 @@
   .mp-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
   .mp-filter .tab[aria-pressed="true"] { background: var(--action); color: var(--on-action); }
   .mp-more { align-self: flex-start; }
+  @media (max-width: 639px) { .mp-more { align-self: stretch; } }
   .mp-filter__label { margin: 0; font-weight: 600; color: var(--ink); }
   .ms-ref { display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); border-inline-start: 4px solid var(--turq); min-width: 0; }
   .ms-ref a { color: var(--accent-text); font-weight: 600; word-break: break-all; text-decoration: underline; text-underline-offset: 3px; }
@@ -194,7 +196,7 @@
 .ms-jump a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Gallery: long captions are folded short on tiles (full text in the enlarged view) */
-.ms-tile__body .lt__clip { max-block-size: 5em; }
+.ms-tile__body .lt__clip { max-block-size: 4.95em; max-block-size: 3lh; }
 
 /* Map */
 .ms-maplinks { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
@@ -206,3 +208,4 @@
 .ms-credits .ms-credit__thumb { width: 72px; min-height: 72px; }
 .ms-credits .ms-credit__body { padding: 8px 12px; font-size: 14px; }
 .ms-head h2[id^="g-"], .ms-head h2#youtube, .ms-head h2#facebook, .ms-head h2#instagram, .ms-head h2#links-all { scroll-margin-top: calc(var(--header-h) + 16px); }
+@media (max-width: 639px) { .ms-body--map { padding-block-start: 16px; } }
