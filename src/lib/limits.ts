@@ -3,7 +3,7 @@
 // the per-IP or the per-user count of the same `kind` in the last hour is above its limit.
 // IP limits are generous on purpose: many phones in Iran share one carrier IP. The user limits are the real budget.
 // Owned by the architect.
-export const RATE_KINDS = ["post", "manage", "images", "profile", "avatar", "admin", "reveal", "contact", "forum_post", "forum_vote", "dialect", "dialect_mine"] as const;
+export const RATE_KINDS = ["post", "manage", "images", "profile", "avatar", "admin", "reveal", "contact", "forum_post", "forum_vote", "dialect", "dialect_mine", "my_places", "my_places_list"] as const;
 export type RateKind = (typeof RATE_KINDS)[number];
 
 export const LIMITS: Record<RateKind, { ip: number; user: number }> = {
@@ -17,6 +17,8 @@ export const LIMITS: Record<RateKind, { ip: number; user: number }> = {
   forum_vote: { ip: 600, user: 300 }, // POST /api/forum: vote, and the "my votes" lookup that every forum page of a member does
   dialect: { ip: 200, user: 120 }, // POST /api/dialect: add, change, delete your own word or sentence (per hour)
   dialect_mine: { ip: 600, user: 300 }, // POST /api/dialect "mine": every visit of a member to the words page does one, so it must not use up the budget for adding
+  my_places: { ip: 200, user: 120 }, // POST /api/my/places: add, change, delete your own place on the map (per hour)
+  my_places_list: { ip: 600, user: 300 }, // POST /api/my/places "list": every visit of a member to the map does one
   contact: { ip: 10, user: 6 }, // POST /api/contact (public form; honeypot first; a visitor rarely sends more than one or two a day)
   admin: { ip: 600, user: 600 }, // every /api/admin/* call; only logged-in admins pass, the limit just stops a stuck loop
 };

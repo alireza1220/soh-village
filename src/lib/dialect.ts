@@ -15,8 +15,8 @@ export type DialectInput = { kind: DialectKind; soh: string; meaning_fa: string;
 export type DialectError = "bad_fields" | "dialect_soh_required" | "dialect_meaning_required" | "too_long";
 
 const INVISIBLE = /[‪-‮⁦-⁩﻿]/g; // direction overrides and BOM; the Persian half-space (U+200C) stays
-const line = (v: unknown) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(INVISIBLE, "").replace(/\s+/g, " ").trim() : "");
-const text = (v: unknown) =>
+export const line = (v: unknown) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(INVISIBLE, "").replace(/\s+/g, " ").trim() : "");
+export const text = (v: unknown) =>
   typeof v === "string"
     ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(INVISIBLE, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim()
     : "";

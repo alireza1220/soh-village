@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } fr
 import type { Locale } from "@/lib/i18n";
 import { CloseIcon, SearchIcon } from "@/components/icons";
 import "@/styles/search.css";
+import type { MapFeature } from "@/lib/map-features";
 import type { PublicPost } from "@/lib/posts";
 import { publicSupabase } from "@/lib/supabase";
 import { fetchPosts } from "@/lib/use-live-posts";
@@ -56,6 +57,7 @@ export function SiteSearch({ lang }: { lang: Locale }) {
   const [mod, setMod] = useState<SearchMod | null>(null);
   const [posts, setPosts] = useState<PublicPost[]>();
   const [postsPending, setPostsPending] = useState(false);
+  const [mapChanges, setMapChanges] = useState<MapFeature[]>();
   const postsAsked = useRef(0);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -73,6 +75,11 @@ export function SiteSearch({ lang }: { lang: Locale }) {
     const sb = publicSupabase();
     if (!sb || Date.now() - postsAsked.current < 120_000) return;
     postsAsked.current = Date.now();
+    // Admins' changes to the map places; without them the shipped places are searched.
+    import("@/components/soh-map/use-map-data")
+      .then((m) => m.fetchFeatures())
+      .then((f) => { if (f) setMapChanges(f); })
+      .catch(() => {});
     setPostsPending(true);
     fetchPosts(sb)
       .then(setPosts)
@@ -126,8 +133,8 @@ export function SiteSearch({ lang }: { lang: Locale }) {
 
   const results = useMemo(() => {
     if (!mod || !query.trim()) return null;
-    return mod.search(mod.buildIndex(posts), query, lang);
-  }, [mod, posts, query, lang]);
+    return mod.search(mod.buildIndex(posts, mapChanges), query, lang);
+  }, [mod, posts, mapChanges, query, lang]);
 
   const flat = useMemo(() => (results ? [...results.sections, ...results.guide] : []), [results]);
   const total = flat.length;

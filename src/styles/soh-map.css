@@ -1,0 +1,134 @@
+/* The interactive village map (prefix sm-). Tokens only; pins sit on satellite photos, so each has a white rim. */
+.sm { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 16px; }
+.sm-toolbar, .sm-bar { display: flex; flex-direction: column; gap: 8px; }
+.sm-bar { padding: 12px 16px; background: var(--mist); border: 1px solid var(--line); border-inline-start: 4px solid var(--turq); }
+.sm-bar, .sm-notice { scroll-margin-top: 16px; }
+.sm-bar p { margin: 0; }
+.sm-bar summary { min-height: 44px; padding-block: 8px; cursor: pointer; }
+.sm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sm-chip {
+  min-height: 44px; padding: 0 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--field-line); border-radius: var(--radius-sm);
+  font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer;
+}
+.sm-chip[aria-pressed="true"] { background: var(--action); color: var(--on-action); border-color: var(--action); }
+.sm-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14.5px; cursor: pointer; }
+.sm-check input { inline-size: 20px; block-size: 20px; accent-color: var(--action); }
+.sm-bad { margin: 0; color: var(--apple); font-weight: 600; }
+.sm-notice { margin: 0; color: var(--accent-text); font-weight: 600; }
+.sm-notice:empty { display: none; }
+.sm-skip:focus { position: static; inline-size: auto; block-size: auto; clip-path: none; clip: auto; }
+
+.sm-body { display: grid; gap: 24px; }
+@media (min-width: 1024px) { .sm-body { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
+.sm-main, .sm-side { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- The map ---------- */
+.sm-map { block-size: min(70vh, 640px); min-block-size: 360px; isolation: isolate; border: 1px solid var(--line); border-top: 3px solid var(--turq); }
+.sm-map.leaflet-container { background: var(--mist); font-family: inherit; font-size: 13px; }
+.sm-pick .sm-map, .sm-pick .sm-map .leaflet-interactive { cursor: crosshair; }
+/* Background lines take no taps on the roads canvas, nor on the tracks while a tool is in use */
+.sm-map .leaflet-sm-roads-pane canvas, .sm-busy .leaflet-sm-tracks-pane canvas { pointer-events: none; }
+
+.sm-m { background: none; border: 0; }
+.sm-pin { display: flex; align-items: center; justify-content: center; inline-size: 100%; block-size: 100%; position: relative; }
+.sm-dot, .sm-key { display: block; inline-size: 16px; block-size: 16px; border-radius: 50%; background: var(--action); border: 2px solid var(--white); box-shadow: 0 0 0 1px var(--scrim); }
+.sm-m--village .sm-dot { inline-size: 20px; block-size: 20px; background: var(--panel); }
+.sm-m--landmark .sm-dot { border-radius: 2px; }
+.sm-m--pass .sm-dot { border-radius: 2px; rotate: 45deg; inline-size: 14px; block-size: 14px; }
+.sm-m--farm .sm-dot { background: var(--turq); }
+/* Unsure places: hollow, amber, dashed */
+.sm-m--unsure .sm-dot, .sm-key--unsure { background: color-mix(in srgb, var(--white) 75%, transparent); border: 3px dashed var(--amber); box-shadow: 0 0 0 1px var(--white); }
+.sm-m--mine .sm-dot, .sm-key--mine { background: var(--apple); border-radius: 50% 50% 50% 0; rotate: -45deg; inline-size: 20px; block-size: 20px; }
+.sm-m--moved .sm-dot { outline: 3px solid var(--turq); outline-offset: 2px; }
+.sm-label {
+  position: absolute; inset-block-start: 27px; left: 50%; translate: -50% 0; white-space: nowrap; padding: 0 5px; border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font-size: 12px; font-weight: 600; line-height: 1.6; pointer-events: none;
+}
+/* Areas are names written on the land, not pins */
+.sm-m--area .sm-dot { display: none; }
+.sm-m--area .sm-label { inset-block-start: 6px; font-style: italic; font-size: 13px; border: 1px dashed var(--field-line); pointer-events: auto; }
+.sm-m--area.sm-m--unsure .sm-label { border-color: var(--amber); }
+.sm-map--wide .sm-m--core:not(.sm-m--moved) .sm-label { display: none; }
+.sm-map--mid .sm-m:not(.sm-m--village, .sm-m--city, .sm-m--mine, .sm-m--area, .sm-m--moved) .sm-label { display: none; }
+.sm-map--mid .sm-m:not(.sm-m--village, .sm-m--mine) .sm-dot { scale: 0.75; }
+.sm-map--far .sm-m:not(.sm-m--city, .sm-m--mine, .sm-m--moved) .sm-label { display: none; }
+.sm-m:hover .sm-label, .sm-m:focus-visible .sm-label { display: block !important; }
+
+.sm-vertex { background: none; border: 0; cursor: move; }
+.sm-vertex::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--white); border: 3px solid var(--apple); }
+.sm-road { stroke: var(--turq); }
+.sm-road__edge { stroke: var(--scrim); }
+.sm-road--draft { stroke: var(--apple); stroke-dasharray: 8 8; }
+
+.sm-stage { position: relative; }
+.sm-full {
+  position: absolute; z-index: 1; inset-block-start: 13px; right: 10px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--field-line); border-radius: var(--radius-sm);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--scrim) 35%, transparent); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+
+/* ---------- Full screen: the controls in one strip, the map takes the rest, the lists wait outside ---------- */
+.sm--full { position: fixed; inset: 0; z-index: 120; overflow-y: auto; overscroll-behavior: contain; gap: 8px; padding: 8px; background: var(--surface); color: var(--text); }
+.sm--full > * { flex: none; }
+.sm--full .sm-toolbar { flex-direction: row; overflow-x: auto; overscroll-behavior-x: contain; padding-block-end: 2px; }
+.sm--full .sm-toolbar .sm-row { flex: none; flex-wrap: nowrap; overflow: visible; padding-block: 0; }
+.sm--full .sm-toolbar :is(.sm-chip, .sm-check, .btn) { flex: none; white-space: nowrap; }
+.sm--full .sm-body { display: flex; flex-direction: column; align-items: stretch; flex: 1 0 320px; min-height: 0; }
+.sm--full .sm-main { flex: 1; min-height: 0; gap: 8px; }
+/* Leaflet sets position: relative on the map itself, so it is sized by flex, not pinned to the edges */
+.sm--full .sm-stage { display: flex; flex-direction: column; flex: 1 0 240px; min-height: 0; }
+.sm--full .sm-map { flex: 1 1 0; block-size: auto; min-block-size: 0; }
+.sm--full .sm-main > div:not(.sm-stage) { max-block-size: 55%; overflow-y: auto; }
+.sm--full :is(.sm-side, .sm-legend, .sm-credit, .sm-skip) { display: none; }
+
+/* ---------- Popups and Leaflet's own controls, in the site's colours ---------- */
+.sm-map .leaflet-popup-content-wrapper, .sm-map .leaflet-popup-tip { background: var(--surface); color: var(--text); }
+.sm-map .leaflet-popup-content-wrapper { border-radius: var(--radius-sm); }
+.sm-map .leaflet-popup-content { margin: 16px; line-height: 1.6; max-block-size: min(50vh, 380px); overflow-y: auto; }
+.sm-map .leaflet-popup-content p { margin: 4px 0; }
+.sm-map .leaflet-container a.leaflet-popup-close-button, .sm-map a.leaflet-popup-close-button { inline-size: 32px; block-size: 32px; line-height: 32px; color: var(--muted); }
+.sm-pop { text-align: start; font-size: 14px; }
+.sm-pop h3.sm-pop__name { margin: 0; padding-inline-end: 20px; font-size: 18px; }
+.sm-pop__other { color: var(--muted); }
+.sm-pop__note { white-space: pre-line; overflow-wrap: anywhere; }
+.sm-pop__links, .sm-pop__acts { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
+.sm-pop__acts { border-block-start: 1px solid var(--line); margin-block-start: 8px; }
+.sm-pop .link, .sm-link { display: inline-flex; align-items: center; min-height: 40px; }
+.sm-map .sm-pop a.link { color: var(--accent-text); }
+.sm-link { padding: 0; background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sm-map .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.sm-map.leaflet-container .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text); font-size: 11px; }
+.sm-map .leaflet-control-attribution a { color: var(--accent-text); }
+
+/* ---------- Under and beside the map ---------- */
+.sm-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.sm-legend li { display: inline-flex; align-items: center; gap: 8px; }
+.sm-key { inline-size: 14px; block-size: 14px; }
+.sm-key--mine { inline-size: 14px; block-size: 14px; }
+.sm-credit { margin: 0; font-size: 13.5px; color: var(--muted); }
+.sm-form { display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--turq); }
+.sm-form h3 { margin: 0; font-size: 20px; }
+.sm-form .textarea.sm-note { min-height: 80px; }
+.sm-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+h2.sm-h { margin: 0; font-size: 20px; }
+.sm-side > section { display: flex; flex-direction: column; gap: 8px; }
+.sm-side p { margin: 0; }
+.sm-list { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--line); }
+.sm-list li { border-block-end: 1px solid var(--line); }
+.sm-list--scroll { max-block-size: 420px; overflow-y: auto; overscroll-behavior: contain; }
+.sm-list--mine li { padding-block: 6px; }
+.sm-list__name { display: block; font-weight: 600; text-align: start; overflow-wrap: anywhere; }
+.sm-list__meta { display: block; font-size: 13px; color: var(--muted); }
+.sm-list__acts { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.sm-item { display: block; inline-size: 100%; min-height: 44px; padding: 6px 8px; background: none; border: 0; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+.sm-item:hover, .sm-item[aria-current="true"] { background: var(--mist); }
+.sm-item:focus-visible { outline-offset: -3px; }
+.sm-unsure { color: var(--amber); font-weight: 600; }
+.sm-removed { margin: 0; padding: 0; list-style: none; }
+.sm-removed li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+
+/* Phones: categories in one sideways row, so the map starts higher */
+@media (max-width: 639px) {
+  .sm-row--cats { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-block: 4px; }
+  .sm-row--cats .sm-chip { flex: none; }
+}

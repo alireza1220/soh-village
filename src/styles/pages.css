@@ -71,6 +71,7 @@ h2.pg-eyebrow:lang(fa) { font-size: 14px; }
 .pg-card__fa { margin-left: 12px; font-size: 18px; font-weight: 700; color: var(--apple); }
 .pg-card__text { margin: 0; font-size: 16.5px; line-height: 1.7; color: var(--text); }
 .pg-card__text:lang(fa) { line-height: 1.9; }
+.pg-card__map { margin: 8px 0 0; }
 .pg-card__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0 0; padding-block-start: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .pg-card__foot .chip { margin: 0; }
 .pg-card__foot .link { overflow-wrap: anywhere; }

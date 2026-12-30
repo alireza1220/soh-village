@@ -4,7 +4,9 @@ import { sectionBySlug, type Block, type Status } from "@/lib/site";
 import { sourceLabel } from "@/lib/source-label";
 import type { L, Locale } from "@/lib/i18n";
 import { staticCardKey } from "@/lib/place-keys";
+import { CARD_PLACES } from "@/lib/map-links";
 import { CardPhotos } from "./card-photos";
+import { ShowOnMap } from "./show-on-map";
 import { Arrow } from "./icons";
 
 type Cards = Extract<Block, { t: "cards" }>;
@@ -100,6 +102,7 @@ export function Blocks({ blocks, lang, section }: { blocks: Block[]; lang: Local
   const anchors = cardAnchors(blocks);
   let card = 0;
   const renderCard = (c: CardItem, id: string, plain: boolean) => {
+    const mapPlace = section ? CARD_PLACES[staticCardKey(section, c.title.en)] : undefined;
     return (
       <article key={id} id={id} className={`pg-card${plain ? " pg-card--plain" : ""}`}>
         <h3 className="pg-card__title">
@@ -107,6 +110,7 @@ export function Blocks({ blocks, lang, section }: { blocks: Block[]; lang: Local
           {c.fa && lang === "en" && <span lang="fa" dir="rtl" className="pg-card__fa">{c.fa}</span>}
         </h3>
         <p className="pg-card__text">{c.text[lang]}</p>
+        {mapPlace && <p className="pg-card__map"><ShowOnMap lang={lang} placeId={mapPlace} name={(c.label ?? c.title)[lang]} /></p>}
         {(c.status || c.source || c.href) && (
           <p className="pg-card__foot">
             {c.status && <span className={`chip chip-${c.status}`}>{statusText[c.status][lang]}</span>}

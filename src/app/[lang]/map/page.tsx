@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MapFrame, VillageMap } from "@/components/map";
+import { MapFrame } from "@/components/map";
+import { SohMap } from "@/components/soh-map/soh-map";
 import { MsBanner } from "@/components/ms-banner";
 import { Arrow } from "@/components/icons";
 import { MediaBlock } from "@/components/media-block";
@@ -32,7 +33,7 @@ export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
         </div>
       </MsBanner>
       <div className="wrap ms-body">
-        <VillageMap lang={lang} links={false} />
+        <SohMap lang={lang} />
 
         <section className="ms-block" aria-labelledby="road">
           <div className="ms-head ms-read">

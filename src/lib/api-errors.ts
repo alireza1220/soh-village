@@ -45,6 +45,7 @@ export const API_ERRORS = {
   dialect_soh_required: { fa: "واژه یا جمله‌ی سُهی را بنویسید.", en: "Write the word or sentence in Sohi." },
   dialect_meaning_required: { fa: "معنی را بنویسید: فارسی، انگلیسی یا هر دو.", en: "Write the meaning in Persian, English or both." },
   too_many_entries: { fa: "امروز خیلی چیزها اضافه کرده‌اید، دستتان درد نکند. بقیه را فردا بنویسید.", en: "You have added a lot today, thank you. Add the rest tomorrow." },
+  too_many: { fa: "به بیشترین تعداد مجاز رسیده‌اید. اول یکی را حذف کنید.", en: "You have reached the most allowed. Delete one first." },
   bad_vote: { fa: "رأی درست نیست.", en: "That vote is not valid." },
   too_long: { fa: "متن از حد مجاز بلندتر است.", en: "That text is longer than allowed." },
   // ---- listing fields ----

@@ -24,6 +24,9 @@ Research: `research/all-links.md` is the master list of every URL found (relevan
 ## Soh dialect words and sentences (migration 018)
 Visitors read Sohi words and sentences with their meaning (Persian, English or both); logged-in members add, change and delete their own (no profile needed, 100 a day). An entry is live at once and marked "not confirmed" until an admin confirms it; editing it removes the mark again. **Run `database/migrations/018-dialect.sql` in Supabase > SQL Editor (after 017) BEFORE deploying this version of the site.** Contract: `src/lib/dialect.ts`; routes `POST /api/dialect` (members) and `POST /api/admin/dialect` (admins); test with `node scripts/test-dialect.mjs`.
 
+## Village map (migration 019)
+The places shipped in `src/lib/map-places.ts` show without any database. Admins move, rename, hide and add places and roads (`map_features`), and logged-in members keep private places of their own (`user_places`, up to 100). **Run `database/migrations/019-map.sql` in Supabase > SQL Editor (after 018).** Until then the public map shows the shipped places, and saving answers "not available yet". Contracts: `src/lib/map-features.ts`, `src/lib/my-places.ts`; routes `POST /api/admin/map` (admins) and `POST /api/my/places` (members); test with `node scripts/test-map.mjs`.
+
 ## Connecting Supabase (free plan, no charges)
 Until these steps are done the boards show only the built-in text and the log-in and post forms say "not available yet". Nothing breaks.
 1. Create a free project at supabase.com. Choose the region closest to your visitors.

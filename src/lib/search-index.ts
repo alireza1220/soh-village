@@ -1,4 +1,6 @@
 import type { L, Locale } from "./i18n";
+import { mergeMap, type MapFeature } from "./map-features";
+import { PLACE_CATS } from "./map-places";
 import type { PublicPost } from "./posts";
 import { photos } from "./photos";
 import { socialPosts } from "./social-embeds";
@@ -96,6 +98,7 @@ const kinds = {
   table: { fa: "جدول", en: "Table row" },
   tags: { fa: "فهرست", en: "List" },
   how: { fa: "راه رسیدن", en: "Getting there" },
+  place: { fa: "جا روی نقشه", en: "Place on the map" },
 } satisfies Record<string, L>;
 
 const join = (parts: (L | string | undefined)[]): L => ({
@@ -200,7 +203,7 @@ const guidePages: { path: string; title: L; text: L }[] = [
   },
 ];
 
-function buildDrafts(): Draft[] {
+function buildDrafts(features: readonly MapFeature[]): Draft[] {
   const d: Draft[] = [];
 
   for (const s of sections) {
@@ -217,6 +220,9 @@ function buildDrafts(): Draft[] {
   d.push({ group: "sections", path: "map", kind: kinds.how, parent: { fa: "نقشه", en: "Map" }, title: mapRoad.title, text: { fa: [mapRoad.lead.fa, ...mapRoad.steps.map((s) => s.fa), mapRoad.distances.fa].join(" "), en: [mapRoad.lead.en, ...mapRoad.steps.map((s) => s.en), mapRoad.distances.en].join(" ") } });
   for (const a of mapApproaches) d.push({ group: "sections", path: "map", kind: kinds.how, parent: { fa: "نقشه", en: "Map" }, title: a.title, text: a.text, boost: 1 });
   for (const s of mapServices) d.push({ group: "sections", path: s.slug, kind: kinds.card, parent: { fa: "نقشه", en: "Map" }, title: s.title, text: s.text });
+
+  // The places on the village map as admins left them (the shipped ones when there are no changes), each opening the map at its pin
+  for (const p of mergeMap(features).places) d.push({ group: "sections", path: `map#place=${p.id}`, kind: kinds.place, parent: { fa: "نقشه", en: "Map" }, title: { fa: p.fa, en: p.en }, text: join([PLACE_CATS[p.cat], { fa: p.noteFa, en: p.noteEn }]) });
 
   d.push({
     group: "sections", path: "photos", kind: kinds.page, boost: 8,
@@ -278,12 +284,15 @@ function postDrafts(posts: PublicPost[]): Draft[] {
 export type Index = { entries: Entry[] };
 let cached: Index | null = null;
 let cachedFor: PublicPost[] | null = null;
+let cachedMap: readonly MapFeature[] | null = null;
 const NO_POSTS: PublicPost[] = [];
+const NO_FEATURES: MapFeature[] = [];
 
-export function buildIndex(posts: PublicPost[] = NO_POSTS): Index {
-  if (cached && cachedFor === posts) return cached;
+export function buildIndex(posts: PublicPost[] = NO_POSTS, features: readonly MapFeature[] = NO_FEATURES): Index {
+  if (cached && cachedFor === posts && cachedMap === features) return cached;
   cachedFor = posts;
-  const entries = [...buildDrafts(), ...postDrafts(posts)].map((d, id): Entry => {
+  cachedMap = features;
+  const entries = [...buildDrafts(features), ...postDrafts(posts)].map((d, id): Entry => {
     const nt = { fa: normalize(d.title.fa), en: normalize(d.title.en) };
     const nx = { fa: normalize(d.text.fa), en: normalize(d.text.en) };
     return {
@@ -306,6 +315,7 @@ export function buildIndex(posts: PublicPost[] = NO_POSTS): Index {
 export type Hit = { entry: Entry; lang: Locale; score: number };
 export type Results = { sections: Hit[]; guide: Hit[]; totals: Record<Group, number>; tokens: string[] };
 export const PER_GROUP = 8;
+const PLACES_FIRST = 3; // map places are many and share words ("farm"): the rest wait until everything else has had a slot
 
 function scoreIn(entry: Entry, lang: Locale, tokens: string[], whole: string): number {
   const nt = entry.nt[lang];
@@ -351,11 +361,15 @@ export function search(index: Index, query: string, lang: Locale): Results {
   }
   hits.sort((a, b) => b.score - a.score || a.entry.id - b.entry.id);
   const res: Results = { sections: [], guide: [], totals: { sections: 0, guide: 0 }, tokens };
+  const waiting: Hit[] = [];
+  let places = 0;
   for (const h of hits) {
     const g = h.entry.group;
     res.totals[g]++;
-    if (res[g].length < PER_GROUP) res[g].push(h);
+    if (h.entry.kind === kinds.place && ++places > PLACES_FIRST) waiting.push(h);
+    else if (res[g].length < PER_GROUP) res[g].push(h);
   }
+  res.sections.push(...waiting.slice(0, PER_GROUP - res.sections.length));
   // Posts tie with the many fixed entries and would sit behind "more": keep up to three of them in view.
   const isPost = (h: Hit) => h.entry.kind === kinds.article;
   for (const h of hits.filter(isPost).slice(0, 3)) {
