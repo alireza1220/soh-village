@@ -15,7 +15,7 @@ export function KeepHashInView() {
       clearTimeout(timer);
       takeOver.forEach((e) => window.removeEventListener(e, stop));
     };
-    const timer = setTimeout(stop, 3000);
+    const timer = setTimeout(stop, 8000);
     takeOver.forEach((e) => window.addEventListener(e, stop, { passive: true }));
     observer.observe(document.body);
     return stop;

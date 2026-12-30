@@ -7,6 +7,7 @@ import "@/styles/search.css";
 import type { MapFeature } from "@/lib/map-features";
 import type { PublicPost } from "@/lib/posts";
 import { publicSupabase } from "@/lib/supabase";
+import { useSiteLayout } from "@/lib/use-site-layout";
 import { fetchChaptersForSearch, fetchPosts } from "@/lib/use-live-posts";
 
 // Header search: icon button + modal dialog. The index (built from site.ts, photos.ts, the contribute and map data)
@@ -59,6 +60,7 @@ export function SiteSearch({ lang }: { lang: Locale }) {
   const [postsPending, setPostsPending] = useState(false);
   const [mapChanges, setMapChanges] = useState<MapFeature[]>();
   const postsAsked = useRef(0);
+  const layout = useSiteLayout(); // hidden cards and blocks are not found
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -133,8 +135,8 @@ export function SiteSearch({ lang }: { lang: Locale }) {
 
   const results = useMemo(() => {
     if (!mod || !query.trim()) return null;
-    return mod.search(mod.buildIndex(posts, mapChanges), query, lang);
-  }, [mod, posts, mapChanges, query, lang]);
+    return mod.search(mod.buildIndex(posts, mapChanges, layout), query, lang);
+  }, [mod, posts, mapChanges, layout, query, lang]);
 
   const flat = useMemo(() => (results ? [...results.sections, ...results.guide] : []), [results]);
   const total = flat.length;

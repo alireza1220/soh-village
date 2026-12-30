@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Gallery, type GalleryGroup } from "@/components/gallery";
+import { cardBlocks } from "@/lib/site-layout";
+import { getSiteSnapshot } from "@/lib/site-layout-server";
+import { LayoutSeed } from "@/lib/use-site-layout";
 import { Arrow } from "@/components/icons";
 import { MissingShots } from "@/components/missing-shots";
 import { MsBanner } from "@/components/ms-banner";
@@ -25,6 +28,8 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const fa = lang === "fa";
+  const { layout } = await getSiteSnapshot();
+  const blocks = cardBlocks(sections);
   const photoGroups = [...new Set(photos.map((p) => p.section))];
   const name = (slug: string) => (slug === "village" ? (fa ? "روستا" : "The village") : sectionBySlug(slug)?.title[lang] ?? mediaSectionTitle(slug)[lang]);
   // Each video or post joins the first of its sections that already has photos; if none has, a group named by its first section is added.
@@ -60,7 +65,7 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
       />
       <div className="wrap ms-body">
         {/* the sections below the gallery are its children, so its topic tags close the page */}
-        <Gallery groups={groups} lang={lang} titles={Object.fromEntries(["village", ...sections.map((x) => x.slug)].map((slug) => [slug, name(slug)]))}>
+        <LayoutSeed layout={layout}><Gallery blocks={blocks} groups={groups} lang={lang} titles={Object.fromEntries(["village", ...sections.map((x) => x.slug)].map((slug) => [slug, name(slug)]))}>
 
           <section className="ms-block" aria-labelledby="owned">
             <div className="ms-head">
@@ -144,7 +149,7 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
               <Link className="link-arrow" href={`/${lang}/contribute`}>{fa ? "راه ارسال" : "How to send"} <Arrow /></Link>
             </p>
           </section>
-        </Gallery>
+        </Gallery></LayoutSeed>
       </div>
     </article>
   );

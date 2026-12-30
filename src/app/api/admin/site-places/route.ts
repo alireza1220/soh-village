@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { adminGate } from "@/lib/admin-server";
 import { failure, json, sbHeaders, UUID, type Row } from "@/lib/server-guard";
 import { sectionBySlug } from "@/lib/site";
@@ -5,9 +6,12 @@ import { parsePlaceInput, sitePlaceFromRow, SITE_PLACE_LIMITS } from "@/lib/site
 import { SITE_PHOTO_BUCKET, sitePhotoPath } from "@/lib/site-photos";
 import { placeKeyOf } from "@/lib/place-keys";
 import { removeObjects } from "@/lib/storage";
+import { LAYOUT_TAG } from "@/lib/site-layout";
 
 // POST /api/admin/site-places  (admins only; see src/lib/site-places.ts)  places (cards) added to a section, with Markdown text.
 const writeHeaders = (h: Record<string, string>) => ({ ...h, "Content-Type": "application/json", Prefer: "return=representation" });
+// The pages show places from a cached snapshot, so every change expires it.
+const expireSitePages = () => revalidateTag(LAYOUT_TAG, { expire: 0 });
 const validSection = (v: unknown): v is string => typeof v === "string" && (v === "village" || !!sectionBySlug(v));
 
 export async function POST(req: Request) {
@@ -28,6 +32,7 @@ export async function POST(req: Request) {
       if (!res.ok) return failure("admin_site_places_create", res);
       const r = ((await res.json()) as Row[])[0];
       if (!r) return failure("admin_site_places_create_empty");
+      expireSitePages();
       return json({ ok: true, place: sitePlaceFromRow(r) });
     }
 
@@ -47,6 +52,9 @@ export async function POST(req: Request) {
         if (gone.length) await removeObjects(sb, gone.map((g) => sitePhotoPath(String(g.section), String(g.file))), SITE_PHOTO_BUCKET); // best effort: a leftover file is harmless
         const res = await fetch(`${base}?id=eq.${id}`, { method: "DELETE", headers: { ...headers, Prefer: "return=representation" }, cache: "no-store" });
         if (!res.ok) return failure("admin_site_places_delete", res);
+        // its own show / hide row goes too (best effort: a leftover, or a table that is not there yet, is harmless)
+        await fetch(`${sb.url}/rest/v1/site_placements?item_key=eq.${encodeURIComponent(placeKeyOf(id))}`, { method: "DELETE", headers: { ...headers, Prefer: "return=minimal" }, cache: "no-store" });
+        expireSitePages();
         return json({ ok: true });
       }
 
@@ -57,6 +65,7 @@ export async function POST(req: Request) {
       if (!res.ok) return failure("admin_site_places_update", res);
       const r = ((await res.json()) as Row[])[0];
       if (!r) return json({ error: "not_found" }, 404);
+      expireSitePages();
       return json({ ok: true, place: sitePlaceFromRow(r) });
     }
     return json({ error: "bad_action" }, 400);

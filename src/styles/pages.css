@@ -192,3 +192,26 @@ h2.pg-eyebrow:lang(fa) { font-size: 14px; }
 
 /* "On this page": closed disclosure below 1024px, sticky sidebar above */
 .pg-toc__group { flex-basis: 100%; padding-block-start: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+
+/* Admin: where an uploaded photo shows ("Show this picture in") and the small marks on shared or hidden ones. */
+.pg-places-pick { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pg-places-pick__list { display: grid; gap: 4px 16px; margin-block: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.pg-places-pick__list > label { display: flex; align-items: center; gap: 8px; min-block-size: 36px; line-height: 1.4; }
+.pg-marks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+
+/* Hide / share / move (src/components/arrange) */
+.pg-card:target { outline: 3px solid var(--amber); outline-offset: 3px; }
+.pg-share { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.pg-share .input { flex: 1 1 220px; min-width: 0; }
+.pg-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 8px; }
+.pg-tool { min-block-size: 44px; padding-inline: 12px; font-size: 14px; }
+.pg-tool[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+/* a card's admin tools stay folded until "Manage card" is opened */
+.pg-card:not(:has(> .pg-manage[open])) .pg-card-admin,
+.pg-card:not(:has(> .pg-manage[open])) .pg-card__photos .pg-up > .pg-up > :not(.pg-photos__sub, .pg-marks, dialog) { display: none; }
+.pg-dim { opacity: 0.45; }
+.pg-unit { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pg-unit__bar { margin: 0; padding: 6px 8px; border: 1px dashed var(--field-line); background: var(--surface); color: var(--text); }
+.pg-unit__name { font-size: 13px; font-weight: 700; color: var(--muted); margin-inline-end: auto; }
+.pg-photos .pg-unit__bar { margin-block-end: 16px; }
+.pg-highlight-cards { margin-block-end: 24px; }

@@ -5,6 +5,7 @@ import { SITE_PLACE_COLUMNS, sitePlaceFromRow, type SitePlace } from "@/lib/site
 import { keyHeaders, publicSupabase } from "@/lib/supabase";
 
 const EVENT = "soh-site-places";
+const NONE: SitePlace[] = [];
 let inflight: Promise<SitePlace[]> | null = null;
 function fetchPlaces(sb: { url: string; anon: string }): Promise<SitePlace[]> {
   if (inflight) return inflight;
@@ -17,11 +18,11 @@ function fetchPlaces(sb: { url: string; anon: string }): Promise<SitePlace[]> {
 }
 
 /** Tells every component showing places to fetch them again (after an admin added, changed or removed one). */
-export const reloadSitePlaces = () => { try { window.dispatchEvent(new Event(EVENT)); } catch { /* ignore */ } };
+export const reloadSitePlaces = () => { inflight = null; try { window.dispatchEvent(new Event(EVENT)); } catch { /* ignore */ } };
 
-/** Places added by admins, oldest first. [] while loading, on error, and when Supabase is not configured. */
-export function useSitePlaces(): SitePlace[] {
-  const [rows, setRows] = useState<SitePlace[]>([]);
+/** Places added by admins, oldest first. Until loaded (and on error): `initial`, the server's snapshot. */
+export function useSitePlaces(initial: SitePlace[] = NONE): SitePlace[] {
+  const [rows, setRows] = useState<SitePlace[] | null>(null);
   useEffect(() => {
     const sb = publicSupabase();
     if (!sb) return;
@@ -31,5 +32,5 @@ export function useSitePlaces(): SitePlace[] {
     window.addEventListener(EVENT, run);
     return () => { alive = false; window.removeEventListener(EVENT, run); };
   }, []);
-  return rows;
+  return rows ?? initial;
 }

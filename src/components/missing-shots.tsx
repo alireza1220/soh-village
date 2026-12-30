@@ -1,11 +1,13 @@
 "use client";
 import type { Locale } from "@/lib/i18n";
 import type { Shot } from "@/lib/photos";
+import { GALLERY_PLACE, showsIn } from "@/lib/site-photos";
 import { useSitePhotos } from "@/lib/use-site-photos";
 
 /** The "photos we need" list; a box disappears once an admin has uploaded a photo for it. */
 export function MissingShots({ shots, lang }: { shots: Shot[]; lang: Locale }) {
-  const done = new Set(useSitePhotos().map((p) => p.shotId).filter(Boolean));
+  // This list is on the gallery page: a photo visitors can see here (or on its own page) is not asked for again.
+  const done = new Set(useSitePhotos().filter((p) => showsIn(p, p.section) || showsIn(p, GALLERY_PLACE)).map((p) => p.shotId).filter(Boolean));
   const fa = lang === "fa";
   return (
     <ul className="ms-links">

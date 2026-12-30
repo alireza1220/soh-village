@@ -3,9 +3,13 @@ import { notFound } from "next/navigation";
 import "@/styles/home.css";
 import "@/styles/news.css";
 import { Credit } from "@/components/credit";
+import { PageProvider, UnitList, type CodeCard, type UnitItem } from "@/components/arrange/page";
+import { CardBody, isPlainList } from "@/components/blocks";
+import { KeepHashInView } from "@/components/keep-hash-in-view";
 import { Arrow } from "@/components/icons";
 import { VillageMap } from "@/components/map";
 import { PhotoFrame } from "@/components/photo-frame";
+import { HomeHighlights } from "@/components/home/highlights";
 import { LatestAds } from "@/components/home/latest-ads";
 import { HomeFeatured } from "@/components/news/home-featured";
 import { HomeLatest } from "@/components/news/home-latest";
@@ -20,6 +24,8 @@ import { illustrationFor, illustrationSrc } from "@/lib/illustrations";
 import { resolveNav } from "@/lib/nav";
 import { population, sectionBySlug, sections, siteName, stats } from "@/lib/site";
 import { sourceLabel } from "@/lib/source-label";
+import { cardBlocks, codeCards, HOME_PAGE, visiblePages } from "@/lib/site-layout";
+import { getSiteSnapshot } from "@/lib/site-layout-server";
 
 const T = {
   headline: { fa: "سُه؛ روستای ما، پیوند ما", en: "Soh: our village, our connection" },
@@ -32,6 +38,16 @@ const T = {
 } satisfies Record<string, L>;
 
 const QUICK = ["forum", "market", "map", "stores"];
+const PART = {
+  intro: { fa: "معرفی", en: "Introduction" },
+  highlights: { fa: "برگزیده‌ها", en: "Highlights" },
+  news: { fa: "تازه‌ترین خبرها", en: "Latest news" },
+  featured: { fa: "مطالب ویژه", en: "Featured posts" },
+  events: { fa: "رویدادها", en: "Events" },
+  ads: { fa: "آگهی‌ها", en: "Latest ads" },
+  glance: { fa: "نقشه و جمعیت", en: "Map and population" },
+  guide: { fa: "بیشتر بخوانید", en: "Keep reading" },
+} satisfies Record<string, L>;
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -57,8 +73,19 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     return [{ slug: d.slug, title: s.title[lang], count: entriesLabel(entryCount(d.slug), lang), photo: d.photo, src, alt }];
   });
 
+  const { layout, places } = await getSiteSnapshot();
+  // Cards an admin ticked for the home page.
+  const cards: CodeCard[] = sections.flatMap((from) => codeCards(from.slug, from.blocks)
+    .filter((c) => layout.placements[c.key]?.alsoIn.includes(HOME_PAGE))
+    .map(({ key, unit, card }) => ({
+      key, home: from.slug, native: null, title: card.label ?? card.title, plain: unit.source.t === "cards" && isPlainList(unit.source),
+      node: <CardBody section={from.slug} card={card} lang={lang} />,
+    })));
   // Traditions block: the Tasua account plus three rows (text restated from existing sourced entries in site.ts).
   const tasua = findCard("traditions", "Tasua palm carrying");
+  const tasuaCard = codeCards("traditions", sec("traditions")?.blocks ?? []).find((c) => c.card === tasua);
+  // Hidden from the traditions page: its text is not repeated here either.
+  const showTasua = !tasuaCard || visiblePages(layout, tasuaCard.key, "traditions", tasuaCard.unit.key).includes("traditions");
   const yearItems = yearRows.map((r) => ({
     id: r.id, big: r.big[lang], small: r.small[lang], title: r.title[lang], text: r.text[lang],
     source: r.source[lang], wordy: r.wordy,
@@ -74,12 +101,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   const max = Math.max(...population.map((p) => p.people));
 
-  return (
-    <>
-      {/* URGENT NEWS: main priority, very top (renders nothing when none) */}
-      <HomeUrgent lang={lang} />
-
-      {/* OPENING: who the site is for, and the next step */}
+  // Every part below can be hidden and moved by admins (saved as "main|home"). The urgent banner stays on top.
+  const units: UnitItem[] = [
+    { key: "home/_intro", name: PART.intro, kind: "node", node: (
       <section className="on-dark hm-intro" aria-labelledby="hm-intro-title">
         <div className="wrap hm-intro__grid">
           <div className="hm-intro__text">
@@ -99,8 +123,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           )}
         </div>
       </section>
-
-      {/* QUICK LINKS */}
+    ) },
+    { key: "home/_quick", name: T.quick, kind: "node", node: (
       <nav className="wrap hm-quick" aria-label={T.quick[lang]}>
         <ul>
           {quick.map((q) => (
@@ -108,16 +132,23 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           ))}
         </ul>
       </nav>
-
-      {/* NEWS: the 3 newest posts, featured posts, upcoming events (each renders nothing when empty) */}
+    ) },
+    { key: "home/_highlights", name: PART.highlights, kind: "node", node: (
+      <HomeHighlights lang={lang} />
+    ) },
+    { key: "home/_news", name: PART.news, kind: "node", node: (
       <HomeLatest lang={lang} />
+    ) },
+    { key: "home/_featured", name: PART.featured, kind: "node", node: (
       <HomeFeatured lang={lang} />
+    ) },
+    { key: "home/_events", name: PART.events, kind: "node", node: (
       <HomeNews lang={lang} />
-
-      {/* COMMUNITY: newest ads of the four boards, or one panel to post the first */}
+    ) },
+    { key: "home/_ads", name: PART.ads, kind: "node", node: (
       <LatestAds lang={lang} />
-
-      {/* PLAN A VISIT */}
+    ) },
+    { key: "home/_plan", name: hc.planEyebrow, kind: "node", node: (
       <section className="section section--mist" aria-labelledby="hm-plan-title">
         <div className="wrap">
           <div className="hm-head">
@@ -148,8 +179,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </div>
         </div>
       </section>
-
-      {/* DISCOVER */}
+    ) },
+    { key: "home/_explore", name: hc.exploreEyebrow, kind: "node", node: (
       <section className="section" aria-labelledby="hm-explore-title">
         <div className="wrap">
           <div className="hm-head">
@@ -171,8 +202,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </ul>
         </div>
       </section>
-
-      {/* TRADITIONS AND SEASONS */}
+    ) },
+    { key: "home/_traditions", name: hc.yearTitle, kind: "node", node: (
       <section className="section section--mist" aria-labelledby="hm-year-title">
         <div className="wrap">
           <div className="hm-head">
@@ -180,6 +211,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <h2 id="hm-year-title" className="hm-display hm-section-h">{hc.yearTitle[lang]}</h2>
             <p className="muted hm-head__intro">{hc.yearIntro[lang]}</p>
           </div>
+          {showTasua && (
           <article className="hm-tasua">
             <h3>{tasua?.title[lang] ?? sec("traditions")?.title[lang]}</h3>
             <p>{tasua?.text[lang] ?? sec("traditions")?.intro[lang]}</p>
@@ -191,6 +223,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             )}
             <Link href={href("traditions")} className="link-arrow">{hc.cardTraditions[lang]} <Arrow /></Link>
           </article>
+          )}
           <ul className="hm-year__rows">
             {yearItems.map((r) => (
               <li key={r.id}>
@@ -210,8 +243,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </ul>
         </div>
       </section>
-
-      {/* MAP + POPULATION */}
+    ) },
+    { key: "home/_glance", name: PART.glance, kind: "node", node: (
       <section className="section" aria-labelledby="hm-glance-title">
         <div className="wrap">
           <div className="hm-head">
@@ -246,8 +279,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </div>
         </div>
       </section>
-
-      {/* READ MORE */}
+    ) },
+    { key: "home/_guide", name: PART.guide, kind: "node", node: (
       <section className="section section--mist" aria-labelledby="hm-guide-title">
         <div className="wrap">
           <div className="hm-head">
@@ -285,8 +318,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           </nav>
         </div>
       </section>
-
-      {/* CTA BAND */}
+    ) },
+    { key: "home/_cta", name: hc.ctaTitle, kind: "node", node: (
       <section className="section section--action hm-cta" aria-labelledby="hm-cta-title">
         <div className="wrap hm-cta__inner">
           <div>
@@ -296,6 +329,15 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <Link href={href("contribute")} className="btn btn--light">{hc.ctaButton[lang]}</Link>
         </div>
       </section>
-    </>
+    ) },
+  ];
+
+  return (
+    <PageProvider layout={layout} data={{ page: HOME_PAGE, containers: [], cards, blocks: cardBlocks(sections), places: places.filter((p) => layout.placements[`p:${p.id}`]?.alsoIn.includes(HOME_PAGE)) }}>
+      {/* URGENT NEWS: main priority, very top (renders nothing when none) */}
+      <HomeUrgent lang={lang} />
+      <UnitList lang={lang} list="main" units={units} />
+      <KeepHashInView />
+    </PageProvider>
   );
 }

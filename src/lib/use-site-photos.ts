@@ -3,7 +3,7 @@
 // Components that ask at the same moment share one request; `reloadSitePhotos()` (after an upload or removal) makes every user refetch.
 import { useEffect, useState } from "react";
 import type { Photo } from "@/lib/photos";
-import { captionAlt, SITE_PHOTO_COLUMNS, sitePhotoFromRow, sitePhotoUrl, type SitePhoto } from "@/lib/site-photos";
+import { captionAlt, SITE_PHOTO_COLUMNS, SITE_PHOTO_COLUMNS_BEFORE_PLACEMENTS, sitePhotoFromRow, sitePhotoUrl, type SitePhoto } from "@/lib/site-photos";
 import { keyHeaders, publicSupabase } from "@/lib/supabase";
 
 const EVENT = "soh-site-photos";
@@ -11,8 +11,12 @@ const PAGE = 1000;
 /** All rows, a page at a time (the database answers with at most PAGE rows per request). */
 async function fetchAllRows(sb: { url: string; anon: string }): Promise<Record<string, unknown>[]> {
   const all: Record<string, unknown>[] = [];
+  let columns = SITE_PHOTO_COLUMNS;
+  const get = (offset: number) => fetch(`${sb.url}/rest/v1/public_site_photos?select=${columns}&order=created_at.asc,id.asc&limit=${PAGE}&offset=${offset}`, { headers: keyHeaders(sb.anon), cache: "no-store" });
   for (let offset = 0; offset < 20 * PAGE; offset += PAGE) {
-    const r = await fetch(`${sb.url}/rest/v1/public_site_photos?select=${SITE_PHOTO_COLUMNS}&order=created_at.asc,id.asc&limit=${PAGE}&offset=${offset}`, { headers: keyHeaders(sb.anon), cache: "no-store" });
+    let r = await get(offset);
+    // 400 = a column is missing: migration 021 has not been run yet
+    if (r.status === 400 && columns === SITE_PHOTO_COLUMNS) { columns = SITE_PHOTO_COLUMNS_BEFORE_PLACEMENTS; r = await get(offset); }
     if (!r.ok) throw new Error(String(r.status));
     const rows: unknown = await r.json();
     if (!Array.isArray(rows)) throw new Error("bad");

@@ -4,7 +4,8 @@ import { useState, type ReactNode } from "react";
 import "@/styles/pages.css";
 import type { Locale } from "@/lib/i18n";
 import type { Photo, Shot } from "@/lib/photos";
-import { groupSitePhotos } from "@/lib/site-photos";
+import { eventPhotos, groupKey, groupSitePhotos, showsIn } from "@/lib/site-photos";
+import { useCardScope } from "@/lib/use-site-layout";
 import { useSitePhotos } from "@/lib/use-site-photos";
 import { useProfile } from "@/lib/use-profile";
 import { Markdown } from "@/components/markdown";
@@ -12,6 +13,9 @@ import { Credit } from "./credit";
 import { PhotoFrame } from "./photo-frame";
 import { PhotoSet } from "./photo-set";
 import { SitePhotoUpload } from "./site-photo-upload";
+import { PageBlock } from "./arrange/page";
+import { HiddenMark, HideButton, MoveButtons, useLayoutSave } from "./arrange/tools";
+import { applyOrder, cardPhotoAllowed, isHiddenOn, swapped } from "@/lib/site-layout";
 
 const T = {
   title: { fa: "عکس‌ها", en: "Photos" },
@@ -32,7 +36,7 @@ const T = {
   removeThis: { fa: "برداشتن این عکس", en: "Remove this photo" },
 };
 
-function StaticCard({ p, lang }: { p: Photo; lang: Locale }) {
+function StaticCard({ p, lang, tools }: { p: Photo; lang: Locale; tools?: ReactNode }) {
   return (
     <li className="pg-shot">
       <figure className="m-0">
@@ -42,6 +46,7 @@ function StaticCard({ p, lang }: { p: Photo; lang: Locale }) {
           <Credit p={p} lang={lang} />
         </figcaption>
       </figure>
+      {tools}
     </li>
   );
 }
@@ -56,22 +61,56 @@ export function SectionPhotos({ section, lang, have, needed, after, children }: 
   const admin = prof.profile?.role === "admin";
   // The upload form of a "photo needed" box goes away with its first photo, so its errors are kept here.
   const [problems, setProblems] = useState("");
-  // Photos that belong to a place card are shown inside that card (and in the gallery), not in this band.
-  const uploaded = useSitePhotos().filter((p) => p.section === section && !p.placeKey);
+  // This band: the section's own photos (those of a place card are shown inside the card; admins also see the hidden ones,
+  // marked), then photos of other sections that were ticked for this page. All of them are in the gallery too.
+  const all = useSitePhotos();
+  const save = useLayoutSave(lang);
+  const blocks = useCardScope()?.blocks;
+  const own = all.filter((p) => p.section === section && !p.placeKey && (admin || showsIn(p, section)));
+  // a photo of a card stays away when the card is hidden
+  const borrowed = all.filter((p) => p.section !== section && showsIn(p, section) && (admin || !p.placeKey || cardPhotoAllowed(save.layout, p.placeKey, p.section, section, blocks?.[p.placeKey])));
 
-  const boxes = needed.map((s) => ({ s, mine: groupSitePhotos(uploaded.filter((u) => u.shotId === s.id)) }));
-  const extras = groupSitePhotos(uploaded.filter((u) => !u.shotId || !needed.some((s) => s.id === u.shotId)));
+  // A box is filled by a photo that visitors can see here.
+  const boxes = needed.map((s) => ({ s, mine: own.filter((u) => u.shotId === s.id && showsIn(u, section)) }));
   const stillNeeded = boxes.filter((b) => b.mine.length === 0);
   const filled = boxes.flatMap((b) => b.mine);
-  const shown = [...filled, ...extras];
+  const shown = groupSitePhotos([...filled, ...own.filter((u) => !filled.includes(u)), ...borrowed]);
 
-  const band = (have.length > 0 || shown.length > 0) && (
+  // Static photos and uploaded sets share one saved order.
+  const list = `photos|${section}/_photos`;
+  const entries = applyOrder(
+    [...have.map((p) => ({ key: `f:${p.file}`, still: p, set: undefined })), ...shown.map((set) => ({ key: groupKey(set[0]), still: undefined, set }))],
+    (e) => e.key,
+    save.layout.orders[list],
+  );
+  const move = (i: number, j: number) => (j < 0 || j >= entries.length ? null : () => void save.order({ [list]: swapped(entries.map((e) => e.key), i, j) }));
+  const tools = (i: number) => admin && (
+    <div className="pg-tools"><MoveButtons photo lang={lang} name={`${T.nth[lang]} ${i + 1}`} up={move(i, i - 1)} down={move(i, i + 1)} /></div>
+  );
+
+  // The band can sit above or below the text, or be hidden from this page.
+  const block = `${section}/_photos`;
+  const position = `band|${section}`;
+  const below = save.layout.orders[position] ? save.layout.orders[position][0] === "content" : !!after;
+  const hidden = isHiddenOn(save.layout, block, section);
+  const place = (under: boolean) => void save.order({ [position]: under ? ["content", "photos"] : ["photos", "content"] });
+
+  const band = entries.length > 0 && (admin || !hidden) && (
         <section className="section section--mist section--tight pg-photos" aria-labelledby="pg-photos-title">
           <div className="wrap">
             <h2 id="pg-photos-title" className="eyebrow pg-eyebrow">{T.title[lang]}</h2>
-            <ul className="pg-photos__grid">
-              {have.map((p) => <StaticCard key={p.file} p={p} lang={lang} />)}
-              {shown.map((set) => <li key={set[0].groupId ?? set[0].id} className="pg-up-li"><PhotoSet set={set} lang={lang} admin={admin} section={section} /></li>)}
+            {admin && (
+              <div className="pg-tools pg-unit__bar">
+                {hidden && <HiddenMark lang={lang} />}
+                <MoveButtons lang={lang} name={T.title[lang]} up={below ? () => place(false) : null} down={below ? null : () => place(true)} />
+                <HideButton lang={lang} name={T.title[lang]} hidden={hidden} onClick={() => void save.show(block, section, { [section]: hidden })} />
+              </div>
+            )}
+            {save.err && <p className="adm-msg adm-msg--bad" role="alert">{save.err}</p>}
+            <ul className={`pg-photos__grid${hidden ? " pg-dim" : ""}`}>
+              {entries.map((e, i) => e.still
+                ? <StaticCard key={e.key} p={e.still} lang={lang} tools={tools(i)} />
+                : <li key={e.key} className="pg-up-li"><PhotoSet set={e.set!} event={eventPhotos(all, e.set![0])} lang={lang} admin={admin} place={section} />{tools(i)}</li>)}
             </ul>
           </div>
         </section>
@@ -79,10 +118,11 @@ export function SectionPhotos({ section, lang, have, needed, after, children }: 
 
   return (
     <>
-      {!after && band}
+      {!below && band}
       {children}
-      {after && band}
+      {below && band}
       {(stillNeeded.length > 0 || admin) && (
+        <PageBlock lang={lang} block={`${section}/_wanted`} name={T.wanted}>
         <section className="section section--tight pg-photos pg-photos--wanted" aria-labelledby="pg-wanted-title">
           <div className="wrap">
             <h2 id="pg-wanted-title" className="eyebrow pg-eyebrow">{stillNeeded.length > 0 ? T.wanted[lang] : T.title[lang]}</h2>
@@ -104,6 +144,7 @@ export function SectionPhotos({ section, lang, have, needed, after, children }: 
             </ul>
           </div>
         </section>
+        </PageBlock>
       )}
     </>
   );

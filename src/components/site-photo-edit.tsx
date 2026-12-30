@@ -6,10 +6,11 @@ import { adminCall } from "@/components/admin/admin-api";
 import { errorText } from "@/lib/api-errors";
 import { SITE_PHOTO_LIMITS, type SitePhoto } from "@/lib/site-photos";
 import { reloadSitePhotos } from "@/lib/use-site-photos";
+import { SitePhotoPlaces } from "./site-photo-places";
 import "@/styles/admin.css";
 
 const T = {
-  open: { fa: "ویرایش زیرنویس این عکس (مدیر)", en: "Edit this photo's caption and credit (admin)" },
+  open: { fa: "ویرایش این عکس: زیرنویس و جای نمایش (مدیر)", en: "Edit this photo: caption and where it shows (admin)" },
   all: { fa: "همین متن برای همه‌ی عکس‌های این رویداد", en: "Apply the same to all photos of this event" },
   capFa: { fa: "زیرنویس (فارسی)", en: "Caption (Persian)" },
   capEn: { fa: "زیرنویس (انگلیسی)", en: "Caption (English)" },
@@ -77,6 +78,7 @@ export function SitePhotoEdit({ lang, photo, count = 1 }: { lang: Locale; photo:
         {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
         <p className="adm-msg" role="status" aria-live="polite">{ok}</p>
       </form>
+      <SitePhotoPlaces lang={lang} photo={photo} count={count} />
     </details>
   );
 }

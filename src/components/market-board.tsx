@@ -4,10 +4,11 @@ import "@/styles/market.css";
 import "@/styles/market-board.css";
 import type { Locale } from "@/lib/i18n";
 import type { Block } from "@/lib/site";
-import { Blocks } from "./blocks";
+import { BlockBody } from "./blocks";
 import { BOARDS, categoryLabel, typeLabel, type BoardId } from "@/lib/boards";
 import { listings as localListings, type Listing } from "@/lib/market";
 import { useLiveListings } from "@/lib/use-live-listings";
+import { useFormHidden } from "@/lib/use-site-layout";
 import { GalleryCard, ListRow, Skeletons } from "./market-card";
 import { MarketDetail } from "./market-detail";
 import { DEFAULTS, FilterBar, SearchBox, SortSelect, type Filters } from "./market-filters";
@@ -57,6 +58,7 @@ function buildUrl(f: Filters, ad: string | null, viewExplicit: boolean) {
 
 export function MarketBoard({ lang, board , examples }: { lang: Locale; board: BoardId; examples?: Extract<Block, { t: "tags" }> }) {
   const cfg = BOARDS[board];
+  const formHidden = useFormHidden()(board);
   const { listings: remote, status, reload } = useLiveListings(board);
   const [f, setF] = useState<Filters>(DEFAULTS);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -188,7 +190,7 @@ export function MarketBoard({ lang, board , examples }: { lang: Locale; board: B
   // an empty (or still loading) board has nothing to filter or sort
   const hasAds = !loading && all.length > 0;
   const cardProps = { lang, board, today, toks, onToggleSave: toggleSave, onOpen: openAd };
-  const postBtn = <a className="mkb-post" href="#pg-form-title"><PlusI size={20} />{cfg.postCta[lang]}</a>;
+  const postBtn = !formHidden && <a className="mkb-post" href="#pg-form-title"><PlusI size={20} />{cfg.postCta[lang]}</a>;
 
   return (
     <div className="mkb" data-view={view} data-board={board}>
@@ -235,7 +237,7 @@ export function MarketBoard({ lang, board , examples }: { lang: Locale; board: B
           <span className="mkb-state__icon"><CatIcon cat={cfg.categories[0].v} size={44} /></span>
           <h3>{cfg.empty.title[lang]}</h3>
           <p>{cfg.empty.text[lang]}</p>
-          {examples && <Blocks blocks={[examples]} lang={lang} />}
+          {examples && <div className="pg-blocks"><BlockBody block={examples} lang={lang} /></div>}
           {postBtn}
         </div>
       ) : shown.length === 0 ? (
@@ -265,7 +267,7 @@ export function MarketBoard({ lang, board , examples }: { lang: Locale; board: B
 
       {status === "error" && all.length > 0 && <p className="mk-msg mk-msg--warn" role="alert">{T.errTitle[lang]}. <button type="button" className="mkb-linkbtn" onClick={reload}>{T.retry[lang]}</button></p>}
       <p className="mkb-source">{T.source[lang]}</p>
-      {examples && (loading || all.length > 0 || status === "error") && <Blocks blocks={[examples]} lang={lang} />}
+      {examples && (loading || all.length > 0 || status === "error") && <div className="pg-blocks"><BlockBody block={examples} lang={lang} /></div>}
 
       {open && (
         <MarketDetail

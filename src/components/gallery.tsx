@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
 import type { MediaItem } from "@/lib/media-types";
 import type { Photo } from "@/lib/photos";
+import { GALLERY_PLACE, showsIn } from "@/lib/site-photos";
 import { sitePhotoAsPhoto, useSitePhotos } from "@/lib/use-site-photos";
 import { Markdown } from "./markdown";
 import { LongText } from "./long-text";
@@ -10,6 +11,9 @@ import { mainLang } from "@/lib/forum";
 import { Credit } from "./credit";
 import { MediaCard } from "./media-preview";
 import { PhotoFrame } from "./photo-frame";
+import { cardPhotoAllowed } from "@/lib/site-layout";
+import { useProfile } from "@/lib/use-profile";
+import { useSiteLayout } from "@/lib/use-site-layout";
 import "@/styles/misc.css";
 
 export type GalleryGroup = { id: string; title: string; photos: Photo[]; media: MediaItem[] };
@@ -27,13 +31,20 @@ const T = {
   count: { fa: "مورد", en: "items" },
 };
 
+const NO_BLOCKS: Record<string, string> = {};
+
 /** Photos, videos and posts in one gallery, grouped by section, with an All / Photos / Videos filter. */
-export function Gallery({ groups: base, lang, titles = {}, children }: { groups: GalleryGroup[]; lang: Locale; /** section slug -> title, for groups that only exist because of an uploaded photo */ titles?: Record<string, string>; children?: ReactNode }) {
+export function Gallery({ groups: base, lang, titles = {}, blocks = NO_BLOCKS, children }: { groups: GalleryGroup[]; lang: Locale; /** section slug -> title, for groups that only exist because of an uploaded photo */ titles?: Record<string, string>; /** card key -> the page block it is written in */ blocks?: Record<string, string>; children?: ReactNode }) {
   // Photos admins uploaded join the group of their section (a new group is added when the section had none).
   const uploaded = useSitePhotos();
+  const layout = useSiteLayout();
+  const admin = useProfile().profile?.role === "admin";
   const groups = useMemo(() => {
     const out = base.map((g) => ({ ...g, photos: [...g.photos] }));
     for (const sp of uploaded) {
+      if (!showsIn(sp, GALLERY_PLACE)) continue;
+      // the photos of a card that is hidden everywhere are not in the gallery either
+      if (!admin && sp.placeKey && !cardPhotoAllowed(layout, sp.placeKey, sp.section, GALLERY_PLACE, blocks[sp.placeKey])) continue;
       const ph = sitePhotoAsPhoto(sp);
       if (!ph) continue;
       let g = out.find((x) => x.id === sp.section);
@@ -41,7 +52,7 @@ export function Gallery({ groups: base, lang, titles = {}, children }: { groups:
       g.photos.push(ph);
     }
     return out;
-  }, [base, uploaded, titles]);
+  }, [base, uploaded, titles, layout, admin, blocks]);
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState<Photo | null>(null);

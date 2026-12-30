@@ -1,7 +1,8 @@
 "use client";
 // Places (cards) admins added to a section: shown like the cards written in the code, with Markdown text and photos.
-// Admins also get "Add a place" and, on each place, edit and delete.
+// The card itself, its order and where it shows: src/components/arrange/page.tsx.
 import { useId, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import "@/styles/pages.css";
 import "@/styles/admin.css";
 import { adminCall } from "@/components/admin/admin-api";
@@ -12,19 +13,17 @@ import type { Locale } from "@/lib/i18n";
 import { placeKeyOf } from "@/lib/place-keys";
 import { PLACE_STATUSES, placeText, placeTitle, SITE_PLACE_LIMITS, type SitePlace } from "@/lib/site-places";
 import type { Status } from "@/lib/site";
-import { useProfile } from "@/lib/use-profile";
 import { reloadSitePhotos } from "@/lib/use-site-photos";
-import { reloadSitePlaces, useSitePlaces } from "@/lib/use-site-places";
+import { reloadSitePlaces } from "@/lib/use-site-places";
 import { CardPhotos } from "./card-photos";
 
 const T = {
-  eyebrow: { fa: "جاهای دیگر", en: "More places" },
   add: { fa: "افزودن جای تازه (مدیر)", en: "Add a place (admin)" },
   edit: { fa: "ویرایش (مدیر)", en: "Edit (admin)" },
   del: { fa: "حذف کل این جا (همه‌ی متن و عکس‌ها)", en: "Delete the WHOLE place (text and all photos)" },
   danger: { fa: "حذف کل کارت", en: "Delete the whole card" },
   delTitle: { fa: "این جا حذف شود؟", en: "Delete this place?" },
-  delText: { fa: "جا با همه‌ی عکس‌ها و توضیح‌هایش برای همیشه حذف می‌شود و برگشتی ندارد.", en: "The place is deleted for good with all its photos and notes. It cannot be undone." },
+  delText: { fa: "جا با همه‌ی عکس‌ها و توضیح‌هایش برای همیشه حذف می‌شود (عکس‌ها از صفحه‌های دیگر هم پاک می‌شوند) و برگشتی ندارد.", en: "The place is deleted for good with all its photos and notes (the photos also go from any other page that shows them). It cannot be undone." },
   delGo: { fa: "بله، حذف کن", en: "Yes, delete" },
   titleFa: { fa: "نام (فارسی)", en: "Name (Persian)" },
   titleEn: { fa: "نام (انگلیسی)", en: "Name (English)" },
@@ -57,6 +56,7 @@ function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: st
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
+  const router = useRouter();
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -70,6 +70,7 @@ function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: st
     setOk(T.saved[lang]);
     if (!place) { setTitleFa(""); setTitleEn(""); setTextFa(""); setTextEn(""); setStatus(""); setSource(""); }
     reloadSitePlaces();
+    router.refresh();
     onDone?.();
   };
 
@@ -110,19 +111,11 @@ function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: st
   );
 }
 
-function PlaceCard({ place, lang, admin }: { place: SitePlace; lang: Locale; admin: boolean }) {
-  const [ask, setAsk] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const remove = async () => {
-    setBusy(true); setErr("");
-    const r = await adminCall("site-places", { action: "delete", id: place.id });
-    setBusy(false); setAsk(false);
-    if (r.ok || r.error === "not_found") { reloadSitePlaces(); reloadSitePhotos(); } else setErr(errorText(r.error, lang));
-  };
+/** The content of an admin place inside its card. */
+export function PlaceBody({ place, lang }: { place: SitePlace; lang: Locale }) {
   const text = placeText(place, lang);
   return (
-    <article className="pg-card" id={`place-${place.id}`}>
+    <>
       <h3 className="pg-card__title" dir="auto">{placeTitle(place, lang)}</h3>
       {text && <div className="pg-card__text"><LongText text={text} lang={lang} /></div>}
       {(place.status || place.source) && (
@@ -132,41 +125,44 @@ function PlaceCard({ place, lang, admin }: { place: SitePlace; lang: Locale; adm
         </p>
       )}
       <CardPhotos section={place.section} placeKey={placeKeyOf(place.id)} lang={lang} />
-      {admin && (
-        <details className="pg-add">
-          <summary>{T.edit[lang]}</summary>
-          <PlaceForm lang={lang} section={place.section} place={place} />
-        </details>
-      )}
-      {admin && (
-        <div className="pg-danger">
-          <span className="pg-danger__label">{T.danger[lang]}</span>
-          <button type="button" className="btn btn--quiet-danger" onClick={() => setAsk(true)}>{T.del[lang]}</button>
-        </div>
-      )}
-      {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
-      <ConfirmDialog lang={lang} open={ask} title={T.delTitle[lang]} text={T.delText[lang]} confirmLabel={T.delGo[lang]} busy={busy} onConfirm={() => void remove()} onCancel={() => setAsk(false)} />
-    </article>
+    </>
   );
 }
 
-/** Places of a section that admins added, then (for admins) the "Add a place" form. Renders nothing for visitors when there are none. */
-export function SectionPlaces({ section, lang }: { section: string; lang: Locale }) {
-  const admin = useProfile().profile?.role === "admin";
-  const places = useSitePlaces().filter((p) => p.section === section);
-  if (places.length === 0 && !admin) return null;
+/** Edit and delete of one admin place (there is one row: it changes on every page that shows it). */
+export function PlaceAdmin({ place, lang }: { place: SitePlace; lang: Locale }) {
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const router = useRouter();
+  const remove = async () => {
+    setBusy(true); setErr("");
+    const r = await adminCall("site-places", { action: "delete", id: place.id });
+    setBusy(false); setAsk(false);
+    if (r.ok || r.error === "not_found") { reloadSitePlaces(); reloadSitePhotos(); router.refresh(); } else setErr(errorText(r.error, lang));
+  };
   return (
-    <section className="pg-places" aria-label={T.eyebrow[lang]}>
-      {places.length > 0 && <p className="eyebrow pg-eyebrow">{T.eyebrow[lang]}</p>}
-      <div className="pg-cards">
-        {places.map((p) => <PlaceCard key={p.id} place={p} lang={lang} admin={admin} />)}
+    <>
+      <details className="pg-add">
+        <summary>{T.edit[lang]}</summary>
+        <PlaceForm lang={lang} section={place.section} place={place} />
+      </details>
+      <div className="pg-danger">
+        <span className="pg-danger__label">{T.danger[lang]}</span>
+        <button type="button" className="btn btn--quiet-danger" onClick={() => setAsk(true)}>{T.del[lang]}</button>
       </div>
-      {admin && (
-        <details className="pg-add pg-add--place">
-          <summary>{T.add[lang]}</summary>
-          <PlaceForm lang={lang} section={section} />
-        </details>
-      )}
-    </section>
+      {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
+      <ConfirmDialog lang={lang} open={ask} title={T.delTitle[lang]} text={T.delText[lang]} confirmLabel={T.delGo[lang]} busy={busy} onConfirm={() => void remove()} onCancel={() => setAsk(false)} />
+    </>
+  );
+}
+
+/** The "Add a place" form (shown to admins under "More places"). */
+export function AddPlace({ section, lang }: { section: string; lang: Locale }) {
+  return (
+    <details className="pg-add pg-add--place">
+      <summary>{T.add[lang]}</summary>
+      <PlaceForm lang={lang} section={section} />
+    </details>
   );
 }

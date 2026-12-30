@@ -8,27 +8,34 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { LongText } from "@/components/long-text";
 import { errorText } from "@/lib/api-errors";
 import type { Locale } from "@/lib/i18n";
-import type { SitePhoto } from "@/lib/site-photos";
+import { showsIn, type SitePhoto } from "@/lib/site-photos";
 import { reloadSitePhotos, sitePhotoAsPhoto } from "@/lib/use-site-photos";
 import { Credit } from "./credit";
 import { PhotoFrame } from "./photo-frame";
+import { PhotoPlaceMarks } from "./photo-place-marks";
 import { PhotoSlider } from "./photo-slider";
+import { PhotoZoom } from "./photo-zoom";
 import { SitePhotoEdit } from "./site-photo-edit";
 import { SitePhotoUpload } from "./site-photo-upload";
 
 const T = {
   angles: { fa: "افزودن عکس‌های بیشتر از همین رویداد (مدیر)", en: "Add more photos of this event (admin)" },
   setLabel: { fa: "عکس‌های این رویداد", en: "Photos of this event" },
+  more: {
+    fa: (k: number) => `${k.toLocaleString("fa-IR")} عکس دیگرِ این رویداد در این‌جا نمایش داده نمی‌شود`,
+    en: (k: number) => (k === 1 ? "1 more photo of this event is not shown here" : `${k} more photos of this event are not shown here`),
+  },
   nth: { fa: "عکس", en: "Photo" },
   of: { fa: "از", en: "of" },
   remove: { fa: "برداشتن عکس", en: "Remove photo" },
   removeThis: { fa: "برداشتن فقط این عکس", en: "Remove only this photo" },
   rmTitle: { fa: "این عکس برداشته شود؟", en: "Remove this photo?" },
-  rmText: { fa: "عکس از سایت و از فضای ذخیره پاک می‌شود و برگشتی ندارد.", en: "The photo is deleted from the site and from storage. It cannot be undone." },
+  removeAll: { fa: "حذف عکس از همه‌جا", en: "Delete photo everywhere" },
+  rmText: { fa: "عکس از همه‌ی صفحه‌هایی که در آن‌ها دیده می‌شود و از فضای ذخیره پاک می‌شود و برگشتی ندارد. اگر فقط می‌خواهید در یک صفحه نباشد، در «نمایش این عکس در» تیک همان صفحه را بردارید.", en: "The photo is deleted EVERYWHERE: from every page that shows it and from storage. It cannot be undone. To remove it from one page only, untick that page under “Show this picture in”." },
   rmGo: { fa: "بله، بردار", en: "Yes, remove" },
 };
 
-export function PhotoSet({ set, lang, admin, section }: { set: SitePhoto[]; lang: Locale; admin: boolean; section: string }) {
+export function PhotoSet({ set, event, lang, admin, place, zoom }: { set: SitePhoto[]; /** all photos of this event, also those this page does not show */ event: SitePhoto[]; lang: Locale; admin: boolean; /** the page it is shown on: a section slug or "home" */ place: string; /** offer the full-screen view */ zoom?: boolean }) {
   const [pick, setPick] = useState(0);
   const [ask, setAsk] = useState<SitePhoto | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,6 +47,11 @@ export function PhotoSet({ set, lang, admin, section }: { set: SitePhoto[]; lang
   const p = photos[idx];
   if (!p) return null;
   const n = set.length;
+  // the whole event: "all photos of this event" and new angles are about it, not only about what is on this page
+  const total = Math.max(n, event.length);
+  const elsewhere = total - n;
+  // shown here from another section, or also shown somewhere else: deleting reaches further than this page
+  const shared = cur.section !== place || cur.alsoIn.some((x) => showsIn(cur, x));
   const label = (i: number) => `${T.nth[lang]} ${i + 1} ${T.of[lang]} ${n}`;
 
   const remove = async () => {
@@ -64,7 +76,11 @@ export function PhotoSet({ set, lang, admin, section }: { set: SitePhoto[]; lang
               label={T.setLabel[lang]}
               render={(i, near) => {
                 const ph = photos[i];
-                return near && ph ? <PhotoFrame src={ph.url ?? `/photos/${ph.file}`} alt={n > 1 ? `${ph.alt[lang]} (${label(i)})` : ph.alt[lang]} /> : <span className="pf" />;
+                if (!near || !ph) return <span className="pf" />;
+                const src = ph.url ?? `/photos/${ph.file}`;
+                const alt = n > 1 ? `${ph.alt[lang]} (${label(i)})` : ph.alt[lang];
+                const frame = <PhotoFrame src={src} alt={alt} />;
+                return zoom ? <PhotoZoom lang={lang} src={src} alt={alt}>{frame}</PhotoZoom> : frame;
               }}
             />
             <figcaption className="pg-shot__body">
@@ -74,12 +90,14 @@ export function PhotoSet({ set, lang, admin, section }: { set: SitePhoto[]; lang
           </figure>
         </li>
       </ul>
+      {admin && <PhotoPlaceMarks lang={lang} photo={cur} place={place} />}
+      {admin && elsewhere > 0 && <p className="pg-marks"><span className="chip">{T.more[lang](elsewhere)}</span></p>}
       {admin && set.map((sp) => (
         // one form per photo, so text typed for one angle is still there after looking at another
-        <div key={sp.id} hidden={sp.id !== cur.id}><SitePhotoEdit lang={lang} photo={sp} count={n} /></div>
+        <div key={sp.id} hidden={sp.id !== cur.id}><SitePhotoEdit lang={lang} photo={sp} count={total} /></div>
       ))}
-      {admin && <SitePhotoUpload lang={lang} section={section} groupId={set[0].id} label={T.angles[lang]} />}
-      {admin && <button type="button" className="btn btn--quiet-danger pg-up__rm" onClick={() => setAsk(cur)}>{n > 1 ? T.removeThis[lang] : T.remove[lang]}</button>}
+      {admin && <SitePhotoUpload lang={lang} section={set[0].section} groupId={(event[0] ?? set[0]).id} label={T.angles[lang]} />}
+      {admin && <button type="button" className="btn btn--quiet-danger pg-up__rm" onClick={() => setAsk(cur)}>{shared ? T.removeAll[lang] : total > 1 ? T.removeThis[lang] : T.remove[lang]}</button>}
       {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
       <ConfirmDialog lang={lang} open={!!ask} title={T.rmTitle[lang]} text={T.rmText[lang]} confirmLabel={T.rmGo[lang]} busy={busy} onConfirm={() => void remove()} onCancel={() => setAsk(null)} />
     </div>

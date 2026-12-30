@@ -9,6 +9,7 @@ import { avatarUrl } from "@/lib/profile";
 import { authToken, signOut } from "@/lib/auth";
 import { publicSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/use-profile";
+import { useFormHidden } from "@/lib/use-site-layout";
 import { useSession } from "@/components/use-session";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { Avatar } from "@/components/avatar";
@@ -30,6 +31,7 @@ const T = {
 function Inner({ lang }: { lang: Locale }) {
   const { session } = useSession();
   const { profile } = useProfile();
+  const formHidden = useFormHidden();
   const [items, setItems] = useState<ManagedListing[] | null>(null);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
@@ -78,7 +80,7 @@ function Inner({ lang }: { lang: Locale }) {
       <div className="myads-post">
         <h2>{T.post[lang]}</h2>
         <ul>
-          {BOARD_IDS.map((b) => (
+          {BOARD_IDS.filter((b) => !formHidden(b)).map((b) => (
             <li key={b}><Link className="btn btn--ghost" href={`${boardPath(lang, b)}#pg-form-title`}>{BOARDS[b].title[lang]}</Link></li>
           ))}
         </ul>

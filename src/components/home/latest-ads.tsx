@@ -5,6 +5,7 @@ import { BOARD_IDS, BOARDS, categoryLabel, typeLabel, type BoardId } from "@/lib
 import type { L, Locale } from "@/lib/i18n";
 import { PhotoFrame } from "@/components/photo-frame";
 import { SellerRibbon } from "@/components/seller-ribbon";
+import { useFormHidden } from "@/lib/use-site-layout";
 import { useLatestListings } from "@/lib/use-latest-listings";
 
 const T = {
@@ -23,6 +24,7 @@ const ORDER: BoardId[] = ["market", "needs", "careers", "property"];
 /** Home preview of the newest ads of the four boards. With no ads to show (or none loaded), one panel offers the four boards and a way to post to each. */
 export function LatestAds({ lang }: { lang: Locale }) {
   const { ads, status } = useLatestListings();
+  const formHidden = useFormHidden();
   const loading = status === "loading";
   const boards = ORDER.filter((b) => BOARD_IDS.includes(b));
   const hasAds = status === "ready" && boards.some((b) => ads[b].length > 0);
@@ -42,7 +44,7 @@ export function LatestAds({ lang }: { lang: Locale }) {
             {boards.map((b) => (
               <li key={b}>
                 <Link href={`/${lang}/${b}`} className="hm-boards__name">{BOARDS[b].title[lang]} <Arrow /></Link>
-                <Link href={`/${lang}/${b}#pg-form-title`} className="link-arrow">{T.post[lang]}<span className="sr-only"> {BOARDS[b].title[lang]}</span> <Arrow /></Link>
+                {!formHidden(b) && <Link href={`/${lang}/${b}#pg-form-title`} className="link-arrow">{T.post[lang]}<span className="sr-only"> {BOARDS[b].title[lang]}</span> <Arrow /></Link>}
               </li>
             ))}
           </ul>
@@ -61,7 +63,7 @@ export function LatestAds({ lang }: { lang: Locale }) {
               {list.length === 0 ? (
                 <p className="hm-lb__none">
                   {T.none[lang]}{" "}
-                  <Link href={`${base}#pg-form-title`} className="link-arrow">{T.post[lang]}<span className="sr-only"> {cfg.title[lang]}</span> <Arrow /></Link>
+                  {!formHidden(b) && <Link href={`${base}#pg-form-title`} className="link-arrow">{T.post[lang]}<span className="sr-only"> {cfg.title[lang]}</span> <Arrow /></Link>}
                 </p>
               ) : (
                 <>
@@ -92,9 +94,9 @@ export function LatestAds({ lang }: { lang: Locale }) {
                       );
                     })}
                   </ul>
-                  <p className="hm-lb__more">
+                  {!formHidden(b) && <p className="hm-lb__more">
                     <Link href={`${base}#pg-form-title`} className="link-arrow">{T.post[lang]}<span className="sr-only"> {cfg.title[lang]}</span> <Arrow /></Link>
-                  </p>
+                  </p>}
                 </>
               )}
             </div>

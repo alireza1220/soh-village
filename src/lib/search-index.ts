@@ -8,6 +8,8 @@ import { socialPosts } from "./social-embeds";
 import { youtubeVideos } from "./youtube";
 import { contact, contribute, mapApproaches, mapInfo, mapRoad, mapServices, sections, siteName, sources, tagline } from "./site";
 import type { Block } from "./site";
+import { anchorOf, EMPTY_LAYOUT, HOME_PAGE, isHiddenOn, sectionUnits, visiblePages, type Layout } from "./site-layout";
+import { staticCardKey } from "./place-keys";
 
 // Client-side site search. No network: the index is built from the same data the pages use.
 // This module is imported lazily (dynamic import) the first time the search dialog opens, so it stays out of the main bundle.
@@ -205,12 +207,26 @@ const guidePages: { path: string; title: L; text: L }[] = [
   },
 ];
 
-function buildDrafts(features: readonly MapFeature[]): Draft[] {
+function buildDrafts(features: readonly MapFeature[], layout: Layout): Draft[] {
   const d: Draft[] = [];
 
   for (const s of sections) {
     d.push({ group: "sections", path: s.slug, kind: kinds.section, title: s.title, text: s.intro, boost: 8 });
-    for (const b of s.blocks) blockEntries(s.slug, s.title, b, d);
+    for (const u of sectionUnits(s.slug, s.blocks)) {
+      const hidden = isHiddenOn(layout, u.key, s.slug);
+      if (u.block.t !== "cards") {
+        if (!hidden) blockEntries(s.slug, s.title, u.block, d);
+        continue;
+      }
+      for (const c of u.block.items) {
+        const key = staticCardKey(s.slug, c.title.en);
+        const [page] = visiblePages(layout, key, s.slug, u.key);
+        if (page === undefined) continue; // hidden everywhere
+        blockEntries(s.slug, s.title, { ...u.block, items: [c] }, d);
+        // hidden on its own page but shown elsewhere: the result leads there
+        if (page !== s.slug) d[d.length - 1].path = `${page === HOME_PAGE ? "" : page}#${anchorOf(key)}`;
+      }
+    }
   }
 
   // Static pages in the Sections group
@@ -293,14 +309,16 @@ export type Index = { entries: Entry[] };
 let cached: Index | null = null;
 let cachedFor: PublicPost[] | null = null;
 let cachedMap: readonly MapFeature[] | null = null;
+let cachedLayout: Layout | null = null;
 const NO_POSTS: PublicPost[] = [];
 const NO_FEATURES: MapFeature[] = [];
 
-export function buildIndex(posts: PublicPost[] = NO_POSTS, features: readonly MapFeature[] = NO_FEATURES): Index {
-  if (cached && cachedFor === posts && cachedMap === features) return cached;
+export function buildIndex(posts: PublicPost[] = NO_POSTS, features: readonly MapFeature[] = NO_FEATURES, layout: Layout = EMPTY_LAYOUT): Index {
+  if (cached && cachedFor === posts && cachedMap === features && cachedLayout === layout) return cached;
+  cachedLayout = layout;
   cachedFor = posts;
   cachedMap = features;
-  const entries = [...buildDrafts(features), ...postDrafts(posts)].map((d, id): Entry => {
+  const entries = [...buildDrafts(features, layout), ...postDrafts(posts)].map((d, id): Entry => {
     const nt = { fa: normalize(d.title.fa), en: normalize(d.title.en) };
     const nx = { fa: normalize(d.text.fa), en: normalize(d.text.en) };
     return {

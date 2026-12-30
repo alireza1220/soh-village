@@ -10,6 +10,7 @@
 //   Storage  buckets "listing-images" and "post-images" (600 KB, webp/jpeg) and "avatars" (20 KB, webp/jpeg): signed upload, public GET, list, remove.
 // Admin helpers (GET, test only): /__admin/dump, seed, reset, clear-rate, approve, set, put-object, mkuser, link, set-confirm, confirm,
 //   mkprofile, set-profile, auth-fail, map-missing (the three map relations answer 404, as before migration 019),
+//   layout-missing (the hide / move tables and views answer 404), layout-down (the public layout views answer 500),
 //   book-missing (no posts.chapter_no and no kind "book", as before migration 020). See the handler at the bottom.
 import http from "node:http";
 import { createHash, randomUUID, randomBytes } from "node:crypto";
@@ -37,8 +38,11 @@ const SVC = "svc-key";
 const ANON = "anon-key";
 const DAY = 86_400_000;
 
-const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [], forum_threads: [], forum_comments: [], forum_votes: [], dialect_entries: [], user_places: [], map_features: [] };
+const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [], forum_threads: [], forum_comments: [], forum_votes: [], dialect_entries: [], user_places: [], map_features: [], site_placements: [], site_orders: [] };
+let layoutMissing = false; // true = the layout part of migration 021 has not been run
+let layoutDown = false; // true = reading the public layout views fails with 500
 let mapMissing = false; // true = migration 019 has not been run
+let placementsMissing = false; // true = migration 021 has not been run: no site_photos.also_in / hidden_in
 let bookMissing = false; // true = migration 020 has not been run: no posts.chapter_no, no kind "book"
 const resendMail = []; // mail the site "sent" through the Resend API (POST /__resend/emails)
 const resendState = { fail: null }; // HTTP status every send answers (e.g. 500), or null
@@ -55,7 +59,7 @@ const COLUMNS = {
   posts: ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published", "published_at", "author_id", "created_at", "updated_at", "priority", "cover", "cover_caption_fa", "cover_caption_en", "chapter_no"],
   rate_events: ["id", "ip_hash", "user_id", "kind", "created_at"],
   playground_pages: ["id", "title", "body", "lang", "author_id", "author_name", "created_at", "updated_at"],
-  site_photos: ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "author_id", "created_at", "group_id", "place_key"],
+  site_photos: ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "author_id", "created_at", "group_id", "place_key", "also_in", "hidden_in"],
   contact_requests: ["id", "topic", "name", "email", "phone", "message", "lang", "user_id", "ip_hash", "status", "admin_note", "emailed", "email_error", "created_at", "updated_at"],
   forum_threads: ["id", "author_id", "category", "title", "body", "status", "pinned", "locked", "created_at", "updated_at", "last_activity_at"],
   forum_comments: ["id", "thread_id", "author_id", "body", "status", "created_at"],
@@ -68,8 +72,14 @@ const COLUMNS = {
 };
 const PUBLIC_COLS = ["id", "type", "category", "title", "quantity", "price", "area", "available", "details", "contact_kind", "contact_value", "created_at", "expires_at", "images", "board", "poster_first_name", "poster_avatar", "poster_verified"];
 COLUMNS.public_listings = PUBLIC_COLS;
+COLUMNS.site_placements = ["item_key", "also_in", "hidden_in", "updated_at"];
+COLUMNS.site_orders = ["list_key", "keys", "updated_at"];
+COLUMNS.public_site_placements = ["item_key", "also_in", "hidden_in"];
+COLUMNS.public_site_orders = ["list_key", "keys"];
+/** Primary keys of the two layout tables (upserts). */
+const LAYOUT_PK = { site_placements: "item_key", site_orders: "list_key" };
 const PUBLIC_POST_COLS = ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published_at", "created_at", "priority", "cover", "cover_caption_fa", "cover_caption_en", "chapter_no"]; // chapter_no: migration 020
-COLUMNS.public_site_photos = ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "created_at", "group_id", "place_key"];
+COLUMNS.public_site_photos = ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "created_at", "group_id", "place_key", "also_in", "hidden_in"];
 COLUMNS.public_site_places = ["id", "section", "title_fa", "title_en", "text_fa", "text_en", "status", "source", "created_at"];
 COLUMNS.public_forum_threads = ["id", "category", "title", "body", "author_name", "pinned", "locked", "created_at", "last_activity_at", "up", "down", "score", "comments"];
 COLUMNS.public_forum_comments = ["id", "thread_id", "body", "author_name", "created_at", "up", "down"];
@@ -222,7 +232,8 @@ const dialectView = () => db.dialect_entries.filter((r) => r.status === "ok").ma
 // public.public_map_features (migration 019): every row without the author and the dates; hidden rows without their content.
 const HIDDEN_BLANK = { name_fa: "", name_en: "", note_fa: "", note_en: "", lat: null, lon: null, path: null };
 const mapView = () => db.map_features.map((r) => ({ ...Object.fromEntries(COLUMNS.public_map_features.map((c) => [c, r[c] ?? null])), ...(r.hidden ? HIDDEN_BLANK : {}) }));
-const VIEWS = { public_map_features: mapView, public_dialect_entries: dialectView, public_forum_threads: forumThreadsView, public_forum_comments: forumCommentsView, public_listings: publicView, public_posts: postsView, public_site_photos: () => db.site_photos.map((r) => Object.fromEntries(COLUMNS.public_site_photos.map((c) => [c, r[c] ?? null]))),
+const layoutView = (table, view) => () => db[table].map((r) => Object.fromEntries(COLUMNS[view].map((c) => [c, r[c] ?? null])));
+const VIEWS = { public_site_placements: layoutView("site_placements", "public_site_placements"), public_site_orders: layoutView("site_orders", "public_site_orders"), public_map_features: mapView, public_dialect_entries: dialectView, public_forum_threads: forumThreadsView, public_forum_comments: forumCommentsView, public_listings: publicView, public_posts: postsView, public_site_photos: () => db.site_photos.map((r) => Object.fromEntries(COLUMNS.public_site_photos.map((c) => [c, r[c] ?? null]))),
   public_site_places: () => db.site_places.map((r) => Object.fromEntries(COLUMNS.public_site_places.map((c) => [c, r[c] ?? null]))) };
 
 function project(rows, select) {
@@ -275,6 +286,7 @@ const validSitePhoto = (r) => {
   if (r.group_id != null && !UUID_RE.test(String(r.group_id))) return "group_id"; // migration 013
   if (r.place_key != null && !/^([a-z0-9-]{2,40}\/[a-z0-9-]{1,80}|p:[0-9a-f-]{36})$/.test(String(r.place_key))) return "site_photos_place_key_check"; // migration 014
   if (!/^[a-z0-9]{10,16}\.(webp|jpg)$/.test(r.file ?? "")) return "file";
+  for (const k of ["also_in", "hidden_in"]) if (r[k] !== undefined && (!Array.isArray(r[k]) || r[k].length > 40 || !r[k].every((x) => /^[a-z0-9-]{2,40}$/.test(String(x))))) return `site_photos_${k}_check`; // migration 021
   for (const k of ["width", "height"]) if (!Number.isInteger(r[k]) || r[k] < 1 || r[k] > 6000) return k;
   for (const k of ["caption_fa", "caption_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 20000)) return k; // migration 017
   if (typeof r.credit !== "string" || r.credit.length < 1 || r.credit.length > 80) return "credit";
@@ -386,7 +398,9 @@ async function rest(req, res, url) {
   const bearer = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
   const isView = table in VIEWS;
   if (mapMissing && ["user_places", "map_features", "public_map_features"].includes(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` });
-  if (!isView && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos", "site_places", "contact_requests", "forum_threads", "forum_comments", "forum_votes", "dialect_entries", "user_places", "map_features"].includes(table)) return send(res, 404, { message: "no such table" });
+  if (layoutDown && /^public_site_(placements|orders|places)$/.test(table)) return send(res, 500, { message: "down" });
+  if (layoutMissing && /^(public_)?site_(placements|orders)$/.test(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` });
+  if (!isView && !LAYOUT_PK[table] && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos", "site_places", "contact_requests", "forum_threads", "forum_comments", "forum_votes", "dialect_entries", "user_places", "map_features"].includes(table)) return send(res, 404, { message: "no such table" });
   if (isView) {
     if (![SVC, ANON].includes(key)) return send(res, 401, { message: "Invalid API key" });
   } else if (key !== SVC || (bearer !== "" && bearer !== SVC)) {
@@ -397,7 +411,7 @@ async function rest(req, res, url) {
   const prefer = String(req.headers["prefer"] || "");
   const sp = url.searchParams;
   const filters = parseFilters(sp);
-  const has = (c) => COLUMNS[table].includes(c) && !(bookMissing && c === "chapter_no");
+  const has = (c) => COLUMNS[table].includes(c) && !(bookMissing && c === "chapter_no") && !(placementsMissing && (c === "also_in" || c === "hidden_in"));
   const unknown = (names) => names.find((c) => plain(c) && !has(c));
   const badCol = (c) => send(res, 400, { code: "42703", message: `column ${table}.${c} does not exist` });
 
@@ -439,7 +453,22 @@ async function rest(req, res, url) {
       const stray = Object.keys(it).find((k) => !has(k));
       if (stray) return send(res, 400, { code: "PGRST204", message: `Could not find the '${stray}' column of '${table}' in the schema cache` });
       const now = new Date().toISOString();
-      if (table === "listings") {
+      if (LAYOUT_PK[table]) {
+        const pk = LAYOUT_PK[table];
+        const row = { ...(table === "site_placements" ? { also_in: [], hidden_in: [] } : { keys: [] }), updated_at: now, ...it };
+        const bad = table === "site_placements"
+          ? !/^([a-z0-9-]{2,40}\/_?[a-z0-9-]{1,80}|p:[0-9a-f-]{36})$/.test(String(row.item_key)) || ![row.also_in, row.hidden_in].every((l) => Array.isArray(l) && l.length <= 40 && l.every((x) => /^[a-z0-9-]{2,40}$/.test(String(x))))
+          : !/^(lead|main|cards|band|photos)\|[A-Za-z0-9:/._-]{2,130}$/.test(String(row.list_key)) || !Array.isArray(row.keys) || row.keys.length > 1000 || row.keys.includes(null);
+        if (bad) return send(res, 400, { code: "23514", message: "check violation: " + table });
+        const dup = db[table].find((x) => x[pk] === row[pk]);
+        if (dup) {
+          if (!prefer.includes("resolution=merge-duplicates") || sp.get("on_conflict") !== pk) return send(res, 409, { code: "23505", message: "duplicate key value violates unique constraint" });
+          Object.assign(dup, it);
+          out.push(dup);
+          continue;
+        }
+        out.push(row);
+      } else if (table === "listings") {
         const row = {
           id: randomUUID(), board: "market", status: "approved", renewals: 0, images: [], contact_public: false, created_at: now, updated_at: now,
           approved_at: null, expires_at: null, owner_id: null, ip_hash: null,
@@ -461,7 +490,7 @@ async function rest(req, res, url) {
         if (row.author_id && ![...users.values()].some((u) => u.id === row.author_id)) return send(res, 409, { code: "23503", message: "violates foreign key constraint: auth.users" });
         out.push(row);
       } else if (table === "site_photos") {
-        const row = { shot_id: null, group_id: null, place_key: null, caption_fa: null, caption_en: null, license: "Used with permission", author_id: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now };
+        const row = { shot_id: null, group_id: null, place_key: null, ...(placementsMissing ? {} : { also_in: [], hidden_in: [] }), caption_fa: null, caption_en: null, license: "Used with permission", author_id: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now };
         const bad = validSitePhoto(row);
         if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
         out.push(row);
@@ -919,7 +948,7 @@ function admin(req, res, url) {
   const flag = (v) => v === "1" || v === "true";
   if (p === "/__admin/dump") {
     return send(res, 200, {
-      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places, contact_requests: db.contact_requests, resend_mail: resendMail, forum_threads: db.forum_threads, forum_comments: db.forum_comments, forum_votes: db.forum_votes, dialect_entries: db.dialect_entries, user_places: db.user_places, map_features: db.map_features,
+      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places, site_placements: db.site_placements, site_orders: db.site_orders, contact_requests: db.contact_requests, resend_mail: resendMail, forum_threads: db.forum_threads, forum_comments: db.forum_comments, forum_votes: db.forum_votes, dialect_entries: db.dialect_entries, user_places: db.user_places, map_features: db.map_features,
       users: [...users.values()].map((u) => ({ id: u.id, email: u.email, has_password: !!u.password, confirmed: u.confirmed })),
       otp: otpLog, mails, confirm_email: authState.confirm,
       storage: [...BUCKETS["listing-images"].store.keys()], avatars: [...BUCKETS.avatars.store.keys()], post_images: [...BUCKETS["post-images"].store.keys()], playground_images: [...BUCKETS["playground-images"].store.keys()], site_photos_files: [...BUCKETS["site-photos"].store.keys()],
@@ -933,13 +962,16 @@ function admin(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === "/__admin/reset") {
-    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; db.forum_threads.length = 0; db.forum_comments.length = 0; db.forum_votes.length = 0; db.dialect_entries.length = 0; db.user_places.length = 0; db.map_features.length = 0; mapMissing = false; bookMissing = false; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
+    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; db.forum_threads.length = 0; db.forum_comments.length = 0; db.forum_votes.length = 0; db.dialect_entries.length = 0; db.user_places.length = 0; db.map_features.length = 0; mapMissing = false; bookMissing = false; placementsMissing = false; layoutMissing = false; layoutDown = false; db.site_placements.length = 0; db.site_orders.length = 0; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
     for (const b of Object.values(BUCKETS)) b.store.clear();
     authState.fail = null;
     return send(res, 200, { ok: true });
   }
   if (p === "/__admin/resend-fail") { resendState.fail = sp.get("status") ? Number(sp.get("status")) : null; return send(res, 200, { ok: true, fail: resendState.fail }); } // every mail send answers this status (or ok again)
   if (p === "/__admin/map-missing") { mapMissing = flag(sp.get("on")); return send(res, 200, { ok: true, missing: mapMissing }); } // as before migration 019
+  if (p === "/__admin/placements-missing") { placementsMissing = flag(sp.get("on")); if (placementsMissing) for (const r of db.site_photos) { delete r.also_in; delete r.hidden_in; } else for (const r of db.site_photos) { r.also_in ??= []; r.hidden_in ??= []; } return send(res, 200, { ok: true, missing: placementsMissing }); } // as before migration 021
+  if (p === "/__admin/layout-missing") { layoutMissing = flag(sp.get("on")); return send(res, 200, { ok: true, missing: layoutMissing }); } // as before the layout tables of migration 021
+  if (p === "/__admin/layout-down") { layoutDown = flag(sp.get("on")); return send(res, 200, { ok: true, down: layoutDown }); } // Supabase failing for the layout reads
   if (p === "/__admin/book-missing") { bookMissing = flag(sp.get("on")); return send(res, 200, { ok: true, missing: bookMissing }); } // as before migration 020
   if (p === "/__admin/clear-rate") { db.rate_events.length = 0; return send(res, 200, { ok: true }); }
   // Auth switches

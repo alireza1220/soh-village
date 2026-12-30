@@ -6,6 +6,7 @@ import "@/styles/forms.css";
 import { BOARDS, boardPath, type BoardId } from "@/lib/boards";
 import type { Locale } from "@/lib/i18n";
 import { loginHref } from "@/lib/return-to";
+import { useFormHidden } from "@/lib/use-site-layout";
 import { PlusI } from "@/components/market-icons";
 import { useSession } from "@/components/use-session";
 
@@ -36,6 +37,7 @@ export function CreateMenu({ lang }: { lang: Locale }) {
   const root = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const id = useId();
+  const formHidden = useFormHidden();
 
   useEffect(() => {
     if (!open) return;
@@ -83,7 +85,7 @@ export function CreateMenu({ lang }: { lang: Locale }) {
             <>
               <p className="cm__title">{T.head[lang]}</p>
               <ul className="cm__list">
-                {ORDER.map((b) => (
+                {ORDER.filter((b) => !formHidden(b)).map((b) => (
                   <li key={b}>
                     <Link href={`${boardPath(lang, b)}#pg-form-title`} className="cm__item" onClick={close}>
                       <PlusI size={16} />
