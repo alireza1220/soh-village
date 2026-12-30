@@ -432,7 +432,7 @@ async function scenarioPosts() {
   const firstAt = row.published_at;
   const pub1 = await (await anonView("public_posts")).json();
   check("a published post is in the public view", pub1.length === 1 && pub1[0].id === id);
-  check("the public view has no author_id, no published flag, no updated_at", !("author_id" in pub1[0]) && !("published" in pub1[0]) && !("updated_at" in pub1[0]) && Object.keys(pub1[0]).sort().join() === "body_en,body_fa,cover,cover_caption_en,cover_caption_fa,created_at,event_at,id,kind,place_en,place_fa,priority,published_at,title_en,title_fa", Object.keys(pub1[0]).join());
+  check("the public view has no author_id, no published flag, no updated_at", !("author_id" in pub1[0]) && !("published" in pub1[0]) && !("updated_at" in pub1[0]) && Object.keys(pub1[0]).sort().join() === "body_en,body_fa,chapter_no,cover,cover_caption_en,cover_caption_fa,created_at,event_at,id,kind,place_en,place_fa,priority,published_at,title_en,title_fa", Object.keys(pub1[0]).join());
   const hide = await anonView("public_posts", "&author_id=eq." + boss.id);
   check("the public view refuses to be filtered on author_id (column does not exist)", hide.status === 400);
   const unp = await post({ action: "update", id, fields: { published: false } });

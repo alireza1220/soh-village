@@ -1,7 +1,10 @@
 import { adminGate, countRows } from "@/lib/admin-server";
 import { LISTING_STATUSES, type AdminCounts } from "@/lib/admin-types";
-import { POST_KINDS } from "@/lib/posts";
+import type { PostKind } from "@/lib/posts";
 import { failure, json } from "@/lib/server-guard";
+
+// Book chapters are not news: they have no card here (their drafts do count among the drafts).
+const COUNTED: PostKind[] = ["news", "blog", "event"];
 
 // POST /api/admin/overview  body {}  ->  { ok: true, counts: AdminCounts }. Admins only. Counts only; one cheap request each.
 export async function POST(req: Request) {
@@ -13,7 +16,7 @@ export async function POST(req: Request) {
       ...LISTING_STATUSES.map((s) => countRows(sb, "listings", `status=eq.${s}`)),
       countRows(sb, "profiles"),
       countRows(sb, "profiles", "role=eq.admin"),
-      ...POST_KINDS.map((k) => countRows(sb, "posts", `kind=eq.${k}`)),
+      ...COUNTED.map((k) => countRows(sb, "posts", `kind=eq.${k}`)),
       countRows(sb, "posts", "published=eq.false"),
       ...(["new", "read", "done"] as const).map((st) => countRows(sb, "contact_requests", `status=eq.${st}`)),
     ];

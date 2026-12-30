@@ -17,6 +17,7 @@ const ITEMS: Item[] = [
       { fa: "متن مارک‌داون است: «# تیتر»، «**پررنگ**»، «- فهرست»، «> نقل‌قول». راهنمای کوچک بالای متن همه را نشان می‌دهد.", en: "The text is Markdown: “# Heading”, “**bold**”, “- list”, “> quote”. The small help above the text shows all of it." },
       { fa: "«منتشر شود» خاموش = پیش‌نویس (فقط مدیران می‌بینند). اولویت «فوری» بالای صفحه‌ی اول می‌رود، «ویژه» در نوار پایین‌تر؛ فوری را کم و موقت استفاده کنید.", en: "“Published” off = draft (only admins see it). “Urgent” goes in a banner at the very top of the home page, “Featured” in a lower band; use urgent rarely and switch it back when it is over." },
       { fa: "رویداد تاریخ و ساعت (به وقت ایران) لازم دارد.", en: "An event needs a date and time (Iran time)." },
+      { fa: "فصل‌های کتاب «فرهنگ عامیانه مردم روستای سُه» هم همین‌جا نوشته می‌شوند: «فصل تازه‌ی کتاب» را بزنید و شماره‌ی فصل را بنویسید. فصل‌ها فقط در صفحه‌ی کتاب دیده می‌شوند، نه در خبرها.", en: "Chapters of the book “Folk culture of the people of Soh” are written here too: press “New book chapter” and give the chapter number. They show on the book page only, not in the news." },
     ],
   },
   {

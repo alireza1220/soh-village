@@ -1,18 +1,30 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { PUBLIC_POST_COLUMNS, byPriorityThenNewest, publicPostFromRow, type PublicPost } from "@/lib/posts";
+import { PUBLIC_CHAPTER_COLUMNS, PUBLIC_POST_COLUMNS, byPriorityThenNewest, publicPostFromRow, type PublicPost } from "@/lib/posts";
 import type { LiveStatus } from "@/lib/use-live-listings";
 import { publicSupabase, keyHeaders } from "@/lib/supabase";
+
+type Sb = { url: string; anon: string };
+const getRows = (sb: Sb, query: string) =>
+  fetch(`${sb.url}/rest/v1/public_posts?${query}`, { headers: keyHeaders(sb.anon) })
+    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .then((rows: unknown) => { if (!Array.isArray(rows)) throw new Error("bad"); return rows as Record<string, unknown>[]; });
+
+/** Published chapters in reading order. Fails with "400" before migration 020 (no chapter_no column yet). */
+export const fetchChapters = (sb: Sb): Promise<PublicPost[]> =>
+  getRows(sb, `select=${PUBLIC_CHAPTER_COLUMNS}&kind=eq.book&order=chapter_no.asc,published_at.asc&limit=1000`).then((rows) => rows.map(publicPostFromRow));
+
+/** Chapters for the site search: it needs no chapter number, so this also works before migration 020 (and finds nothing). */
+export const fetchChaptersForSearch = (sb: Sb): Promise<PublicPost[]> =>
+  getRows(sb, `select=${PUBLIC_POST_COLUMNS}&kind=eq.book&order=published_at.desc&limit=200`).then((rows) => rows.map(publicPostFromRow));
 
 // Several components on one page (home banner, featured band, news section) ask for the posts at the same moment:
 // they share one request while it is in flight. A later call (retry, new page) fetches again.
 let inflight: Promise<PublicPost[]> | null = null;
 export function fetchPosts(sb: { url: string; anon: string }): Promise<PublicPost[]> {
   if (inflight) return inflight;
-  const get = (query: string) =>
-    fetch(`${sb.url}/rest/v1/public_posts?select=${PUBLIC_POST_COLUMNS}&${query}`, { headers: keyHeaders(sb.anon) })
-      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((rows: unknown) => { if (!Array.isArray(rows)) throw new Error("bad"); return rows as Record<string, unknown>[]; });
+  // Book chapters are not news: they are left out of every list here (the book has its own queries below).
+  const get = (query: string) => getRows(sb, `select=${PUBLIC_POST_COLUMNS}&kind=neq.book&${query}`);
   // A second request makes sure an old urgent/featured post is never pushed out of the newest-100 window.
   const p = Promise.all([get("order=published_at.desc&limit=100"), get("priority=in.(urgent,featured)&order=published_at.desc&limit=20")])
     .then(([recent, flagged]) => {

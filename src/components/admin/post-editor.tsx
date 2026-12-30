@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { Locale } from "@/lib/i18n";
-import { POST_KINDS, POST_LIMITS, parsePostInput, postBodyImageUrl, type AdminPost, type PostFields, type PostKind, type PostPriority } from "@/lib/posts";
+import { CHAPTER_MAX, POST_KINDS, POST_LIMITS, parsePostInput, postBodyImageUrl, type AdminPost, type PostFields, type PostKind, type PostPriority } from "@/lib/posts";
 import { uploadTextImage, type ImageKit, type ImgItem } from "@/lib/image-kit";
 import { publicSupabase } from "@/lib/supabase";
 import { appendImage, removeImageFrom } from "@/lib/md-images";
@@ -17,6 +17,7 @@ export const KIND_LABEL: Record<PostKind, { fa: string; en: string }> = {
   news: { fa: "خبر", en: "News" },
   blog: { fa: "وبلاگ", en: "Blog" },
   event: { fa: "رویداد", en: "Event" },
+  book: { fa: "فصل کتاب", en: "Book chapter" },
 };
 
 const T = {
@@ -33,6 +34,8 @@ const T = {
   step3: { fa: "در حال فرستادن عکس...", en: "Uploading the image..." },
   step4: { fa: "در حال ثبت عکس...", en: "Attaching the image..." },
   savedImg: { fa: "ذخیره شد، عکس هم فرستاده شد.", en: "Saved, and the image is uploaded." },
+  chapter: { fa: "شماره‌ی فصل", en: "Chapter number" },
+  chapterHint: { fa: "عددی از ۰ تا ۹۹۹؛ فصل‌ها در کتاب به همین ترتیب می‌آیند.", en: "A number from 0 to 999; the book orders its chapters by it." },
   when: { fa: "تاریخ و ساعت رویداد", en: "Event date and time" },
   whenHint: { fa: "به وقت ایران (تهران)؛ همین وقت برای بازدیدکنندگان نمایش داده می‌شود.", en: "In Iran time (Tehran); visitors see the same time." },
   place: { fa: "مکان", en: "Place" },
@@ -56,20 +59,26 @@ const T = {
   imgSave: { fa: "اول مطلب را یک بار ذخیره کنید؛ بعد می‌توانید عکس بگذارید.", en: "Save the post once first; then you can add images." },
 };
 
-type Draft = { kind: PostKind; titleFa: string; titleEn: string; bodyFa: string; bodyEn: string; when: string; placeFa: string; placeEn: string; published: boolean; priority: PostPriority; capFa: string; capEn: string };
-const fromPost = (p: AdminPost | null): Draft => ({
-  kind: p?.kind ?? "news", titleFa: p?.titleFa ?? "", titleEn: p?.titleEn ?? "", bodyFa: p?.bodyFa ?? "", bodyEn: p?.bodyEn ?? "",
+type Draft = { kind: PostKind; titleFa: string; titleEn: string; bodyFa: string; bodyEn: string; when: string; placeFa: string; placeEn: string; published: boolean; priority: PostPriority; capFa: string; capEn: string; chapter: string };
+const fromPost = (p: AdminPost | null, newKind: PostKind = "news"): Draft => ({
+  kind: p?.kind ?? newKind, chapter: p?.chapterNo == null ? "" : String(p.chapterNo), titleFa: p?.titleFa ?? "", titleEn: p?.titleEn ?? "", bodyFa: p?.bodyFa ?? "", bodyEn: p?.bodyEn ?? "",
   when: isoToLocalInput(p?.eventAt), placeFa: p?.placeFa ?? "", placeEn: p?.placeEn ?? "", published: p?.published ?? false, priority: p?.priority ?? "normal",
   capFa: p?.coverCaptionFa ?? "", capEn: p?.coverCaptionEn ?? "",
 });
 
+/** "۱۲" or "12" -> 12; "" -> null; anything else -> NaN (refused by parsePostInput). */
+const chapterNumber = (s: string): number | null => {
+  const t = s.trim().replace(/[۰-۹٠-٩]/g, (c) => String(c.charCodeAt(0) & 0xf));
+  return t === "" ? null : /^\d+$/.test(t) ? Number(t) : NaN;
+};
+
 type Signed = { name: string; full: { url: string }; thumb: { url: string } };
 
-export function PostEditor({ lang, post, onSaved, onDeleted, onClose, onForbidden }: {
-  lang: Locale; post: AdminPost | null; onSaved: (p: AdminPost) => void; onDeleted: (id: string) => void; onClose: () => void; onForbidden: () => void;
+export function PostEditor({ lang, post, newKind, onSaved, onDeleted, onClose, onForbidden }: {
+  lang: Locale; post: AdminPost | null; newKind?: PostKind; onSaved: (p: AdminPost) => void; onDeleted: (id: string) => void; onClose: () => void; onForbidden: () => void;
 }) {
   const [cur, setCur] = useState<AdminPost | null>(post); // the latest saved copy (a new post gets its id on the first Save)
-  const [d, setD] = useState<Draft>(() => fromPost(post));
+  const [d, setD] = useState<Draft>(() => fromPost(post, newKind));
   const [cover, setCover] = useState<CoverValue>({ stored: post?.cover ?? null, fresh: null });
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState("");
@@ -82,6 +91,7 @@ export function PostEditor({ lang, post, onSaved, onDeleted, onClose, onForbidde
   useEffect(() => { if (coverFail && !busy) retryRef.current?.focus(); }, [coverFail, busy]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((cur0) => ({ ...cur0, [k]: v }));
   const isEvent = d.kind === "event";
+  const isBook = d.kind === "book";
   const hasCover = !!cover.fresh || !!cover.stored;
 
   // Pictures inside the text: the ones already stored for this post, plus the ones added in this session.
@@ -184,6 +194,7 @@ export function PostEditor({ lang, post, onSaved, onDeleted, onClose, onForbidde
       kind: d.kind, titleFa: d.titleFa, titleEn: d.titleEn, bodyFa: d.bodyFa, bodyEn: d.bodyEn,
       eventAt: iso, placeFa: isEvent ? d.placeFa : null, placeEn: isEvent ? d.placeEn : null, published: d.published, priority: d.priority,
       coverCaptionFa: hasCover ? d.capFa : null, coverCaptionEn: hasCover ? d.capEn : null,
+      ...(isBook ? { chapterNo: chapterNumber(d.chapter), priority: "normal" } : {}),
     };
     if (isEvent && d.when && !iso) { setMsg({ ok: false, text: errorText("bad_date", lang) }); return; }
     const check = parsePostInput(fields, "create");
@@ -267,6 +278,13 @@ export function PostEditor({ lang, post, onSaved, onDeleted, onClose, onForbidde
             <span id="adm-when-h" className="field-hint">{T.whenHint[lang]}</span>
           </div>
         )}
+        {isBook && (
+          <div className="field">
+            <label className="label" htmlFor="adm-chapter">{T.chapter[lang]}</label>
+            <input id="adm-chapter" className="input" type="text" inputMode="numeric" dir="ltr" maxLength={String(CHAPTER_MAX).length} value={d.chapter} onChange={(e) => set("chapter", e.target.value)} aria-describedby="adm-chapter-h" />
+            <span id="adm-chapter-h" className="field-hint">{T.chapterHint[lang]}</span>
+          </div>
+        )}
         <div className="field">
           <label className="adm-switch">
             <input type="checkbox" role="switch" checked={d.published} onChange={(e) => set("published", e.target.checked)} aria-describedby="adm-pub-h" />
@@ -276,7 +294,7 @@ export function PostEditor({ lang, post, onSaved, onDeleted, onClose, onForbidde
           <span id="adm-pub-h" className="field-hint">{T.publishedHint[lang]}</span>
         </div>
       </div>
-      <PriorityPicker lang={lang} value={d.priority} onChange={(p) => set("priority", p)} published={d.published} disabled={busy} />
+      {!isBook && <PriorityPicker lang={lang} value={d.priority} onChange={(p) => set("priority", p)} published={d.published} disabled={busy} />}
       <CoverPicker lang={lang} postId={cur?.id ?? null} value={cover} onChange={setCover} disabled={busy} />
       {hasCover && (
         <fieldset className="adm-lang adm-capset">

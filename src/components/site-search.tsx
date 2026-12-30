@@ -7,7 +7,7 @@ import "@/styles/search.css";
 import type { MapFeature } from "@/lib/map-features";
 import type { PublicPost } from "@/lib/posts";
 import { publicSupabase } from "@/lib/supabase";
-import { fetchPosts } from "@/lib/use-live-posts";
+import { fetchChaptersForSearch, fetchPosts } from "@/lib/use-live-posts";
 
 // Header search: icon button + modal dialog. The index (built from site.ts, photos.ts, the contribute and map data)
 // is loaded with a dynamic import the first time the dialog opens, or when the button gets hover/focus.
@@ -81,8 +81,8 @@ export function SiteSearch({ lang }: { lang: Locale }) {
       .then((f) => { if (f) setMapChanges(f); })
       .catch(() => {});
     setPostsPending(true);
-    fetchPosts(sb)
-      .then(setPosts)
+    Promise.all([fetchPosts(sb), fetchChaptersForSearch(sb).catch(() => [])])
+      .then(([news, chapters]) => setPosts([...news, ...chapters]))
       .catch(() => { postsAsked.current = 0; })
       .finally(() => setPostsPending(false));
   }, []);

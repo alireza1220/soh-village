@@ -89,6 +89,13 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
       <div className="section pg-content">
         <div className="wrap pg-layout">
           <div className="pg-main">
+            {s.slug === "traditions" && (
+              <p>
+                <Link className="link-arrow" href={`/${lang}/book`}>
+                  {lang === "fa" ? "کتاب «فرهنگ عامیانه مردم روستای سُه»" : "The book “Folk culture of the people of Soh”"} <Arrow />
+                </Link>
+              </p>
+            )}
             {board && <MarketBoard lang={lang} board={board} examples={examples} />}
             {board && (
               <p className="brd-myads">

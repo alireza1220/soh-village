@@ -9,7 +9,8 @@
 //            Unknown columns are refused like PostgREST does. Check constraints and the owner_id insert trigger are emulated.
 //   Storage  buckets "listing-images" and "post-images" (600 KB, webp/jpeg) and "avatars" (20 KB, webp/jpeg): signed upload, public GET, list, remove.
 // Admin helpers (GET, test only): /__admin/dump, seed, reset, clear-rate, approve, set, put-object, mkuser, link, set-confirm, confirm,
-//   mkprofile, set-profile, auth-fail, map-missing (the three map relations answer 404, as before migration 019). See the handler at the bottom.
+//   mkprofile, set-profile, auth-fail, map-missing (the three map relations answer 404, as before migration 019),
+//   book-missing (no posts.chapter_no and no kind "book", as before migration 020). See the handler at the bottom.
 import http from "node:http";
 import { createHash, randomUUID, randomBytes } from "node:crypto";
 import { readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -38,6 +39,7 @@ const DAY = 86_400_000;
 
 const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [], forum_threads: [], forum_comments: [], forum_votes: [], dialect_entries: [], user_places: [], map_features: [] };
 let mapMissing = false; // true = migration 019 has not been run
+let bookMissing = false; // true = migration 020 has not been run: no posts.chapter_no, no kind "book"
 const resendMail = []; // mail the site "sent" through the Resend API (POST /__resend/emails)
 const resendState = { fail: null }; // HTTP status every send answers (e.g. 500), or null
 let rateSeq = 0;
@@ -50,7 +52,7 @@ const authState = { confirm: false, fail: null }; // confirm = "Confirm email" s
 const COLUMNS = {
   listings: ["id", "board", "type", "category", "title", "quantity", "price", "area", "available", "details", "contact_kind", "contact_value", "contact_public", "ip_hash", "owner_id", "status", "renewals", "images", "created_at", "updated_at", "approved_at", "expires_at"],
   profiles: ["user_id", "first_name", "family_name", "phone", "avatar", "show_on_ads", "role", "address", "verified", "verified_at", "created_at", "updated_at"],
-  posts: ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published", "published_at", "author_id", "created_at", "updated_at", "priority", "cover", "cover_caption_fa", "cover_caption_en"],
+  posts: ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published", "published_at", "author_id", "created_at", "updated_at", "priority", "cover", "cover_caption_fa", "cover_caption_en", "chapter_no"],
   rate_events: ["id", "ip_hash", "user_id", "kind", "created_at"],
   playground_pages: ["id", "title", "body", "lang", "author_id", "author_name", "created_at", "updated_at"],
   site_photos: ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "author_id", "created_at", "group_id", "place_key"],
@@ -66,7 +68,7 @@ const COLUMNS = {
 };
 const PUBLIC_COLS = ["id", "type", "category", "title", "quantity", "price", "area", "available", "details", "contact_kind", "contact_value", "created_at", "expires_at", "images", "board", "poster_first_name", "poster_avatar", "poster_verified"];
 COLUMNS.public_listings = PUBLIC_COLS;
-const PUBLIC_POST_COLS = ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published_at", "created_at", "priority", "cover", "cover_caption_fa", "cover_caption_en"];
+const PUBLIC_POST_COLS = ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published_at", "created_at", "priority", "cover", "cover_caption_fa", "cover_caption_en", "chapter_no"]; // chapter_no: migration 020
 COLUMNS.public_site_photos = ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "created_at", "group_id", "place_key"];
 COLUMNS.public_site_places = ["id", "section", "title_fa", "title_en", "text_fa", "text_en", "status", "source", "created_at"];
 COLUMNS.public_forum_threads = ["id", "category", "title", "body", "author_name", "pinned", "locked", "created_at", "last_activity_at", "up", "down", "score", "comments"];
@@ -207,7 +209,7 @@ const publicView = () =>
     });
 
 // public.public_posts: published rows only, explicit columns (no author_id, no published flag, no drafts).
-const postsView = () => db.posts.filter((r) => r.published === true).map((r) => Object.fromEntries(PUBLIC_POST_COLS.map((c) => [c, r[c] ?? null])));
+const postsView = () => db.posts.filter((r) => r.published === true).map((r) => Object.fromEntries(PUBLIC_POST_COLS.filter((c) => !(bookMissing && c === "chapter_no")).map((c) => [c, r[c] ?? null])));
 const voteCount = (type, id, v) => db.forum_votes.filter((x) => x.target_type === type && x.target_id === id && x.value === v).length;
 const forumAuthor = (uid) => { const p = uid ? profileOf(uid) : null; return p && p.show_on_ads !== false ? p.first_name : null; };
 const forumThreadsView = () => db.forum_threads.filter((t) => t.status === "open").map((t) => {
@@ -243,7 +245,8 @@ const validListing = (r) => {
 };
 // posts: the table's CHECKs (title lengths, at least one title, kind, event needs a date, body / place lengths).
 const validPost = (r) => {
-  if (!["news", "blog", "event"].includes(r.kind)) return "kind";
+  if (!(bookMissing ? ["news", "blog", "event"] : ["news", "blog", "event", "book"]).includes(r.kind)) return "posts_kind_check";
+  if (r.chapter_no != null && !(Number.isInteger(r.chapter_no) && r.chapter_no >= 0 && r.chapter_no <= 999)) return "posts_chapter_no_check";
   for (const k of ["title_fa", "title_en"]) if (typeof r[k] !== "string" || r[k].length > 140) return k;
   for (const k of ["body_fa", "body_en"]) if (typeof r[k] !== "string" || r[k].length > 100000) return k; // migration 017
   for (const k of ["place_fa", "place_en"]) if (r[k] != null && (typeof r[k] !== "string" || r[k].length > 120)) return k;
@@ -394,7 +397,8 @@ async function rest(req, res, url) {
   const prefer = String(req.headers["prefer"] || "");
   const sp = url.searchParams;
   const filters = parseFilters(sp);
-  const unknown = (names) => names.find((c) => plain(c) && !COLUMNS[table].includes(c));
+  const has = (c) => COLUMNS[table].includes(c) && !(bookMissing && c === "chapter_no");
+  const unknown = (names) => names.find((c) => plain(c) && !has(c));
   const badCol = (c) => send(res, 400, { code: "42703", message: `column ${table}.${c} does not exist` });
 
   if (req.method === "GET") {
@@ -432,7 +436,7 @@ async function rest(req, res, url) {
     const items = Array.isArray(body) ? body : [body];
     const out = [];
     for (const it of items) {
-      const stray = Object.keys(it).find((k) => !COLUMNS[table].includes(k));
+      const stray = Object.keys(it).find((k) => !has(k));
       if (stray) return send(res, 400, { code: "PGRST204", message: `Could not find the '${stray}' column of '${table}' in the schema cache` });
       const now = new Date().toISOString();
       if (table === "listings") {
@@ -449,6 +453,7 @@ async function rest(req, res, url) {
       } else if (table === "posts") {
         const row = {
           title_fa: "", title_en: "", body_fa: "", body_en: "", event_at: null, place_fa: null, place_en: null, published: false, published_at: null, author_id: null, priority: "normal", cover: null, cover_caption_fa: null, cover_caption_en: null,
+          ...(bookMissing ? {} : { chapter_no: null }),
           ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now, updated_at: now,
         };
         const bad = validPost(row);
@@ -555,7 +560,7 @@ async function rest(req, res, url) {
   if (req.method === "PATCH") {
     const body = await readBody(req);
     if (!body || typeof body !== "object") return send(res, 400, { message: "bad json" });
-    const stray = Object.keys(body).find((k) => !COLUMNS[table].includes(k));
+    const stray = Object.keys(body).find((k) => !has(k));
     if (stray) return send(res, 400, { code: "PGRST204", message: `Could not find the '${stray}' column of '${table}' in the schema cache` });
     const bad0 = unknown(filters.map(([k]) => k).filter((k) => !["or", "and", "not"].includes(k)));
     if (bad0) return badCol(bad0);
@@ -928,13 +933,14 @@ function admin(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === "/__admin/reset") {
-    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; db.forum_threads.length = 0; db.forum_comments.length = 0; db.forum_votes.length = 0; db.dialect_entries.length = 0; db.user_places.length = 0; db.map_features.length = 0; mapMissing = false; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
+    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; db.forum_threads.length = 0; db.forum_comments.length = 0; db.forum_votes.length = 0; db.dialect_entries.length = 0; db.user_places.length = 0; db.map_features.length = 0; mapMissing = false; bookMissing = false; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
     for (const b of Object.values(BUCKETS)) b.store.clear();
     authState.fail = null;
     return send(res, 200, { ok: true });
   }
   if (p === "/__admin/resend-fail") { resendState.fail = sp.get("status") ? Number(sp.get("status")) : null; return send(res, 200, { ok: true, fail: resendState.fail }); } // every mail send answers this status (or ok again)
   if (p === "/__admin/map-missing") { mapMissing = flag(sp.get("on")); return send(res, 200, { ok: true, missing: mapMissing }); } // as before migration 019
+  if (p === "/__admin/book-missing") { bookMissing = flag(sp.get("on")); return send(res, 200, { ok: true, missing: bookMissing }); } // as before migration 020
   if (p === "/__admin/clear-rate") { db.rate_events.length = 0; return send(res, 200, { ok: true }); }
   // Auth switches
   if (p === "/__admin/set-confirm") { authState.confirm = flag(sp.get("on")); return send(res, 200, { ok: true, confirm: authState.confirm }); } // Confirm email ON / OFF

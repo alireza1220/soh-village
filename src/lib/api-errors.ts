@@ -21,7 +21,9 @@ export const API_ERRORS = {
   // ---- admin ----
   bad_action: { fa: "این کار شناخته نشد.", en: "That action is not known." },
   bad_status: { fa: "وضعیت درست نیست.", en: "That status is not valid." },
-  bad_kind: { fa: "نوع مطلب را انتخاب کنید (خبر، یادداشت یا رویداد).", en: "Pick the kind of post (news, blog or event)." },
+  bad_kind: { fa: "نوع مطلب را انتخاب کنید (خبر، یادداشت، رویداد یا فصل کتاب).", en: "Pick the kind of post (news, blog, event or book chapter)." },
+  bad_chapter: { fa: "شماره‌ی فصل را بنویسید: عددی از ۰ تا ۹۹۹.", en: "Write the chapter number: a whole number from 0 to 999." },
+  book_not_ready: { fa: "کتاب هنوز در پایگاه داده آماده نشده است. اول فایل 020-book.sql را در Supabase اجرا کنید و بعد دوباره ذخیره کنید.", en: "The book is not set up in the database yet. Run 020-book.sql in Supabase first, then save again." },
   bad_date: { fa: "تاریخ و ساعت درست نیست.", en: "That date and time are not valid." },
   event_date_required: { fa: "برای رویداد، تاریخ و ساعت را بنویسید.", en: "An event needs a date and time." },
   bad_priority: { fa: "اولویت مطلب درست نیست.", en: "That priority is not valid." },

@@ -6,6 +6,7 @@ export const nt = {
   event: { fa: "رویداد", en: "Event" },
   news: { fa: "خبر", en: "News" },
   blog: { fa: "وبلاگ", en: "Blog" },
+  book: { fa: "فصل کتاب", en: "Book chapter" },
   also: { fa: "این مطلب به زبان دیگر هم هست.", en: "Also available in the other language." },
   readMore: { fa: "ادامه‌ی مطلب", en: "Read more" },
   readLess: { fa: "بستن", en: "Show less" },

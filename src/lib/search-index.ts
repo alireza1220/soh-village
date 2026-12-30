@@ -1,4 +1,5 @@
 import type { L, Locale } from "./i18n";
+import { BOOK } from "@/lib/book";
 import { mergeMap, type MapFeature } from "./map-features";
 import { PLACE_CATS } from "./map-places";
 import type { PublicPost } from "./posts";
@@ -93,6 +94,7 @@ const kinds = {
   video: { fa: "ویدیو", en: "Video" },
   post: { fa: "پست", en: "Post" },
   article: { fa: "نوشته", en: "Article" },
+  chapter: { fa: "فصل کتاب", en: "Book chapter" },
   word: { fa: "واژه", en: "Word" },
   note: { fa: "یادداشت", en: "Note" },
   table: { fa: "جدول", en: "Table row" },
@@ -242,6 +244,11 @@ function buildDrafts(features: readonly MapFeature[]): Draft[] {
   for (const v of youtubeVideos) d.push({ group: "sections", path: "photos", kind: kinds.video, parent: gallery, title: v.title, text: join([v.note, v.channel]) });
   for (const x of socialPosts) d.push({ group: "sections", path: "photos", kind: kinds.post, parent: gallery, title: x.title, text: join([x.note, x.account]) });
 
+  d.push({
+    group: "sections", path: "book", kind: kinds.page, boost: 8, title: BOOK.title,
+    text: join([BOOK.author, BOOK.year]),
+  });
+
   // Guide and sources group
   for (const g of guidePages) d.push({ group: "guide", path: g.path, kind: kinds.page, title: g.title, text: g.text, boost: 8 });
   for (const c of contribute) {
@@ -266,12 +273,13 @@ const plainText = (md: string) =>
     .replace(/^[ \t]*(?:(?:#{1,6}|[-*+]|\d+\.)[ \t]+|>[ \t]?|-{3,}[ \t]*$)/gm, "")
     .replace(/[*_`|]/g, "");
 
-/** Published news, blog posts and events, so a name written in a post can be found. */
+/** Published news, blog posts, events and book chapters, so a name written in a post can be found. */
 function postDrafts(posts: PublicPost[]): Draft[] {
   return posts.map((p) => ({
     group: "sections" as const,
-    path: `news#post=${p.id}`,
-    kind: kinds.article,
+    path: p.kind === "book" ? `book#chapter=${p.id}` : `news#post=${p.id}`,
+    kind: p.kind === "book" ? kinds.chapter : kinds.article,
+    parent: p.kind === "book" ? BOOK.title : undefined,
     title: { fa: p.titleFa || p.titleEn, en: p.titleEn || p.titleFa },
     text: {
       fa: [p.placeFa, plainText(p.bodyFa), p.coverCaptionFa].filter(Boolean).join(" "),
@@ -371,7 +379,7 @@ export function search(index: Index, query: string, lang: Locale): Results {
   }
   res.sections.push(...waiting.slice(0, PER_GROUP - res.sections.length));
   // Posts tie with the many fixed entries and would sit behind "more": keep up to three of them in view.
-  const isPost = (h: Hit) => h.entry.kind === kinds.article;
+  const isPost = (h: Hit) => h.entry.kind === kinds.article || h.entry.kind === kinds.chapter;
   for (const h of hits.filter(isPost).slice(0, 3)) {
     if (res.sections.includes(h)) continue;
     const drop = res.sections.findLastIndex((x) => !isPost(x));

@@ -17,6 +17,7 @@ const routeLabels: Record<string, L> = {
   contribute: { fa: "مشارکت", en: "Contribute" },
   contact: { fa: "تماس با ما", en: "Contact us" },
   forum: { fa: "انجمن", en: "Forum" },
+  book: { fa: "فرهنگ عامیانه مردم سُه", en: "Folk culture book" },
   my: { fa: "آگهی‌های من", en: "My ads" },
   profile: { fa: "مشخصات من", en: "My profile" },
   login: { fa: "ورود", en: "Log in" },
@@ -33,7 +34,7 @@ export const navGroups: NavGroupDef[] = [
     id: "explore",
     label: { fa: "کاوش", en: "Explore" },
     description: { fa: "تاریخ، مردم، آیین‌ها، غذا، عکس‌ها و ویدیوها.", en: "History, people, traditions, food, photos and videos." },
-    items: [{ slug: "history" }, { slug: "people" }, { slug: "traditions" }, { slug: "food" }, { slug: "photos" }],
+    items: [{ slug: "history" }, { slug: "people" }, { slug: "traditions" }, { slug: "book" }, { slug: "food" }, { slug: "photos" }],
   },
   {
     id: "plan",

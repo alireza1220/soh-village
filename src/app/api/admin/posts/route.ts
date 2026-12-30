@@ -4,9 +4,14 @@ import { checkCover, cleanBodyImages, cleanCoverFolder, listBodyImages, purgePos
 import { adminPostFromRow, isPostKind, parsePostInput } from "@/lib/posts";
 import { failure, json, sbHeaders, UUID, type Row } from "@/lib/server-guard";
 
-// POST /api/admin/posts  (admins only; see src/lib/admin-types.ts)  list / create / update / delete news, blog posts and events.
+// POST /api/admin/posts  (admins only; see src/lib/admin-types.ts)  list / create / update / delete news, blog posts, events and book chapters.
 // The id, author_id, published_at and the dates of creation are never taken from the browser.
 const writeHeaders = (h: Record<string, string>) => ({ ...h, "Content-Type": "application/json", Prefer: "return=representation" });
+
+// Before migration 020 the database refuses the chapter_no column and the kind "book": say so instead of "could not save".
+async function bookNotReady(res: Response, kind: unknown): Promise<boolean> {
+  return kind === "book" && /chapter_no|posts_kind_check|23514|PGRST204/.test(await res.clone().text().catch(() => ""));
+}
 
 export async function POST(req: Request) {
   const ctx = await adminGate(req);
@@ -21,9 +26,13 @@ export async function POST(req: Request) {
       let filter = "";
       if (isPostKind(b.kind)) filter += `&kind=eq.${b.kind}`;
       if (typeof b.published === "boolean") filter += `&published=eq.${b.published}`;
-      const res = await fetch(`${base}?select=*${filter}&order=created_at.desc&limit=200`, { headers, cache: "no-store" });
-      if (!res.ok) return failure("admin_posts_list", res);
-      return json({ ok: true, posts: ((await res.json()) as Row[]).map(adminPostFromRow) });
+      const get = (kind: string, limit: number) => fetch(`${base}?select=*${filter}${kind}&order=created_at.desc&limit=${limit}`, { headers, cache: "no-store" });
+      // Without a kind, book chapters get their own window: newer news must never push an old chapter out of the list.
+      const answers = await Promise.all(isPostKind(b.kind) ? [get("", b.kind === "book" ? 1000 : 200)] : [get("&kind=neq.book", 200), get("&kind=eq.book", 1000)]);
+      const bad = answers.find((r) => !r.ok);
+      if (bad) return failure("admin_posts_list", bad);
+      const rows = (await Promise.all(answers.map((r) => r.json() as Promise<Row[]>))).flat();
+      return json({ ok: true, posts: rows.map(adminPostFromRow) });
     }
 
     if (b.action === "create") {
@@ -32,7 +41,10 @@ export async function POST(req: Request) {
       const published = parsed.value.published === true;
       const row = { ...parsed.value, published, published_at: published ? new Date().toISOString() : null, author_id: user.id || null };
       const res = await fetch(base, { method: "POST", headers: writeHeaders(headers), body: JSON.stringify(row), cache: "no-store" });
-      if (!res.ok) return failure("admin_posts_create", res);
+      if (!res.ok) {
+        if (await bookNotReady(res, row.kind)) return json({ error: "book_not_ready" }, 409);
+        return failure("admin_posts_create", res);
+      }
       const rows = (await res.json()) as Row[];
       if (!rows[0]) return failure("admin_posts_create_empty");
       return json({ ok: true, post: adminPostFromRow(rows[0]) });
@@ -86,11 +98,14 @@ export async function POST(req: Request) {
         titleFa: String(current.title_fa ?? ""),
         titleEn: String(current.title_en ?? ""),
         eventAt: typeof current.event_at === "string" ? current.event_at : null,
+        chapterNo: typeof current.chapter_no === "number" ? current.chapter_no : null,
       });
       if (!parsed.ok) return json({ error: parsed.error }, 400);
       const patch: Row = { ...parsed.value };
       // A post that is no longer an event carries no date, even when the form did not send eventAt.
       if ((parsed.value.kind ?? current.kind) !== "event" && current.event_at != null) patch.event_at = null;
+      // Likewise a post that is no longer a chapter keeps no number (only a migrated row can have one).
+      if ((parsed.value.kind ?? current.kind) !== "book" && current.chapter_no != null) patch.chapter_no = null;
       // published_at is set the first time the post goes public, and never moves after that.
       if (parsed.value.published === true && current.published_at == null) patch.published_at = new Date().toISOString();
       // A new cover must exist in storage (both files, sane size and type) before the row may point at it.
@@ -103,7 +118,10 @@ export async function POST(req: Request) {
       }
       if (Object.keys(patch).length === 0) return json({ ok: true, post: adminPostFromRow(current) });
       const res = await fetch(`${base}?id=eq.${id}`, { method: "PATCH", headers: writeHeaders(headers), body: JSON.stringify(patch), cache: "no-store" });
-      if (!res.ok) return failure("admin_posts_update", res);
+      if (!res.ok) {
+        if (await bookNotReady(res, patch.kind ?? current.kind)) return json({ error: "book_not_ready" }, 409);
+        return failure("admin_posts_update", res);
+      }
       const row = ((await res.json()) as Row[])[0];
       if (!row) return json({ error: "not_found" }, 404);
       if (parsed.value.cover !== undefined && parsed.value.cover !== previousCover) await cleanCoverFolder(sb, id, parsed.value.cover, previousCover, present);

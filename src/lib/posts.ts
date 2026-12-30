@@ -1,13 +1,16 @@
 // SHARED CONTRACT (server routes, client components, tests). Pure TypeScript: no browser-only or Node-only APIs.
-// News, blog posts and events written by admins. Table public.posts (server only), public view public.public_posts (published only).
+// News, blog posts, events and book chapters written by admins. Table public.posts (server only), public view public.public_posts (published only).
 // Owned by the architect: builders must not edit this file (report needed changes instead).
 import { imageNamesIn } from "@/lib/md-images";
 import type { Locale } from "@/lib/i18n";
 import { isImageName } from "@/lib/listing-images";
 
-export const POST_KINDS = ["news", "blog", "event"] as const;
+export const POST_KINDS = ["news", "blog", "event", "book"] as const;
 export type PostKind = (typeof POST_KINDS)[number];
 export const isPostKind = (v: unknown): v is PostKind => typeof v === "string" && (POST_KINDS as readonly string[]).includes(v);
+
+/** "book" = a chapter of the village book (/book, migration 020): never in news lists or on the home page. */
+export const CHAPTER_MAX = 999;
 
 /** normal: only in the news list. featured: second priority, a band lower on the home page. urgent: main news, a banner at the very top of the home page. Any kind of post can have any priority. */
 export const POST_PRIORITIES = ["normal", "featured", "urgent"] as const;
@@ -34,6 +37,9 @@ export const POST_LIMITS = { title: 140, body: 100000, place: 120, caption: 1000
 /** Columns of the public view, in the order the browser asks for them. Never add author_id or published here. */
 export const PUBLIC_POST_COLUMNS = "id,kind,title_fa,title_en,body_fa,body_en,event_at,place_fa,place_en,published_at,created_at,priority,cover,cover_caption_fa,cover_caption_en";
 
+/** The book page's columns: chapter_no exists only after migration 020, so it must never join PUBLIC_POST_COLUMNS. */
+export const PUBLIC_CHAPTER_COLUMNS = `${PUBLIC_POST_COLUMNS},chapter_no`;
+
 /** A published post as the public sees it. Dates are ISO strings. */
 export type PublicPost = {
   id: string;
@@ -54,6 +60,8 @@ export type PublicPost = {
   /** short captions shown under the cover (null = none) */
   coverCaptionFa: string | null;
   coverCaptionEn: string | null;
+  /** book chapters only (0 to CHAPTER_MAX); null for everything else and when the column was not asked for */
+  chapterNo: number | null;
 };
 
 /** A post as an admin sees it: also drafts and the author. */
@@ -76,6 +84,8 @@ export type PostFields = {
   /** caption under the cover image; "" or null removes it */
   coverCaptionFa?: string | null;
   coverCaptionEn?: string | null;
+  /** book chapters only: a whole number 0 to CHAPTER_MAX. Ignored for other kinds. */
+  chapterNo?: number | null;
 };
 
 /** Snake_case columns the server writes. */
@@ -93,9 +103,10 @@ export type PostRowPatch = {
   cover?: string | null;
   cover_caption_fa?: string | null;
   cover_caption_en?: string | null;
+  chapter_no?: number | null;
 };
 
-export type PostError = "bad_fields" | "bad_priority" | "bad_cover" | "bad_kind" | "title_required" | "bad_date" | "event_date_required" | "too_long";
+export type PostError = "bad_fields" | "bad_priority" | "bad_cover" | "bad_kind" | "title_required" | "bad_date" | "event_date_required" | "bad_chapter" | "too_long";
 
 // Control characters and bidi controls are dropped from single-line fields; bodies keep newlines and tabs.
 const clipLine = (v: unknown) =>
@@ -121,7 +132,7 @@ export function normalizeEventDate(v: unknown): string | null {
 export function parsePostInput(
   fields: unknown,
   mode: "create" | "update",
-  ctx: { kind?: PostKind; titleFa?: string; titleEn?: string; eventAt?: string | null } = {},
+  ctx: { kind?: PostKind; titleFa?: string; titleEn?: string; eventAt?: string | null; chapterNo?: number | null } = {},
 ): { ok: true; value: PostRowPatch } | { ok: false; error: PostError } {
   if (!fields || typeof fields !== "object" || Array.isArray(fields)) return { ok: false, error: "bad_fields" };
   const b = fields as Record<string, unknown>;
@@ -182,6 +193,12 @@ export function parsePostInput(
     v.published = b.published;
   }
 
+  if (has(b, "chapterNo") && b.chapterNo !== null && b.chapterNo !== "") {
+    const n = b.chapterNo;
+    if (typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= CHAPTER_MAX) v.chapter_no = n;
+    else if ((v.kind ?? ctx.kind) === "book") return fail("bad_chapter");
+  } else if (has(b, "chapterNo")) v.chapter_no = null;
+
   // The final row must satisfy the table's checks.
   const kind = v.kind ?? ctx.kind;
   const titleFa = v.title_fa ?? ctx.titleFa ?? "";
@@ -190,6 +207,15 @@ export function parsePostInput(
   const eventAt = v.event_at !== undefined ? v.event_at : (ctx.eventAt ?? null);
   if (kind === "event" && !eventAt) return fail("event_date_required");
   if (kind !== "event" && v.event_at) v.event_at = null; // only events carry a date
+  if (kind === "book") {
+    // A new chapter (or a post turned into one) needs its number; it cannot be taken away either.
+    const no = v.chapter_no !== undefined ? v.chapter_no : (ctx.chapterNo ?? null);
+    if (no === null && (create || v.chapter_no !== undefined || (!!v.kind && ctx.kind !== "book"))) return fail("bad_chapter");
+    // A chapter has no priority or place.
+    if (v.priority !== undefined || v.kind !== undefined) v.priority = "normal";
+    if (v.place_fa !== undefined || v.kind !== undefined) v.place_fa = null;
+    if (v.place_en !== undefined || v.kind !== undefined) v.place_en = null;
+  } else delete v.chapter_no; // the column is only there after migration 020: other posts never send it
   return { ok: true, value: v };
 }
 
@@ -214,6 +240,7 @@ export function publicPostFromRow(r: Record<string, unknown>): PublicPost {
     cover: isImageName(r.cover) ? r.cover : null,
     coverCaptionFa: sn(r.cover_caption_fa),
     coverCaptionEn: sn(r.cover_caption_en),
+    chapterNo: typeof r.chapter_no === "number" ? r.chapter_no : null,
   };
 }
 
