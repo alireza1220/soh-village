@@ -38,29 +38,42 @@ export function canResumePage(path: string | null) {
 export const isDialectContribution = (path: string | null) =>
   path !== null && /^\/(fa|en)\/words#add-(word|sentence)$/.test(path);
 
-/** Remember a destination (browser only; silently does nothing when storage is blocked). */
-export function rememberNext(path: string | null | undefined): void {
-  const p = safeNext(path);
-  if (!p) return;
-  try { localStorage.setItem(KEY, JSON.stringify({ p, t: Date.now() })); } catch { /* private mode */ }
+function store(key: string, p: string | null): void {
+  try { localStorage.setItem(key, JSON.stringify({ p, t: Date.now() })); } catch { /* private mode */ }
 }
 
-/** Check the email-link destination without losing it if profile setup must come first. */
-export function peekNext(): string | null {
+// An explicit null means the email was requested from a bare login page.
+function read(key: string, consume = false): string | null | undefined {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
+    const raw = localStorage.getItem(key);
+    if (consume) localStorage.removeItem(key);
+    if (!raw) return;
     const o = JSON.parse(raw) as { p?: unknown; t?: unknown };
-    if (typeof o.t !== "number" || Date.now() - o.t > TTL_MS) return null;
+    if (typeof o.t !== "number" || Date.now() - o.t > TTL_MS) return;
     return safeNext(typeof o.p === "string" ? o.p : null);
   } catch {
-    return null;
+    return;
   }
 }
 
-/** Read and clear the remembered destination (null when none, expired or unsafe). */
-export function takeNext(): string | null {
-  const next = peekNext();
-  try { localStorage.removeItem(KEY); } catch { /* private mode */ }
-  return next;
+export function rememberNext(path: string | null | undefined): void {
+  const p = safeNext(path);
+  if (p) store(KEY, p);
+}
+
+export const peekNext = () => read(KEY) ?? null;
+export const takeNext = () => read(KEY, true) ?? null;
+
+// Another tab can visit login while the mail is in transit. Keep the requesting
+// tab's destination separately, once per exact callback URL, with the same expiry.
+type Callback = "login" | "reset-password";
+const emailKey = (lang: Locale, callback: Callback) => `${KEY}.email.${lang}.${callback}`;
+
+export function rememberEmailNext(lang: Locale, callback: Callback, path: string | null): void {
+  store(emailKey(lang, callback), safeNext(path));
+}
+
+export function takeEmailNext(lang: Locale, callback: Callback, fallback: string | null): string | null {
+  const next = read(emailKey(lang, callback), true);
+  return next === undefined ? safeNext(fallback) : next;
 }

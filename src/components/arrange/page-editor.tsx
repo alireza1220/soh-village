@@ -5,7 +5,7 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { useSession } from "@/components/use-session";
 import type { Locale } from "@/lib/i18n";
 import { useProfile } from "@/lib/use-profile";
-import { usePendingDrafts } from "./card-drafts";
+import { usePendingDrafts, useSaving } from "./card-drafts";
 import "@/styles/admin.css";
 
 const Editing = createContext(false);
@@ -21,6 +21,7 @@ export function PageEditor({ lang, children }: { lang: Locale; children: ReactNo
   const toolbar = useRef<HTMLDivElement>(null);
   const reading = useRef<{ card: HTMLElement; top: number } | null>(null);
   const pending = usePendingDrafts();
+  const saving = useSaving();
   const editing = !!admin && editor === admin;
   const fa = lang === "fa";
 
@@ -38,7 +39,7 @@ export function PageEditor({ lang, children }: { lang: Locale; children: ReactNo
   }
 
   function toggle(discard = false) {
-    if (!admin) return;
+    if (!admin || saving) return;
     if (editing && pending && !discard) { setConfirm(true); return; }
     setConfirm(false);
     const bar = toolbar.current?.getBoundingClientRect();
@@ -59,10 +60,12 @@ export function PageEditor({ lang, children }: { lang: Locale; children: ReactNo
       {admin && (
         <div ref={toolbar} className="pg-editor" data-editing={editing}>
           <div className="wrap pg-editor__inner">
-            <span role="status">{editing
+            <span role="status">{saving
+              ? (fa ? "تا پایان ذخیره یا بارگذاری صبر کنید." : "Please wait for saves and uploads to finish.")
+              : editing
               ? (fa ? "در حال ویرایش" : "Editing this page")
               : (fa ? "ابزار مدیر" : "Admin tools")}</span>
-            <button type="button" className="btn btn--primary" onClick={() => toggle()}>
+            <button type="button" className="btn btn--primary" disabled={saving} onClick={() => toggle()}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d={editing ? "m5 12 4 4L19 6" : "m15 5 4 4M4 20l5-1L21 7l-4-4L5 15z"} />
               </svg>

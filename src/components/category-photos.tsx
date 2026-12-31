@@ -11,13 +11,28 @@ import { eventPhotos, groupKey, groupSitePhotos, type SitePhoto } from "@/lib/si
 import { usePageEditing } from "@/components/arrange/page-editor";
 import { reloadSiteLayout, useCardScope, useSiteLayout } from "@/lib/use-site-layout";
 import { useSitePhotos } from "@/lib/use-site-photos";
+import { useCardDraft, usePendingDrafts } from "./arrange/card-drafts";
 import { MoveButtons } from "./arrange/tools";
 import { PhotoSet } from "./photo-set";
 
 const T = {
   photo: { fa: "عکس", en: "Photo" },
   out: { fa: "برداشتن از این دسته", en: "Remove from this category" },
+  pending: { fa: "پیش از برداشتن عکس از این دسته، تغییرات این مجموعه را ذخیره کنید یا کنار بگذارید.", en: "Save or discard edits to this photo set before removing it from the category." },
 };
+
+function RemoveFromCategory({ lang, name, busy, remove }: { lang: Locale; name: string; busy: boolean; remove: () => Promise<void> }) {
+  const [removing, setRemoving] = useState(false);
+  useCardDraft(false, removing);
+  const pending = usePendingDrafts(removing);
+  return (
+    <>
+      <button type="button" className="btn btn--ghost pg-tool" aria-label={`${T.out[lang]}: ${name}`} disabled={busy || pending}
+        onClick={() => { setRemoving(true); void remove().finally(() => setRemoving(false)); }}>{T.out[lang]}</button>
+      {pending && <span role="status" className="field-hint">{T.pending[lang]}</span>}
+    </>
+  );
+}
 
 /** Category key -> its photo sets on this page. Hidden ones only for admins; a deleted photo's key matches nothing. */
 export function useCategoryPhotos(): { all: SitePhoto[]; sets: Map<string, SitePhoto[][]> } {
@@ -34,6 +49,7 @@ export function useCategoryPhotos(): { all: SitePhoto[]; sets: Map<string, SiteP
 
 export function CategoryPhotos({ lang, category, sets, all, page, admin }: { lang: Locale; category: string; sets: SitePhoto[][]; all: SitePhoto[]; page: string; admin: boolean }) {
   const [busy, setBusy] = useState(false);
+  useCardDraft(false, busy);
   const [err, setErr] = useState("");
   const send = async (body: Record<string, unknown>) => {
     if (busy) return;
@@ -51,13 +67,14 @@ export function CategoryPhotos({ lang, category, sets, all, page, admin }: { lan
           const name = `${T.photo[lang]} ${i + 1}`;
           return (
             <li key={groupKey(set[0])} className="pg-up-li">
-              <PhotoSet set={set} event={eventPhotos(all, set[0])} lang={lang} admin={admin} place={page} category />
-              {admin && (
-                <div className="pg-tools">
-                  <MoveButtons photo lang={lang} name={name} up={move(i, i - 1)} down={move(i, i + 1)} />
-                  <button type="button" className="btn btn--ghost pg-tool" aria-label={`${T.out[lang]}: ${name}`} aria-disabled={busy || undefined} onClick={() => void send({ action: "category", set: groupKey(set[0]), changes: { [category]: false } })}>{T.out[lang]}</button>
-                </div>
-              )}
+              <PhotoSet set={set} event={eventPhotos(all, set[0])} lang={lang} admin={admin} place={page} category>
+                {admin && (
+                  <div className="pg-tools">
+                    <MoveButtons photo lang={lang} name={name} saving={busy} up={move(i, i - 1)} down={move(i, i + 1)} />
+                    <RemoveFromCategory lang={lang} name={name} busy={busy} remove={() => send({ action: "category", set: groupKey(set[0]), changes: { [category]: false } })} />
+                  </div>
+                )}
+              </PhotoSet>
             </li>
           );
         })}

@@ -46,6 +46,7 @@ export function useLayoutSave(lang: Locale) {
   const [err, setErr] = useState("");
   const busy = useRef(false);
   const [saving, setSaving] = useState(false);
+  useCardDraft(false, saving);
   const run = async (body: Record<string, unknown>, patch: Partial<Layout>) => {
     if (busy.current) return false;
     busy.current = true;
@@ -160,7 +161,7 @@ export function CardPlaces({ lang, cardKey, home }: { lang: Locale; cardKey: str
   const saved = (slug: string) => isOnPage(save.layout, cardKey, home, slug) && isVisible(save.layout, cardKey, home, slug);
   const changes = Object.fromEntries(Object.entries(draft).filter(([slug, on]) => on !== saved(slug)));
   const dirty = Object.keys(changes).length > 0;
-  useCardDraft(dirty || save.saving);
+  useCardDraft(dirty);
   if (!places) return null;
   const offered = places.filter((p) => p.slug !== GALLERY_PLACE);
   const submit = async () => {

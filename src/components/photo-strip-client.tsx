@@ -103,7 +103,7 @@ export function SectionPhotos({ section, lang, have, needed, after, children }: 
   const place = (under: boolean) => void save.order({ [position]: under ? ["content", "photos"] : ["photos", "content"] });
 
   const band = entries.length > 0 && (admin || !hidden) && (
-        <section className="section section--mist section--tight pg-photos" aria-labelledby="pg-photos-title">
+        <section key="photos" className="section section--mist section--tight pg-photos" aria-labelledby="pg-photos-title">
           <div className="wrap">
             <h2 id="pg-photos-title" className="eyebrow pg-eyebrow">{T.title[lang]}</h2>
             {admin && (

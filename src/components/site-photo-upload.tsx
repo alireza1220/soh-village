@@ -56,7 +56,7 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
   const setRef = useRef<string | null>(null); // the set a partly failed upload already started, so a retry joins it instead of starting another
   const dirty = hasFiles || own || !!capFa || !!capEn || categories.length > 0 || credit !== defaults.credit || license !== defaults.license;
 
-  useCardDraft(dirty || busy);
+  useCardDraft(dirty, busy);
 
   const discard = () => {
     if (fileRef.current) fileRef.current.value = "";

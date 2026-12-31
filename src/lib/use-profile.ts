@@ -116,14 +116,14 @@ export function useProfile(): UseProfile {
   return { status, profile, complete: status === "ready", reload, set };
 }
 
-/** Keep public reading and editing separate from the profile step for posting an ad. */
+/** Email callbacks already resolved their destination. A bare password login
+ * must not resume a different tab's pending action. */
 export function afterLoginHref(lang: Locale, complete: boolean, nextParam: string | null | undefined): string {
   const next = safeNext(nextParam);
-  const remembered = peekNext();
-  if (!complete && !canResumePage(next ?? remembered)) return profileHref(lang, next ?? undefined);
+  if (!complete && !canResumePage(next)) return profileHref(lang, next ?? undefined);
   // Login links save the same destination in the URL and storage. Don't replay it on a later login.
-  if (next && next === remembered) takeNext();
-  return next ?? takeNext() ?? `/${lang}/my`;
+  if (next && next === peekNext()) takeNext();
+  return next ?? `/${lang}/my`;
 }
 
 const noop = () => () => {};

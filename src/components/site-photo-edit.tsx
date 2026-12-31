@@ -38,7 +38,7 @@ export function SitePhotoEdit({ lang, photo, count = 1 }: { lang: Locale; photo:
   const [saved, setSaved] = useState(photo);
   const dirty = (count > 1 && all) || capFa !== (saved.captionFa ?? "") || capEn !== (saved.captionEn ?? "") ||
     credit !== saved.credit || license !== saved.license;
-  useCardDraft(dirty || busy);
+  useCardDraft(dirty, busy);
   // When the saved values change (e.g. "apply to all" from another photo), untouched fields follow; typed text is kept.
   const [seen, setSeen] = useState(photo);
   if (seen !== photo) {

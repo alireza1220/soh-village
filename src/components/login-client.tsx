@@ -9,7 +9,7 @@ import { publicSupabase } from "@/lib/supabase";
 import { useSession } from "@/components/use-session";
 import { errorText } from "@/lib/api-errors";
 import { looksLikeEmail, passwordProblem } from "@/lib/profile";
-import { canResumePage, isDialectContribution, peekNext, rememberNext, safeNext } from "@/lib/return-to";
+import { canResumePage, isDialectContribution, peekNext, rememberEmailNext, rememberNext, safeNext, takeEmailNext } from "@/lib/return-to";
 import { afterLoginHref, useNextParam, useProfile } from "@/lib/use-profile";
 import { PasswordField } from "@/components/password-field";
 
@@ -84,7 +84,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
       const destination = peekNext();
       const r = consumeAuthRedirect();
       if (r.kind === "session") {
-        emailNext.current = destination;
+        emailNext.current = takeEmailNext(lang, "login", destination);
         setArrived(true);
       } else if (r.kind === "error") setMsg(errorText(r.error, lang));
     });
@@ -95,7 +95,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
     if (routed.current || !session || !ready) return;
     if (!arrived && !nextParam) return;
     const destination = nextParam ?? emailNext.current;
-    if ((prof.status === "loading" || prof.status === "off") && !canResumePage(destination ?? peekNext())) return;
+    if ((prof.status === "loading" || prof.status === "off") && !canResumePage(destination)) return;
     routed.current = true;
     // Restore the exact URL with a fresh session. Reusing a cached route through
     // the client router can append its previous card fragment a second time.
@@ -159,6 +159,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
       setPassword("");
       if (r.session) setArrived(true);
       else {
+        rememberEmailNext(lang, "login", nextParam);
         focusHeading.current = true;
         setSent("confirm");
       }
@@ -167,6 +168,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
       const r = await sendMagicLink(mail, `${origin}/${lang}/login`);
       setBusy(false);
       if (!r.ok) return fail(r.error);
+      rememberEmailNext(lang, "login", nextParam);
       focusHeading.current = true;
       setSent("link");
     } else {
@@ -174,6 +176,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
       const r = await sendPasswordReset(mail, `${origin}/${lang}/reset-password`);
       setBusy(false);
       if (!r.ok) return fail(r.error);
+      rememberEmailNext(lang, "reset-password", nextParam);
       focusHeading.current = true;
       setSent("forgot");
     }

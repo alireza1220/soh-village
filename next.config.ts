@@ -2,7 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  partialPrefetching: true,
+  // Next 16.4 can return an empty 404 on the first refresh after a page edit
+  // with shared route shells. Keep the page cache and use per-link prefetching.
+  partialPrefetching: false,
   async redirects() {
     return [{ source: "/", destination: "/fa", permanent: false }];
   },

@@ -246,6 +246,15 @@ async function scenarios() {
   check("every card has a Share button and no admin tools for visitors", h.includes('aria-label="Share: Age"') && !h.includes("Move up") && !h.includes("Show this card in"));
   const r = await A(hide, boss);
   check("hide saved", r.status === 200 && r.data.placement.hiddenIn.join() === "history", JSON.stringify(r));
+  // Test the editor's immediate refresh before an HTML visit warms the page cache.
+  for (const lang of ["en", "fa"]) {
+    const refresh = await fetch(APP + "/" + lang + "/history", { headers: { RSC: "1" } });
+    const type = refresh.headers.get("content-type");
+    const payload = await refresh.text();
+    check(`${lang} refresh after saving returns page data`,
+      refresh.status === 200 && type?.startsWith("text/x-component") && payload.length > 0,
+      `${refresh.status} ${type} (${payload.length} characters)`);
+  }
   h = await html("/en/history");
   check("the rebuilt page has neither the card nor its contents entry (no redeploy, no waiting)", !has(h, AGE) && !h.includes(`#${L.anchorOf(AGE)}"`) && has(h, NAME));
   check("same in Persian", !has(await html("/fa/history"), AGE));

@@ -8,7 +8,7 @@ import { authToken, clearRecoveryFlag, consumeAuthRedirect, forgetSession, getSe
 import { publicSupabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api-errors";
 import { passwordProblem } from "@/lib/profile";
-import { peekNext } from "@/lib/return-to";
+import { peekNext, takeEmailNext } from "@/lib/return-to";
 import { afterLoginHref, fetchProfile, useNextParam } from "@/lib/use-profile";
 import { PasswordField } from "@/components/password-field";
 
@@ -50,7 +50,7 @@ export function ResetPasswordClient({ lang }: { lang: Locale }) {
       const destination = peekNext();
       const r = consumeAuthRedirect();
       if (r.kind === "session") {
-        emailNext.current = destination;
+        emailNext.current = takeEmailNext(lang, "reset-password", destination);
         setEmail(r.session.user.email);
         setError(null);
         setState("form");
