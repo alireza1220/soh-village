@@ -174,6 +174,24 @@ const guidePages: { path: string; title: L; text: L }[] = [
     text: join([contact.note]),
   },
   {
+    path: "donate",
+    title: { fa: "همیاری با سُه", en: "Support Soh" },
+    text: {
+      fa: "اعلام آمادگی برای کمک مالی به خانواده‌های نیازمند و آبادانی روستا از داخل ایران. کمک‌های مردمی و خیریه.",
+      en: "Donate to families in need or village projects. Private donation pledges within Iran.",
+    },
+  },
+  {
+    path: "donate/report",
+    title: { fa: "شفافیت مالی همیاری", en: "Donation transparency" },
+    text: { fa: "گزارش کمک‌ها، دریافتی، هزینه و مانده برای اعضا", en: "Member report on donations received, spending and balances." },
+  },
+  {
+    path: "donate/notifications",
+    title: { fa: "اعلان‌های همیاری", en: "Donation notifications" },
+    text: { fa: "پیامک، رسید کمک و اعلان‌های مالی شخصی", en: "Donation receipts, spending updates and SMS preferences." },
+  },
+  {
     path: "forum",
     title: { fa: "انجمن", en: "Forum" },
     text: {
@@ -207,7 +225,7 @@ const guidePages: { path: string; title: L; text: L }[] = [
   },
 ];
 
-function buildDrafts(features: readonly MapFeature[], layout: Layout): Draft[] {
+function buildDrafts(features: readonly MapFeature[], layout: Layout, showDonations: boolean): Draft[] {
   const d: Draft[] = [];
 
   for (const s of sections) {
@@ -265,7 +283,10 @@ function buildDrafts(features: readonly MapFeature[], layout: Layout): Draft[] {
   });
 
   // Guide and sources group
-  for (const g of guidePages) d.push({ group: "guide", path: g.path, kind: kinds.page, title: g.title, text: g.text, boost: 8 });
+  for (const g of guidePages) {
+    if (!showDonations && (g.path === "donate" || g.path.startsWith("donate/"))) continue;
+    d.push({ group: "guide", path: g.path, kind: kinds.page, title: g.title, text: g.text, boost: 8 });
+  }
   for (const c of contribute) {
     d.push({
       group: "guide", path: "contribute", kind: kinds.note, parent: { fa: "مشارکت", en: "Contribute" }, title: c.title,
@@ -309,15 +330,17 @@ let cached: Index | null = null;
 let cachedFor: PublicPost[] | null = null;
 let cachedMap: readonly MapFeature[] | null = null;
 let cachedLayout: Layout | null = null;
+let cachedShowDonations = false;
 const NO_POSTS: PublicPost[] = [];
 const NO_FEATURES: MapFeature[] = [];
 
-export function buildIndex(posts: PublicPost[] = NO_POSTS, features: readonly MapFeature[] = NO_FEATURES, layout: Layout = EMPTY_LAYOUT): Index {
-  if (cached && cachedFor === posts && cachedMap === features && cachedLayout === layout) return cached;
+export function buildIndex(posts: PublicPost[] = NO_POSTS, features: readonly MapFeature[] = NO_FEATURES, layout: Layout = EMPTY_LAYOUT, showDonations = false): Index {
+  if (cached && cachedFor === posts && cachedMap === features && cachedLayout === layout && cachedShowDonations === showDonations) return cached;
+  cachedShowDonations = showDonations;
   cachedLayout = layout;
   cachedFor = posts;
   cachedMap = features;
-  const entries = [...buildDrafts(features, layout), ...postDrafts(posts)].map((d, id): Entry => {
+  const entries = [...buildDrafts(features, layout, showDonations), ...postDrafts(posts)].map((d, id): Entry => {
     const nt = { fa: normalize(d.title.fa), en: normalize(d.title.en) };
     const nx = { fa: normalize(d.text.fa), en: normalize(d.text.en) };
     return {

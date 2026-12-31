@@ -53,7 +53,7 @@ function countText(lang: Locale, n: number, q: string) {
   return lang === "fa" ? `${f} نتیجه` : n === 1 ? "1 result" : `${f} results`;
 }
 
-export function SiteSearch({ lang }: { lang: Locale }) {
+export function SiteSearch({ lang, showDonations = false }: { lang: Locale; showDonations?: boolean }) {
   const [open, setOpen] = useState(false);
   const [mod, setMod] = useState<SearchMod | null>(null);
   const [posts, setPosts] = useState<PublicPost[]>();
@@ -135,8 +135,8 @@ export function SiteSearch({ lang }: { lang: Locale }) {
 
   const results = useMemo(() => {
     if (!mod || !query.trim()) return null;
-    return mod.search(mod.buildIndex(posts, mapChanges, layout), query, lang);
-  }, [mod, posts, mapChanges, layout, query, lang]);
+    return mod.search(mod.buildIndex(posts, mapChanges, layout, showDonations), query, lang);
+  }, [mod, posts, mapChanges, layout, showDonations, query, lang]);
 
   const flat = useMemo(() => (results ? [...results.sections, ...results.guide] : []), [results]);
   const total = flat.length;

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ContributeCard } from "@/components/contribute-card";
 import { Arrow } from "@/components/icons";
 import { MsBanner } from "@/components/ms-banner";
+import { donationsEnabled } from "@/lib/donation-feature";
 import { hasLocale, locales } from "@/lib/i18n";
 import { contact, contribute } from "@/lib/site";
 
@@ -22,6 +23,9 @@ export default async function Contribute({ params }: PageProps<"/[lang]/contribu
         <div className="notice ms-read ms-channel" role="note">
           <p>{contact.pending[lang]}</p>
           <p><Link className="btn btn--primary" href={`/${lang}/contact?topic=share`}>{fa ? "باز کردن فرم تماس" : "Open the contact form"}</Link></p>
+          {donationsEnabled() && (
+            <p><Link className="link-arrow" href={`/${lang}/donate`}>{fa ? "کمک مالی به خانواده‌ها و آبادانی سُه" : "Support families and village projects"} <Arrow /></Link></p>
+          )}
           {ch.url && <p><a className="link" href={ch.url} target="_blank" rel="noopener noreferrer">{ch.label || ch.url}</a></p>}
         </div>
         <section className="ms-block" aria-labelledby="send">

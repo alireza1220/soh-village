@@ -1,6 +1,6 @@
 # Environment variables and settings: where each lives and how to get it
 
-Written 24 Nov 2026 for the repo `alireza1220/soh-village` (Next.js 16 on Vercel, Supabase for the database). It lists every variable the code reads (checked against `src/` and `scripts/` on `main`), then every setting that lives in Supabase, GitHub or the domain registrar instead of an environment variable. Each row says exactly where to click, so a person or an automated agent can follow it without guessing.
+Written 24 Nov 2026 for the repo `alireza1220/soh-village` (Next.js 16 on Vercel, Supabase for the database). It covers the site's environment variables and the settings in Supabase, GitHub and the domain registrar. Each row says exactly where to click, so a person or an automated agent can follow it without guessing.
 
 Rules that apply to every row:
 - A value is **public** only if it starts with `NEXT_PUBLIC_`. Those are copied into the website's browser code. Everything else is **secret**, server-only.
@@ -26,7 +26,13 @@ Rules that apply to every row:
 | `CONTACT_NOTIFY_EMAIL` | private (not public) | Optional, Production | No | No | No | The address(es) that get that email; comma separated (section 7) |
 | `CONTACT_FROM_EMAIL` | private | Optional | No | No | No | The "from" of that email; default `Soh Village <onboarding@resend.dev>` (section 7) |
 
-Not environment variables, but settings you must make elsewhere (details in sections 4 to 6):
+### Optional donations
+
+Donations are paused. **No new values are required.** In Preview and Production, leave `SOH_DONATIONS_ENABLED` and `SOH_SMS_ENABLED` unset or set both to `0`. Rebuild and redeploy after changes. The [donation guide](DONATIONS.md#configuration-after-approval) lists future requirements for `SOH_DONATION_COORDINATOR_ID`, `SOH_SMS_CODE_SECRET`, `KAVENEGAR_API_KEY`, `KAVENEGAR_CODE_TEMPLATE` and `KAVENEGAR_ALERT_TEMPLATE`. Keep `SOH_DONATION_DEMO` local. No bank or ZarinPal settings are used.
+
+### Other settings
+
+Sections 4 to 6 cover the following settings outside environment variables.
 
 | Setting | Where | Needed for |
 |---|---|---|

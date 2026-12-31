@@ -1,3 +1,4 @@
+import { donationsEnabled } from "@/lib/donation-feature";
 import type { L, Locale } from "./i18n";
 import { sectionBySlug } from "./site";
 
@@ -15,6 +16,7 @@ const routeLabels: Record<string, L> = {
   references: { fa: "راهنما و منابع", en: "Guide and sources" },
   credits: { fa: "منبع عکس‌ها", en: "Photo credits" },
   contribute: { fa: "مشارکت", en: "Contribute" },
+  donate: { fa: "همیاری با سُه", en: "Support Soh" },
   contact: { fa: "تماس با ما", en: "Contact us" },
   forum: { fa: "انجمن", en: "Forum" },
   book: { fa: "فرهنگ عامیانه مردم سُه", en: "Folk culture book" },
@@ -28,7 +30,7 @@ export const navGroups: NavGroupDef[] = [
     id: "community",
     label: { fa: "جمع روستا", en: "Community" },
     description: { fa: "خبرها، گفت‌وگو و مشارکت.", en: "News, conversation and taking part." },
-    items: [{ slug: "news" }, { slug: "forum" }, { slug: "contribute" }],
+    items: [{ slug: "news" }, { slug: "forum" }, { slug: "donate" }, { slug: "contribute" }],
   },
   {
     id: "explore",
@@ -61,11 +63,12 @@ export type NavGroup = { id: string; label: string; description: string; items: 
 
 /** Resolve the nav for one language: real hrefs (/fa/history) and plain strings, safe to pass to client components. */
 export function resolveNav(lang: Locale): NavGroup[] {
+  const showDonations = donationsEnabled();
   return navGroups.map((g) => ({
     id: g.id,
     label: g.label[lang],
     description: g.description[lang],
-    items: g.items.map((i) => ({
+    items: g.items.filter((i) => showDonations || i.slug !== "donate").map((i) => ({
       slug: i.slug,
       href: `/${lang}/${i.slug}`,
       label: (i.label ?? routeLabels[i.slug] ?? sectionBySlug(i.slug)?.title)?.[lang] ?? i.slug,
