@@ -9,6 +9,7 @@ import { PhotoStrip } from "@/components/photo-strip";
 import { AddPlace } from "@/components/section-places";
 import { MarketBoard } from "@/components/market-board";
 import { AuthGate } from "@/components/auth-gate";
+import { DialectActions } from "@/components/dialect/dialect-actions";
 import { DialectClient } from "@/components/dialect/dialect-client";
 import { KeepHashInView } from "@/components/keep-hash-in-view";
 import { ListingForm } from "@/components/listing-form";
@@ -97,6 +98,8 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
     noOwnPlaces: !!board,
   };
   const compact = COMPACT.has(s.slug);
+  const words = s.slug === "words";
+  const fa = lang === "fa";
   // A real photo of the section wins; else its illustration (labelled); else the region fallback photo.
   const hasOwnPhoto = photos.some((p) => p.section === s.slug);
   const illustration = hasOwnPhoto ? undefined : illustrationFor(s.slug);
@@ -105,30 +108,35 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
   const bannerIsSectionPhoto = !!photo && photo.section === s.slug;
   return (
     <PageProvider layout={layout} data={data}>
-    <article>
+    <article className={words ? "dl-page" : undefined}>
       <PageBanner
         lang={lang}
-        title={s.title[lang]}
-        intro={s.intro[lang]}
+        title={words ? (fa ? "واژه‌نامهٔ سُهی" : "The Sohi dictionary") : s.title[lang]}
+        intro={words
+          ? (fa ? "شما در سُه چه می‌گویید؟ واژه یا جمله‌ای را که از بزرگ‌ترها شنیده‌اید به یادگار بگذارید."
+            : "How do you say it in Soh? Share a word or a sentence you grew up hearing.")
+          : s.intro[lang]}
         photo={photo}
         illustration={compact ? undefined : illustration}
         compact={compact}
         crumbs={[{ label: lang === "fa" ? "خانه" : "Home", href: `/${lang}` }, { label: s.title[lang] }]}
-      />
-      {/* The contents list is at the top, folded, so the content still comes first. */}
-      <PageToc lang={lang} units={main.map((u) => ({ ...u, node: undefined }))} media={{ id: `media-${s.slug}`, title: PART.media }} />
-      {lead.length > 0 && (
-        <div className="section section--tight pg-lead-band">
-          <div className="wrap pg-lead"><UnitList lang={lang} list="lead" units={lead.map(toItem)} /></div>
-        </div>
-      )}
+      >
+        {words && <DialectActions lang={lang} />}
+      </PageBanner>
       {/* The words and sentences residents have added: near the top, before the photos and links. */}
-      {s.slug === "words" && (
+      {words && (
         <PageBlock lang={lang} block="words/_dialect" name={PART.dialect}>
           <div className="section section--tight dl-band">
             <div className="wrap"><DialectClient lang={lang} /></div>
           </div>
         </PageBlock>
+      )}
+      {/* Keep supporting references after the dictionary. */}
+      <PageToc lang={lang} units={main.map((u) => ({ ...u, node: undefined }))} media={{ id: `media-${s.slug}`, title: PART.media }} />
+      {lead.length > 0 && (
+        <div className="section section--tight pg-lead-band">
+          <div className="wrap pg-lead"><UnitList lang={lang} list="lead" units={lead.map(toItem)} /></div>
+        </div>
       )}
       <PhotoStrip section={s.slug} lang={lang} skipFirst={bannerIsSectionPhoto} after={PHOTOS_AFTER.has(s.slug)}>
       <div className="section pg-content">

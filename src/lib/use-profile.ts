@@ -6,7 +6,7 @@ import { useSession } from "@/components/use-session";
 import { authToken } from "@/lib/auth";
 import { postJson } from "@/components/listing-api";
 import { isComplete, type Profile } from "@/lib/profile";
-import { profileHref, safeNext, takeNext } from "@/lib/return-to";
+import { isDialectContribution, peekNext, profileHref, safeNext, takeNext } from "@/lib/return-to";
 import type { Locale } from "@/lib/i18n";
 
 export type ProfileStatus = "off" | "loading" | "none" | "ready" | "error";
@@ -116,10 +116,14 @@ export function useProfile(): UseProfile {
   return { status, profile, complete: status === "ready", reload, set };
 }
 
-/** Where to send someone who just logged in (or finished a reset). Takes the remembered destination only when the profile is complete. */
+/** A dialect contribution can resume immediately, including after an email link or password reset. */
 export function afterLoginHref(lang: Locale, complete: boolean, nextParam: string | null | undefined): string {
   const next = safeNext(nextParam);
-  if (!complete) return profileHref(lang, next ?? undefined);
+  const remembered = peekNext();
+  const dialect = isDialectContribution(next ?? remembered);
+  if (!complete && !dialect) return profileHref(lang, next ?? undefined);
+  // Login links save the same destination in the URL and storage. Don't replay it on a later login.
+  if (dialect && next && next === remembered) takeNext();
   return next ?? takeNext() ?? `/${lang}/my`;
 }
 

@@ -1,6 +1,7 @@
 import "@/styles/pages.css";
 import "@/styles/chrome.css";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
 import { photos, type Photo } from "@/lib/photos";
 import { Breadcrumb, type Crumb } from "./breadcrumb";
@@ -13,7 +14,7 @@ export function bannerPhoto(section: string): Photo | undefined {
 }
 
 // Inner-page banner: background photo under a deep-teal gradient (set in globals.css), breadcrumb, h1, intro, photo credit.
-export function PageBanner({ lang, title, intro, crumbs, photo, illustration, compact }: { lang: Locale; title: string; intro?: string; crumbs: Crumb[]; photo?: Photo; illustration?: Illustration; compact?: boolean }) {
+export function PageBanner({ lang, title, intro, crumbs, photo, illustration, compact, children }: { children?: ReactNode; lang: Locale; title: string; intro?: string; crumbs: Crumb[]; photo?: Photo; illustration?: Illustration; compact?: boolean }) {
   return (
     <header className={`page-banner pg-banner${compact ? " page-banner--compact" : ""}`}>
       {!photo && illustration && (
@@ -35,6 +36,7 @@ export function PageBanner({ lang, title, intro, crumbs, photo, illustration, co
         <Breadcrumb items={crumbs} lang={lang} />
         <h1>{title}</h1>
         {intro && <p className="page-banner__intro">{intro}</p>}
+        {children}
       </div>
     </header>
   );
