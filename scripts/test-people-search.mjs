@@ -11,7 +11,8 @@ registerHooks({
 });
 const { buildIndex, search } = await import("../src/lib/search-index.ts");
 const { personId } = await import("../src/lib/people-cards.ts");
-const { cardBlocks } = await import("../src/lib/site-layout.ts");
+const { cardBlocks, cardPhotoAllowed } = await import("../src/lib/site-layout.ts");
+const { readSitePlaces } = await import("../src/lib/site-places.ts");
 const { sections } = await import("../src/lib/site.ts");
 
 const key = "people/seyed-ali-safavi-sohi";
@@ -44,6 +45,14 @@ assert.deepEqual(paths(index(hidden(key)), "Editedname"), []);
 assert.deepEqual(paths(index(hidden(key, ["tourism"])), "Editedname"), ["tourism#card-people-seyed-ali-safavi-sohi"]);
 const block = cardBlocks(sections)[key];
 assert.deepEqual(paths(index(hidden(block)), "Editedname"), []);
+const shared = hidden(key, ["history", "home"]);
+shared.placements["history/_places"] = { hiddenIn: ["history"], alsoIn: [] };
+assert.deepEqual(paths(index(shared), "Editedname"), ["#card-people-seyed-ali-safavi-sohi"]);
+const nowhere = { ...shared, placements: { ...shared.placements, "home/_highlights": { hiddenIn: ["home"], alsoIn: [] } } };
+assert.deepEqual(paths(index(nowhere), "Editedname"), []);
+assert.equal(cardPhotoAllowed(nowhere, key, "people", "tourism", block), false);
+const moved = { ...shared, orders: { "cards|history/_group": [key] } };
+assert.deepEqual(paths(index(moved), "Editedname"), ["history#card-people-seyed-ali-safavi-sohi"]);
 
 const newKey = "p:" + added.id;
 assert.deepEqual(paths(saved, added.titleFa), ["people#place-" + added.id]);
@@ -53,4 +62,15 @@ assert.deepEqual(paths(index({ ...hidden(block), orders: { ["cards|" + block]: [
 assert.deepEqual(paths(index(undefined, [{ ...edited, section: "history" }]), "Editedname"), []);
 assert.ok(paths(index(undefined, []), "Seyed Ali Safavi Sohi").includes(path));
 assert.ok(paths(saved, "The caravan road").includes("history"));
+const rows = await readSitePlaces(async query => {
+  const params = new URLSearchParams(query.split("?")[1]);
+  assert.equal(params.get("order"), "created_at.asc,id.asc");
+  const offset = Number(params.get("offset"));
+  assert.ok([0, 1000].includes(offset));
+  const data = offset ? [{ id: edited.id, title_en: "Lastperson", section: "people" }] :
+    Array.from({ length: 1000 }, (_, i) => ({ id: String(i), section: "history" }));
+  return Response.json(data, { headers: { "Content-Range": offset ? "1000-1000/1001" : "0-999/1001" } });
+});
+assert.equal(rows.length, 1001);
+assert.deepEqual(paths(index(undefined, rows), "Lastperson"), [path]);
 console.log("People search passed");

@@ -5,7 +5,7 @@ import { useHomeCards } from "@/components/arrange/page";
 import { MoveButtons, useLayoutSave } from "@/components/arrange/tools";
 import { PhotoSet } from "@/components/photo-set";
 import type { Locale } from "@/lib/i18n";
-import { applyOrder, cardPhotoAllowed, swapped } from "@/lib/site-layout";
+import { applyOrder, cardPhotoAllowed, isOnPage, swapped } from "@/lib/site-layout";
 import { eventPhotos, groupKey, groupSitePhotos, HOME_PLACE, showsIn } from "@/lib/site-photos";
 import { useProfile } from "@/lib/use-profile";
 import { useCardScope } from "@/lib/use-site-layout";
@@ -19,7 +19,13 @@ export function HomeHighlights({ lang }: { lang: Locale }) {
   const save = useLayoutSave(lang);
   const cards = useHomeCards(lang);
   const blocks = useCardScope()?.blocks;
-  const mine = all.filter((p) => showsIn(p, HOME_PLACE) && (admin || !p.placeKey || cardPhotoAllowed(save.layout, p.placeKey, p.section, HOME_PLACE, blocks?.[p.placeKey])));
+  // Card photos belong in the card above the grid, even when separately ticked for Home.
+  const mine = all.filter((p) => {
+    if (!showsIn(p, HOME_PLACE)) return false;
+    if (!p.placeKey) return true;
+    if (isOnPage(save.layout, p.placeKey, p.section, HOME_PLACE)) return false;
+    return admin || cardPhotoAllowed(save.layout, p.placeKey, p.section, HOME_PLACE, blocks?.[p.placeKey]);
+  });
   const sets = applyOrder(groupSitePhotos(mine), (s) => groupKey(s[0]), save.layout.orders[LIST]);
   if (sets.length === 0 && cards.count === 0) return null;
   const move = (i: number, j: number) => (j < 0 || j >= sets.length ? null : () => void save.order({ [LIST]: swapped(sets.map((s) => groupKey(s[0])), i, j) }));

@@ -15,7 +15,7 @@ import { PhotoSet } from "./photo-set";
 import { SitePhotoUpload } from "./site-photo-upload";
 import { PageBlock } from "./arrange/page";
 import { HiddenMark, HideButton, MoveButtons, useLayoutSave } from "./arrange/tools";
-import { applyOrder, cardPhotoAllowed, categorisedSets, isHiddenOn, reordered, swapped } from "@/lib/site-layout";
+import { applyOrder, cardPhotoAllowed, categorisedSets, isHiddenOn, isOnPage, reordered, swapped } from "@/lib/site-layout";
 
 const T = {
   title: { fa: "عکس‌ها", en: "Photos" },
@@ -70,8 +70,13 @@ export function SectionPhotos({ section, lang, have, needed, after, children }: 
   // A photo set in a category of this page shows under that heading, not up here.
   const categorised = categorisedSets(save.layout, scope?.categories ?? []);
   const own = all.filter((p) => p.section === section && !p.placeKey && (admin || showsIn(p, section)));
-  // a photo of a card stays away when the card is hidden
-  const borrowed = all.filter((p) => p.section !== section && showsIn(p, section) && (admin || !p.placeKey || cardPhotoAllowed(save.layout, p.placeKey, p.section, section, blocks?.[p.placeKey])));
+  // A shared card already owns its photos here, even if the photo was ticked separately first.
+  const borrowed = all.filter((p) => {
+    if (p.section === section || !showsIn(p, section)) return false;
+    if (!p.placeKey) return true;
+    if (isOnPage(save.layout, p.placeKey, p.section, section)) return false;
+    return admin || cardPhotoAllowed(save.layout, p.placeKey, p.section, section, blocks?.[p.placeKey]);
+  });
 
   // A box is filled by a photo that visitors can see here.
   const boxes = needed.map((s) => ({ s, mine: own.filter((u) => u.shotId === s.id && showsIn(u, section)) }));

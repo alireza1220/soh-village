@@ -2,7 +2,7 @@
 // Cached; POST /api/admin/layout and /api/admin/site-places expire the tag, and it refreshes by itself every minute.
 import { cacheLife, cacheTag } from "next/cache";
 import { EMPTY_LAYOUT, LAYOUT_TAG, layoutFromRows, ORDER_COLUMNS, PLACEMENT_COLUMNS, type Layout } from "@/lib/site-layout";
-import { SITE_PLACE_COLUMNS, sitePlaceFromRow, type SitePlace } from "@/lib/site-places";
+import { readSitePlaces, type SitePlace } from "@/lib/site-places";
 import { keyHeaders, publicSupabase } from "@/lib/supabase";
 
 export type SiteSnapshot = { layout: Layout; places: SitePlace[] };
@@ -31,10 +31,15 @@ async function readSnapshot(): Promise<SiteSnapshot | null> {
     const [placements, orders, places] = await Promise.all([
       rows(`public_site_placements?select=${PLACEMENT_COLUMNS}&limit=1000`),
       rows(`public_site_orders?select=${ORDER_COLUMNS}&limit=1000`),
-      rows(`public_site_places?select=${SITE_PLACE_COLUMNS}&order=created_at.asc&limit=1000`),
+      readSitePlaces(async query => {
+        const r = await fetch(`${sb.url}/rest/v1/${query}`, {
+          headers: { ...keyHeaders(sb.anon), Prefer: "count=exact" }, signal: AbortSignal.timeout(4000),
+        });
+        return r.status === 404 ? Response.json([]) : r;
+      }),
     ]);
     cacheLife({ ...keep, revalidate: 60 });
-    return { layout: layoutFromRows(placements, orders), places: places.map(sitePlaceFromRow) };
+    return { layout: layoutFromRows(placements, orders), places };
   } catch {
     cacheLife({ ...keep, revalidate: 5 }); // ask again soon
     return null;

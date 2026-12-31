@@ -40,7 +40,9 @@ Admins arrange the section pages and the home page from the page itself; everyth
 
 On `/fa/people` or `/en/people`, sign in as an admin. **Edit name and biography** opens the Persian and English names, Markdown descriptions and source. **Add photos and captions** attaches pictures to that card. Use **Hide this card** or **Manage card** for visibility, ordering, placements and existing photo controls. **Add a person** creates a new card. As elsewhere, hiding is a display setting. Only upload photos you have permission to publish.
 
-The four original cards start with the text in `src/lib/site.ts`. Saving a biography writes an override in `site_places` under its reserved ID in `src/lib/people-cards.ts`. Keep the original English keys and IDs stable. Renaming through the editor preserves links, photos, placements and order. The originals can be hidden and restored. Additional profiles can also be deleted. This reuses migrations 014 and 021 with no new SQL or environment variables.
+The four original cards start with the text in `src/lib/site.ts`. Saving a biography writes an override in `site_places` under its reserved ID in `src/lib/people-cards.ts`. Keep the original English keys and IDs stable. Renaming through the editor preserves links, photos, placements and order. The originals can be hidden and restored. Additional profiles can also be deleted.
+
+The editor saves only changed fields. If another admin changed the same field, copy your draft before choosing **Discard changes** to review the latest version. This uses existing migrations 014 (cards), 017 (up to 50,000 characters per description) and 021 (layout). No new SQL or environment variables are needed.
 
 Run `node scripts/test-people-search.mjs`, `node scripts/test-placements.mjs` and `node scripts/test-layout.mjs` for search, editing, photo and layout coverage.
 

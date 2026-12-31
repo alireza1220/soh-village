@@ -177,7 +177,7 @@ async function peopleCards() {
   check("regular member", (await place(save, await mkUser("member"))).status === 403);
   for (const bad of ["people/unknown", "history/age", alias, undefined])
     check(`rejects key ${bad}`, is(await place({ ...save, key: bad }, boss), 400, "bad_fields"));
-  check("a title is required", is(await place({ ...save, fields: { textEn: "No title" } }, boss), 400, "title_required"));
+  check("a title is required", is(await place({ ...save, fields: { titleFa: "", titleEn: "" } }, boss), 400, "title_required"));
   check("length limit", is(await place({ ...save, fields: { titleEn: "x".repeat(121) } }, boss), 400, "too_long"));
   check("no rejected write persisted", (await dump()).site_places.length === 0);
 
@@ -186,13 +186,26 @@ async function peopleCards() {
   check("share original card", (await layout({ action: "show", key, changes: { history: true } })).status === 200);
   const list = `cards|${unit.key}`;
   check("order original cards", (await layout({ action: "order", lists: { [list]: cards.map((c) => c.key).reverse() } })).status === 200);
+  const firstEdit = textEn => place({ ...save, fields: { textEn }, expected: { textEn: cards[0].card.text.en } }, boss);
+  const race = await Promise.all([firstEdit("One editor"), firstEdit("Another editor")]);
+  check("only one simultaneous first edit is accepted", race.filter(r => r.status === 200).length === 1 && race.some(r => is(r, 409, "edit_conflict")));
+  const winner = race.find(r => r.status === 200)?.data.place;
+  check("first edit preserves the other language and source", winner?.textFa === cards[0].card.text.fa && winner?.source === cards[0].card.source);
   for (const card of cards) {
     const r = await place({ ...save, key: card.key }, boss);
     const p = r.data.place;
     check(`original key round trip: ${card.key}`, r.status === 200 && p.section === "people" && p.id === personId(card.key) && personKey(p.id) === card.key && p.textFa === save.fields.textFa);
   }
-  const again = await place({ ...save, fields: { titleFa: "نام تازه", textEn: "New biography" } }, boss);
-  check("full replacement at the same id", again.status === 200 && again.data.place.id === id && again.data.place.titleEn === "" && again.data.place.source === null);
+  const seed = cards[0].card;
+  const stale = { ...save, fields: { textFa: "Second biography" }, expected: { textFa: seed.text.fa } };
+  check("same-field conflict preserves first edit", is(await place(stale, boss), 409, "edit_conflict"));
+  const again = await place({ ...save, fields: { titleFa: "نام تازه", textEn: "New biography" },
+    expected: { titleFa: (seed.label ?? seed.title).fa, textEn: winner.textEn } }, boss);
+  const revised = again.data.place;
+  check("other fields merge with the first edit", again.status === 200 && revised.id === id && revised.titleEn === save.fields.titleEn && revised.textFa === save.fields.textFa && revised.source === "Family");
+  await place({ action: "update", id, fields: { status: "family" } }, boss);
+  const cleared = await place({ ...save, fields: { titleEn: "", source: "" }, expected: { titleEn: save.fields.titleEn, source: "Family" } }, boss);
+  check("explicitly clearing fields preserves status", cleared.status === 200 && cleared.data.place.titleEn === "" && cleared.data.place.source === null && cleared.data.place.status === "family");
   check("original cannot be deleted", is(await place({ action: "delete", id }, boss), 400, "bad_fields"));
   check("alias cannot receive photos", is(await upload(boss, "people", { placeKey: alias }), 400, "bad_fields"));
   check("alias cannot be hidden", is(await layout({ action: "show", key: alias, changes: { people: false } }), 400, "bad_fields"));
@@ -209,6 +222,8 @@ async function peopleCards() {
   check("original edits leave all slots for new people", added.status === 200 && is(await place(create, boss), 400, "too_many_places"));
   check("can still edit an original at the limit", (await place(save, boss)).status === 200);
   const extra = added.data.place.id;
+  const change = { action: "update", id: extra, fields: { textEn: "First draft" }, expected: { textEn: "" } };
+  check("added people also detect stale updates", (await place(change, boss)).status === 200 && is(await place({ ...change, fields: { textEn: "Later" } }, boss), 409, "edit_conflict"));
   check("additional people can still have photos and be deleted", !personKey(extra) && (await upload(boss, "people", { placeKey: `p:${extra}` })).status === 200 && (await place({ action: "delete", id: extra }, boss)).status === 200);
 }
 

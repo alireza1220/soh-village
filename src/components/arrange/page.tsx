@@ -2,7 +2,7 @@
 // The arrangeable parts of a page: blocks (UnitList, PageBlock), cards (CardList) and "on this page" (PageToc).
 // The server renders each piece; here they are put in the saved order, hidden ones left out (admins see them dimmed).
 import { Chevron } from "@/components/icons";
-import { createContext, Fragment, useContext, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useId, type ReactNode } from "react";
 import "@/styles/pages.css";
 import { personKey } from "@/lib/people-cards";
 import { PeopleTools, PlaceAdmin, PlaceBody } from "@/components/section-places";
@@ -14,6 +14,7 @@ import { usePhotoPlaces } from "@/lib/use-photo-places";
 import { CardScope, LayoutSeed, useSiteLayout } from "@/lib/use-site-layout";
 import { useSitePlaces } from "@/lib/use-site-places";
 import { CategoryPhotos, useCategoryPhotos } from "@/components/category-photos";
+import { CardDrafts, usePendingDrafts } from "./card-drafts";
 import { CardPlaces, HiddenMark, HideButton, MoveButtons, ShareButton, useIsAdmin, useLayoutSave } from "./tools";
 
 /** A card written in the code that belongs on this page or could: its own section's, or one ticked for this page. */
@@ -72,6 +73,29 @@ function usePageCards(units: string[] = []) {
   };
 }
 
+type CardMove = ReturnType<typeof moveCard>;
+
+/** Moving between lists remounts the card, including closed editors and selected files.
+ * A move within one list keeps the same keyed component and its drafts. */
+function CardMoves({ lang, name, up, down, save }: {
+  lang: Locale; name: string; up: CardMove; down: CardMove; save: ReturnType<typeof useLayoutSave>;
+}) {
+  const hint = useId();
+  const pending = usePendingDrafts();
+  // A cross-group move writes both the source and the destination list.
+  const blocked = (move: CardMove) => pending && !!move && Object.keys(move).length > 1;
+  const action = (move: CardMove) => !move || blocked(move) ? null : () => void save.order(move);
+  const showHint = blocked(up) || blocked(down);
+  return (
+    <div className="pg-tools" role="group" aria-label={lang === "fa" ? `جابه‌جایی ${name}` : `Move ${name}`} aria-describedby={showHint ? hint : undefined}>
+      <MoveButtons lang={lang} saving={save.saving} name={name} up={action(up)} down={action(down)} />
+      {showHint && <span id={hint} className="field-hint" role="status">{lang === "fa"
+        ? "برای جابه‌جایی کارت به گروه دیگر، ابتدا تغییرات را ذخیره یا پاک کنید و تا پایان بارگذاری عکس‌ها صبر کنید."
+        : "To move this card to another group, save or discard its drafts and wait for any uploads to finish."}</span>}
+    </div>
+  );
+}
+
 function CardList({ lang, block, units }: { lang: Locale; block: string; units?: string[] }) {
   const { page, admin, layout, lists, order } = usePageCards(units);
   const save = useLayoutSave(lang);
@@ -86,7 +110,7 @@ function CardList({ lang, block, units }: { lang: Locale; block: string; units?:
           const name = c.title[lang];
           const up = moveCard(lists, order, block, c.key, -1);
           const down = moveCard(lists, order, block, c.key, 1);
-          return (
+          const card = (
             <article key={c.key} id={anchorOf(c.key)} className={`pg-card${c.plain ? " pg-card--plain" : ""}`}>
               {admin && (hidden || c.home !== page) && (
                 <p className="pg-marks">
@@ -106,15 +130,14 @@ function CardList({ lang, block, units }: { lang: Locale; block: string; units?:
                 // one closed row per card; opening it also shows the card's photo tools (pages.css)
                 <details className="pg-add pg-manage">
                   <summary>{lang === "fa" ? "مدیریت کارت (مدیر)" : "Manage card (admin)"}<span className="sr-only">: {name}</span></summary>
-                  <div className="pg-tools">
-                    <MoveButtons lang={lang} saving={save.saving} name={name} up={up && (() => void save.order(up))} down={down && (() => void save.order(down))} />
-                  </div>
+                  <CardMoves lang={lang} name={name} up={up} down={down} save={save} />
                   <CardPlaces lang={lang} cardKey={c.key} home={c.home} />
                   {c.place && !personKey(c.place.id) && <PlaceAdmin place={c.place} lang={lang} />}
                 </details>
               )}
             </article>
           );
+          return admin && c.home === "people" ? <CardDrafts key={c.key}>{card}</CardDrafts> : card;
         })}
       </div>
     </>

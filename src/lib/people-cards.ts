@@ -1,3 +1,6 @@
+import type { codeCards } from "./site-layout";
+import type { SitePlace } from "./site-places";
+
 // These site_places rows override the original cards. Photos and layout always
 // use the original keys, even when the saved English names change.
 const people = [
@@ -9,6 +12,17 @@ const people = [
 
 export function personId(key: string): string | undefined {
   return people.find(([original]) => original === key)?.[1];
+}
+
+/** Shared by the editor and the first save, so a partial edit preserves the rest of the biography. */
+export function originalPerson({ key, card }: ReturnType<typeof codeCards>[number]): SitePlace | undefined {
+  const id = personId(key);
+  if (!id) return;
+  const title = card.label ?? card.title;
+  return {
+    id, section: "people", titleFa: title.fa, titleEn: title.en, textFa: card.text.fa, textEn: card.text.en,
+    source: card.source ?? null, status: null, createdAt: "",
+  };
 }
 
 export function personKey(id: string): string | undefined {

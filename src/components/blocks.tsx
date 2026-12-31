@@ -5,7 +5,7 @@ import { sectionBySlug, type Block } from "@/lib/site";
 import { sourceLabel } from "@/lib/source-label";
 import type { Locale } from "@/lib/i18n";
 import type { CodeCard } from "./arrange/page";
-import { personId } from "@/lib/people-cards";
+import { originalPerson } from "@/lib/people-cards";
 import type { codeCards } from "@/lib/site-layout";
 import { staticCardKey } from "@/lib/place-keys";
 import { CARD_PLACES } from "@/lib/map-links";
@@ -34,13 +34,8 @@ function ExternalGlyph() {
 export function pageCard(home: string, page: string, { key, unit, card }: ReturnType<typeof codeCards>[number], lang: Locale): CodeCard {
   const title = card.label ?? card.title;
   const base = { key, home, native: home === page ? unit.key : null, title };
-  const id = personId(key);
-  if (id) {
-    return { ...base, plain: false, node: null, person: {
-      id, section: home, titleFa: title.fa, titleEn: title.en, textFa: card.text.fa, textEn: card.text.en,
-      source: card.source ?? null, status: null, createdAt: "",
-    } };
-  }
+  const person = originalPerson({ key, unit, card });
+  if (person) return { ...base, plain: false, node: null, person };
   return { ...base, plain: unit.source.t === "cards" && isPlainList(unit.source), node: <CardBody section={home} card={card} lang={lang} /> };
 }
 
