@@ -9,7 +9,7 @@ import type { Locale } from "@/lib/i18n";
 import { BOARDS, type BoardId } from "@/lib/boards";
 import { avatarUrl } from "@/lib/profile";
 import { loginHref, profileHref } from "@/lib/return-to";
-import { authToken } from "@/lib/auth";
+import { authToken, forgetSession } from "@/lib/auth";
 import { publicSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/use-profile";
 import { Avatar } from "@/components/avatar";
@@ -257,7 +257,7 @@ function FormInner({ lang, board, again }: { lang: Locale; board: BoardId; again
           {errCode && (
             <p className="mk-msg mk-msg--warn">
               {errorText(errCode, lang)}{" "}
-              {errCode === "unauthorized" && <Link className="link mk-tap" href={loginHref(lang, `/${lang}/${board}`)}>{T.loginAgain[lang]}</Link>}
+              {errCode === "unauthorized" && <Link className="link mk-tap" href={loginHref(lang, `/${lang}/${board}#pg-form-title`)} onClick={forgetSession}>{T.loginAgain[lang]}</Link>}
               {errCode === "profile_required" && <Link className="link mk-tap" href={profileHref(lang, `/${lang}/${board}`)}>{T.finish[lang]}</Link>}
             </p>
           )}

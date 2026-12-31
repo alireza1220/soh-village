@@ -6,6 +6,7 @@ import { publicSupabase } from "@/lib/supabase";
 import { avatarUrl } from "@/lib/profile";
 import { signOut } from "@/lib/auth";
 import { Avatar } from "@/components/avatar";
+import { PageLoginLink } from "@/components/page-login-link";
 import { useSession } from "@/components/use-session";
 import { useProfile } from "@/lib/use-profile";
 
@@ -14,7 +15,7 @@ const T = {
   my: { fa: "آگهی‌های من", en: "My ads" },
   profile: { fa: "مشخصات من", en: "My profile" },
   out: { fa: "خروج", en: "Log out" },
-  admin: { fa: "مدیریت", en: "Admin" },
+  admin: { fa: "پیشخوان", en: "Dashboard" },
 };
 
 /** Header / drawer account control. Logged out: "Log in". Logged in: avatar + first name (-> profile) and "My ads". */
@@ -23,7 +24,7 @@ export function AccountControl({ lang, className = "ut-link", variant = "bar" }:
   const { profile } = useProfile();
   const sb = publicSupabase();
   if (!sb || !ready || !session) {
-    return <Link href={`/${lang}/login`} className={`${className} acct__login`}>{T.login[lang]}</Link>;
+    return <PageLoginLink lang={lang} className={`${className} acct__login`}>{T.login[lang]}</PageLoginLink>;
   }
   const name = profile?.firstName || session.user.email.split("@")[0] || "?";
   const src = profile?.avatar ? avatarUrl(sb.url, `${session.user.id}/${profile.avatar}`) : null;

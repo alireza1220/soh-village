@@ -104,7 +104,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
   // The banner uses the section's own first photo; PhotoStrip then skips it so it is not shown twice.
   const bannerIsSectionPhoto = !!photo && photo.section === s.slug;
   return (
-    <PageProvider layout={layout} data={data}>
+    <PageProvider lang={lang} layout={layout} data={data}>
     <article className={words ? "dl-page" : undefined}>
       <PageBanner
         lang={lang}

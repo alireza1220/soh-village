@@ -97,7 +97,12 @@ export function MarketBoard({ lang, board , examples }: { lang: Locale; board: B
   const writeUrl = useCallback((next: Filters, ad: string | null, mode: "push" | "replace") => {
     const url = buildUrl(next, ad, viewExplicit.current);
     if (url === window.location.pathname + window.location.search + window.location.hash) return;
-    try { (mode === "push" ? window.history.pushState : window.history.replaceState).call(window.history, null, "", url); } catch { /* sandboxed */ }
+    try {
+      if (mode === "push") window.history.pushState(null, "", url);
+      else window.history.replaceState(null, "", url);
+      // Keep login links accurate even when opened in a new tab.
+      window.dispatchEvent(new Event("soh:market-url"));
+    } catch { /* sandboxed */ }
   }, []);
 
   const set = useCallback((p: Partial<Filters>) => {
@@ -145,7 +150,11 @@ export function MarketBoard({ lang, board , examples }: { lang: Locale; board: B
   // Detail layer
   const openAd = useCallback((id: string) => {
     const url = buildUrl(fRef.current, id, viewExplicit.current);
-    try { window.history.pushState(null, "", url); pushedAd.current = true; } catch { /* sandboxed */ }
+    try {
+      window.history.pushState(null, "", url);
+      pushedAd.current = true;
+      window.dispatchEvent(new Event("soh:market-url"));
+    } catch { /* sandboxed */ }
     setOpenId(id);
   }, []);
   const closeAd = useCallback(() => {

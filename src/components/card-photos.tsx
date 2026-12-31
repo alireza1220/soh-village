@@ -4,7 +4,7 @@
 // A set put under a category of this page shows under that heading instead (one spot per page), as in the Photos band.
 import type { Locale } from "@/lib/i18n";
 import { eventPhotos, groupKey, groupSitePhotos, showsOnCard } from "@/lib/site-photos";
-import { useProfile } from "@/lib/use-profile";
+import { usePageEditing } from "@/components/arrange/page-editor";
 import { useCardScope } from "@/lib/use-site-layout";
 import { useSitePhotos } from "@/lib/use-site-photos";
 import { PhotoSet } from "./photo-set";
@@ -15,7 +15,7 @@ import { SitePhotoUpload } from "./site-photo-upload";
 const T = { add: { fa: "افزودن عکس و توضیح (مدیر)", en: "Add photos with an explanation (admin)" }, photo: { fa: "عکس", en: "Photo" } };
 
 export function CardPhotos({ section, placeKey, lang, upload = true }: { section: string; placeKey: string; lang: Locale; upload?: boolean }) {
-  const admin = useProfile().profile?.role === "admin";
+  const admin = usePageEditing();
   // The page the card is on (its own section, another one it was ticked for, or the home page).
   const scope = useCardScope();
   const page = scope?.page ?? section;

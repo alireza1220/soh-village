@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import "@/styles/market.css";
 import "@/styles/account.css";
@@ -10,7 +9,7 @@ import { publicSupabase } from "@/lib/supabase";
 import { useSession } from "@/components/use-session";
 import { errorText } from "@/lib/api-errors";
 import { looksLikeEmail, passwordProblem } from "@/lib/profile";
-import { isDialectContribution, peekNext, rememberNext, safeNext } from "@/lib/return-to";
+import { canResumePage, isDialectContribution, peekNext, rememberEmailNext, rememberNext, safeNext, takeEmailNext } from "@/lib/return-to";
 import { afterLoginHref, useNextParam, useProfile } from "@/lib/use-profile";
 import { PasswordField } from "@/components/password-field";
 
@@ -18,6 +17,7 @@ type View = "login" | "signup" | "link" | "forgot";
 
 const T = {
   intro: { fa: "برای گذاشتن آگهی باید وارد شوید. دیدن آگهی‌ها نیازی به ورود ندارد.", en: "To post an ad you need to log in. Looking at ads needs no login." },
+  returnIntro: { fa: "پس از ورود به همان صفحه برمی‌گردید.", en: "After you log in, you’ll return to the page you were reading." },
   dialectIntro: { fa: "برای افزودن واژه یا جملهٔ سُهی وارد شوید یا حساب بسازید. خواندن واژه‌نامه نیازی به ورود ندارد.", en: "Log in or create an account to add a Sohi word or sentence. You can read the dictionary without signing in." },
   na: { fa: "ورود هنوز فعال نشده است.", en: "Login is not available yet." },
   views: { fa: "روش ورود", en: "Log-in method" },
@@ -55,7 +55,6 @@ const T = {
 } satisfies Record<string, L>;
 
 export function LoginClient({ lang }: { lang: Locale }) {
-  const router = useRouter();
   const { session, ready } = useSession();
   const prof = useProfile();
   const configured = !!publicSupabase();
@@ -68,6 +67,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
   const [badField, setBadField] = useState<null | "email" | "password">(null);
   const [pwErr, setPwErr] = useState<string | null>(null);
   const nextParam = useNextParam();
+  const emailNext = useRef<string | null>(null);
   const [arrived, setArrived] = useState(false); // logged in during this visit (or via an e-mail link)
   const routed = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -80,20 +80,27 @@ export function LoginClient({ lang }: { lang: Locale }) {
     const wanted = new URLSearchParams(window.location.search).get("view");
     void Promise.resolve().then(() => {
       if (wanted === "signup" || wanted === "forgot" || wanted === "link") setView(wanted);
+      // The original tab can consume the shared destination as soon as it sees the new session.
+      const destination = peekNext();
       const r = consumeAuthRedirect();
-      if (r.kind === "session") setArrived(true);
-      else if (r.kind === "error") setMsg(errorText(r.error, lang));
+      if (r.kind === "session") {
+        emailNext.current = takeEmailNext(lang, "login", destination);
+        setArrived(true);
+      } else if (r.kind === "error") setMsg(errorText(r.error, lang));
     });
   }, [lang]);
 
-  // Dictionary contributions can resume even while the marketplace profile is loading.
+  // Public pages can resume while the profile loads. Editing tools still wait for the admin role.
   useEffect(() => {
     if (routed.current || !session || !ready) return;
     if (!arrived && !nextParam) return;
-    if ((prof.status === "loading" || prof.status === "off") && !isDialectContribution(nextParam ?? peekNext())) return;
+    const destination = nextParam ?? emailNext.current;
+    if ((prof.status === "loading" || prof.status === "off") && !canResumePage(destination)) return;
     routed.current = true;
-    router.replace(afterLoginHref(lang, prof.status === "ready", nextParam));
-  }, [session, ready, arrived, nextParam, prof.status, lang, router]);
+    // Restore the exact URL with a fresh session. Reusing a cached route through
+    // the client router can append its previous card fragment a second time.
+    window.location.replace(afterLoginHref(lang, prof.status === "ready", destination));
+  }, [session, ready, arrived, nextParam, prof.status, lang]);
 
   useEffect(() => {
     if (focusHeading.current) {
@@ -152,6 +159,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
       setPassword("");
       if (r.session) setArrived(true);
       else {
+        rememberEmailNext(lang, "login", nextParam);
         focusHeading.current = true;
         setSent("confirm");
       }
@@ -160,6 +168,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
       const r = await sendMagicLink(mail, `${origin}/${lang}/login`);
       setBusy(false);
       if (!r.ok) return fail(r.error);
+      rememberEmailNext(lang, "login", nextParam);
       focusHeading.current = true;
       setSent("link");
     } else {
@@ -167,6 +176,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
       const r = await sendPasswordReset(mail, `${origin}/${lang}/reset-password`);
       setBusy(false);
       if (!r.ok) return fail(r.error);
+      rememberEmailNext(lang, "reset-password", nextParam);
       focusHeading.current = true;
       setSent("forgot");
     }
@@ -269,7 +279,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
 
   return (
     <div className="mk-stack mk-narrow">
-      {ready && !session && <p className="lede">{(isDialectContribution(nextParam) ? T.dialectIntro : T.intro)[lang]}</p>}
+      {ready && !session && <p className="lede">{(isDialectContribution(nextParam) ? T.dialectIntro : canResumePage(nextParam) ? T.returnIntro : T.intro)[lang]}</p>}
       {body}
       <div aria-live="polite" role="status" className="mk-live">
         {msg && <p id="login-msg" className="mk-msg mk-msg--warn">{msg}</p>}

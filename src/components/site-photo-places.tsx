@@ -6,9 +6,10 @@ import { adminCall } from "@/components/admin/admin-api";
 import { errorText } from "@/lib/api-errors";
 import { groupKey, placementsFromTicks, showsIn, showsOnCard, type SitePhoto } from "@/lib/site-photos";
 import { categoryList } from "@/lib/site-layout";
-import { reloadSiteLayout, useSiteLayout } from "@/lib/use-site-layout";
+import { reloadSiteLayout, useCardScope, useSiteLayout } from "@/lib/use-site-layout";
 import { usePhotoPlaces } from "@/lib/use-photo-places";
 import { reloadSitePhotos } from "@/lib/use-site-photos";
+import { useCardDraft, usePendingDrafts } from "./arrange/card-drafts";
 
 const T = {
   title: { fa: "نمایش این عکس در", en: "Show this picture in" },
@@ -19,32 +20,44 @@ const T = {
   save: { fa: "ذخیره‌ی جاهای نمایش", en: "Save places" },
   saving: { fa: "در حال ذخیره…", en: "Saving…" },
   saved: { fa: "ذخیره شد.", en: "Saved." },
+  discard: { fa: "کنار گذاشتن تغییرات", en: "Discard changes" },
+  pending: { fa: "پیش از جابه‌جایی عکس، تغییرات دیگر این مجموعه را ذخیره کنید یا کنار بگذارید.", en: "Save or discard the other edits to this photo set before moving it." },
 };
 
 export function SitePhotoPlaces({ lang, photo, count }: { lang: Locale; photo: SitePhoto; count: number }) {
   const { places } = usePhotoPlaces();
   const layout = useSiteLayout();
+  const page = useCardScope()?.page;
   const [draft, setDraft] = useState<Record<string, boolean>>({}); // pages clicked; the rest follow what is saved
   const [catDraft, setCatDraft] = useState<Record<string, boolean>>({});
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
-  if (!places) return null;
-  const offered = places.map((p) => p.slug);
   // pages that show the photo's card: the photo is on the card there without a tick of its own
   const cardPages = photo.placeKey ? [photo.section, ...(layout.placements[photo.placeKey]?.alsoIn ?? [])] : [];
   const setKey = groupKey(photo);
   const saved = (category: string) => !!layout.orders[categoryList(category)]?.includes(setKey);
-  const pageCats = (slug: string) => places.find((p) => p.slug === slug)?.categories ?? [];
-  // Unticking a page hides the photo there but keeps its categories, so ticking it again puts it back under the same headings.
   const inCategory = (category: string) => catDraft[category] ?? saved(category);
+  const pageCats = (slug: string) => places?.find((p) => p.slug === slug)?.categories ?? [];
+  const visible = (slug: string, inGroup: boolean) => !photo.hiddenIn.includes(slug) &&
+    (inGroup || (cardPages.includes(slug) ? showsOnCard(photo, slug) : showsIn(photo, slug)));
+  const dirty = (count > 1 && all) || Object.entries(catDraft).some(([key, on]) => on !== saved(key)) ||
+    Object.entries(draft).some(([slug, on]) => on !== visible(slug, pageCats(slug).some(c => saved(c.key))));
+  useCardDraft(dirty, busy);
+  const otherEdits = usePendingDrafts(dirty || busy);
+  const relocating = page && (pageCats(page).some(c => inCategory(c.key) !== saved(c.key)) ||
+    (page !== photo.section && draft[page] === false));
+  const blocked = !!relocating && otherEdits;
+  if (!places) return null;
+  const offered = places.map((p) => p.slug);
+  // Unticking a page hides the photo there but keeps its categories, so ticking it again puts it back under the same headings.
   const ticked = new Set(offered.filter((x) => {
     if (draft[x] !== undefined) return draft[x];
     const cats = pageCats(x).filter((c) => inCategory(c.key));
     // a category just ticked shows the photo there, even where it was hidden
     if (cats.some((c) => !saved(c.key))) return true;
-    return !photo.hiddenIn.includes(x) && (cats.length > 0 || (cardPages.includes(x) ? showsOnCard(photo, x) : showsIn(photo, x)));
+    return visible(x, cats.length > 0);
   }));
 
   const toggle = (slug: string, on: boolean) => { setDraft((d) => ({ ...d, [slug]: on })); setOk(""); };
@@ -53,7 +66,11 @@ export function SitePhotoPlaces({ lang, photo, count }: { lang: Locale; photo: S
     setDraft((d) => Object.fromEntries(Object.entries(d).filter(([x]) => x !== slug)));
     setCatDraft((d) => ({ ...d, [category]: on })); setOk("");
   };
+  const reset = () => {
+    setDraft({}); setCatDraft({}); setAll(false); setErr(""); setOk("");
+  };
   const save = async () => {
+    if (blocked || busy) return;
     setErr(""); setOk(""); setBusy(true);
     const wanted = places.flatMap((p) => (p.categories ?? []).map((c) => ({ page: p.slug, key: c.key, on: inCategory(c.key) })));
     // a page with a category shows the photo without a tick of its own, like a page that shows its card
@@ -65,7 +82,7 @@ export function SitePhotoPlaces({ lang, photo, count }: { lang: Locale; photo: S
     reloadSitePhotos();
     setBusy(false);
     if (!r.ok) { setErr(errorText(r.error, lang)); return; }
-    setDraft({}); setCatDraft({}); setOk(T.saved[lang]);
+    reset(); setOk(T.saved[lang]);
   };
 
   return (
@@ -94,8 +111,10 @@ export function SitePhotoPlaces({ lang, photo, count }: { lang: Locale; photo: S
             </div>
           ))}
         </div>
-        {count > 1 && <label className="pg-add__own"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> <span>{T.all[lang]}</span></label>}
-        <button type="button" className="btn btn--primary" onClick={() => void save()}>{busy ? T.saving[lang] : T.save[lang]}</button>
+        {count > 1 && <label className="pg-add__own"><input type="checkbox" checked={all} onChange={(e) => { setAll(e.target.checked); setOk(""); }} /> <span>{T.all[lang]}</span></label>}
+        <button type="button" className="btn btn--primary" disabled={blocked} onClick={() => void save()}>{busy ? T.saving[lang] : T.save[lang]}</button>
+        {blocked && <p className="field-hint" role="status">{T.pending[lang]}</p>}
+        {dirty && <button type="button" className="btn" onClick={reset}>{T.discard[lang]}</button>}
       </fieldset>
       {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
       <p className="adm-msg" role="status" aria-live="polite">{ok}</p>

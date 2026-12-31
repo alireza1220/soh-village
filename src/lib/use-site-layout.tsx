@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { EMPTY_LAYOUT, isHiddenOn, layoutFromRows, ORDER_COLUMNS, PLACEMENT_COLUMNS, type Layout } from "@/lib/site-layout";
 import { keyHeaders, publicSupabase } from "@/lib/supabase";
-import { useProfile } from "@/lib/use-profile";
 
 const EVENT = "soh-site-layout";
 let fresh: Layout | null = null;
@@ -68,6 +67,5 @@ export const useCardScope = () => useContext(CardScope);
 /** For visitors: is the posting form of this board hidden? Then links to it are left out. */
 export function useFormHidden(): (board: string) => boolean {
   const layout = useSiteLayout();
-  const admin = useProfile().profile?.role === "admin";
-  return (board) => !admin && isHiddenOn(layout, `${board}/_form`, board);
+  return (board) => isHiddenOn(layout, `${board}/_form`, board);
 }

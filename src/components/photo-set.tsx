@@ -1,7 +1,7 @@
 "use client";
 // One event / place: its photos (angles) in one card with one caption. Used in the Photos band and inside place cards.
 // Swipe (or use the arrows) to see the angles. Admins can edit the caption and credit for the whole set, add angles and remove a photo.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import "@/styles/pages.css";
 import { adminCall } from "@/components/admin/admin-api";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
@@ -12,6 +12,7 @@ import { categorisedSets } from "@/lib/site-layout";
 import { groupKey, showsIn, type SitePhoto } from "@/lib/site-photos";
 import { useSiteLayout } from "@/lib/use-site-layout";
 import { reloadSitePhotos, sitePhotoAsPhoto } from "@/lib/use-site-photos";
+import { CardDrafts, useCardDraft, useSaving } from "./arrange/card-drafts";
 import { Credit } from "./credit";
 import { PhotoFrame } from "./photo-frame";
 import { PhotoPlaceMarks } from "./photo-place-marks";
@@ -37,10 +38,19 @@ const T = {
   rmGo: { fa: "بله، بردار", en: "Yes, remove" },
 };
 
-export function PhotoSet({ set, event, lang, admin, place, zoom, category }: { set: SitePhoto[]; /** all photos of this event, also those this page does not show */ event: SitePhoto[]; lang: Locale; admin: boolean; /** the page it is shown on: a section slug or "home" */ place: string; /** offer the full-screen view */ zoom?: boolean; /** shown under a category heading: the category puts it on this page */ category?: boolean }) {
+type PhotoSetProps = { set: SitePhoto[]; /** all photos of this event, also those this page does not show */ event: SitePhoto[]; lang: Locale; admin: boolean; /** the page it is shown on: a section slug or "home" */ place: string; /** offer the full-screen view */ zoom?: boolean; /** shown under a category heading: the category puts it on this page */ category?: boolean };
+
+/** Moving a set between categories remounts all its editors, including other angles. */
+export function PhotoSet({ children, ...props }: PhotoSetProps & { children?: ReactNode }) {
+  return <CardDrafts><PhotoSetBody {...props} />{children}</CardDrafts>;
+}
+
+function PhotoSetBody({ set, event, lang, admin, place, zoom, category }: PhotoSetProps) {
   const [pick, setPick] = useState(0);
   const [ask, setAsk] = useState<SitePhoto | null>(null);
   const [busy, setBusy] = useState(false);
+  useCardDraft(false, busy);
+  const saving = useSaving();
   const [err, setErr] = useState("");
   const layout = useSiteLayout();
   const idx = Math.max(0, Math.min(pick, set.length - 1));
@@ -95,12 +105,14 @@ export function PhotoSet({ set, event, lang, admin, place, zoom, category }: { s
       </ul>
       {admin && <PhotoPlaceMarks lang={lang} photo={cur} place={place} category={category} />}
       {admin && elsewhere > 0 && <p className="pg-marks"><span className="chip">{T.more[lang](elsewhere)}</span></p>}
-      {admin && set.map((sp) => (
-        // one form per photo, so text typed for one angle is still there after looking at another
-        <div key={sp.id} hidden={sp.id !== cur.id}><SitePhotoEdit lang={lang} photo={sp} count={total} /></div>
-      ))}
-      {admin && <SitePhotoUpload lang={lang} section={set[0].section} groupId={(event[0] ?? set[0]).id} label={T.angles[lang]} />}
-      {admin && <button type="button" className="btn btn--quiet-danger pg-up__rm" onClick={() => setAsk(cur)}>{shared ? T.removeAll[lang] : total > 1 ? T.removeThis[lang] : T.remove[lang]}</button>}
+      {admin && <fieldset className="contents" disabled={saving} aria-label={T.setLabel[lang]}>
+        {set.map((sp) => (
+          // one form per photo, so text typed for one angle is still there after looking at another
+          <div key={sp.id} hidden={sp.id !== cur.id}><SitePhotoEdit lang={lang} photo={sp} count={total} /></div>
+        ))}
+        <SitePhotoUpload lang={lang} section={set[0].section} groupId={(event[0] ?? set[0]).id} label={T.angles[lang]} />
+        <button type="button" className="btn btn--quiet-danger pg-up__rm" onClick={() => setAsk(cur)}>{shared ? T.removeAll[lang] : total > 1 ? T.removeThis[lang] : T.remove[lang]}</button>
+      </fieldset>}
       {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
       <ConfirmDialog lang={lang} open={!!ask} title={T.rmTitle[lang]} text={T.rmText[lang]} confirmLabel={T.rmGo[lang]} busy={busy} onConfirm={() => void remove()} onCancel={() => setAsk(null)} />
     </div>

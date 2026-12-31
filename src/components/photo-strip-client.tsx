@@ -7,7 +7,7 @@ import type { Photo, Shot } from "@/lib/photos";
 import { eventPhotos, groupKey, groupSitePhotos, showsIn } from "@/lib/site-photos";
 import { useCardScope } from "@/lib/use-site-layout";
 import { useSitePhotos } from "@/lib/use-site-photos";
-import { useProfile } from "@/lib/use-profile";
+import { usePageEditing } from "@/components/arrange/page-editor";
 import { Markdown } from "@/components/markdown";
 import { Credit } from "./credit";
 import { PhotoFrame } from "./photo-frame";
@@ -57,8 +57,7 @@ function StaticCard({ p, lang, tools }: { p: Photo; lang: Locale; tools?: ReactN
  * `after`: the real photos come below the content too, so the page opens with its text.
  */
 export function SectionPhotos({ section, lang, have, needed, after, children }: { section: string; lang: Locale; have: Photo[]; needed: Shot[]; after?: boolean; children?: ReactNode }) {
-  const prof = useProfile();
-  const admin = prof.profile?.role === "admin";
+  const admin = usePageEditing();
   // The upload form of a "photo needed" box goes away with its first photo, so its errors are kept here.
   const [problems, setProblems] = useState("");
   // This band: the section's own photos (those of a place card are shown inside the card; admins also see the hidden ones,
@@ -104,7 +103,7 @@ export function SectionPhotos({ section, lang, have, needed, after, children }: 
   const place = (under: boolean) => void save.order({ [position]: under ? ["content", "photos"] : ["photos", "content"] });
 
   const band = entries.length > 0 && (admin || !hidden) && (
-        <section className="section section--mist section--tight pg-photos" aria-labelledby="pg-photos-title">
+        <section key="photos" className="section section--mist section--tight pg-photos" aria-labelledby="pg-photos-title">
           <div className="wrap">
             <h2 id="pg-photos-title" className="eyebrow pg-eyebrow">{T.title[lang]}</h2>
             {admin && (

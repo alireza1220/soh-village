@@ -6,13 +6,14 @@ import "@/styles/forms.css";
 import type { Locale } from "@/lib/i18n";
 import { BOARD_IDS, BOARDS, boardPath } from "@/lib/boards";
 import { avatarUrl } from "@/lib/profile";
-import { authToken, signOut } from "@/lib/auth";
+import { authToken, forgetSession, signOut } from "@/lib/auth";
 import { publicSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/use-profile";
 import { useFormHidden } from "@/lib/use-site-layout";
 import { useSession } from "@/components/use-session";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { Avatar } from "@/components/avatar";
+import { PageLoginLink } from "@/components/page-login-link";
 import { AuthGate } from "@/components/auth-gate";
 import { ListingManager, type RunAction } from "@/components/listing-manager";
 import { errorText, postJson, type ManagedListing } from "@/components/listing-api";
@@ -91,7 +92,7 @@ function Inner({ lang }: { lang: Locale }) {
           <p className="mk-msg mk-msg--warn mk-row">
             <span>{err}</span>
             <button type="button" className="btn btn--ghost" onClick={() => void load()}>{T.retry[lang]}</button>
-            {err === errorText("unauthorized", lang) && <Link className="link mk-tap" href={`/${lang}/login`}>{T.again[lang]}</Link>}
+            {err === errorText("unauthorized", lang) && <PageLoginLink lang={lang} className="link mk-tap" onClick={forgetSession}>{T.again[lang]}</PageLoginLink>}
           </p>
         )}
       </div>

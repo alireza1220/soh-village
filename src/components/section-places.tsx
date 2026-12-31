@@ -64,7 +64,7 @@ function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: st
   const [ok, setOk] = useState("");
   const router = useRouter();
 
-  useCardDraft(dirty || busy);
+  useCardDraft(dirty, busy);
 
   const edit = (field: Field, value: string) => {
     setOk(""); setErr("");
@@ -171,6 +171,7 @@ export function PeopleTools({ place, lang, cardKey }: { place: SitePlace; lang: 
 export function PlaceAdmin({ place, lang }: { place: SitePlace; lang: Locale }) {
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
+  useCardDraft(false, busy);
   const [err, setErr] = useState("");
   const router = useRouter();
   const remove = async () => {

@@ -15,7 +15,8 @@ import { CardScope, LayoutSeed, useSiteLayout } from "@/lib/use-site-layout";
 import { useSitePlaces } from "@/lib/use-site-places";
 import { CategoryPhotos, useCategoryPhotos } from "@/components/category-photos";
 import { CardDrafts, usePendingDrafts } from "./card-drafts";
-import { CardPlaces, HiddenMark, HideButton, MoveButtons, ShareButton, useIsAdmin, useLayoutSave } from "./tools";
+import { PageEditor, usePageEditing } from "./page-editor";
+import { CardPlaces, HiddenMark, HideButton, MoveButtons, ShareButton, useLayoutSave } from "./tools";
 
 /** A card written in the code that belongs on this page or could: its own section's, or one ticked for this page. */
 export type CodeCard = { key: string; home: string; native: string | null; title: L; plain: boolean; person?: SitePlace; node: ReactNode };
@@ -36,10 +37,14 @@ export type PageData = {
 export type UnitItem = { key: string; name: L; node?: ReactNode; kind: "node" | "cards" | "places" | "media"; heading?: L; tocLabel?: L; /** a category of links with no link left to show */ empty?: boolean };
 
 const Page = createContext<PageData | null>(null);
-export function PageProvider({ layout, data, children }: { layout: Layout; data: PageData; children: ReactNode }) {
+export function PageProvider({ lang, layout, data, children }: { lang: Locale; layout: Layout; data: PageData; children: ReactNode }) {
   return (
     <LayoutSeed layout={layout}>
-      <CardScope.Provider value={data}><Page.Provider value={data}>{children}</Page.Provider></CardScope.Provider>
+      <CardScope.Provider value={data}>
+        <Page.Provider value={data}>
+          <CardDrafts><PageEditor lang={lang}>{children}</PageEditor></CardDrafts>
+        </Page.Provider>
+      </CardScope.Provider>
     </LayoutSeed>
   );
 }
@@ -48,7 +53,7 @@ export function PageProvider({ layout, data, children }: { layout: Layout; data:
 function usePageCards(units: string[] = []) {
   const data = useContext(Page)!;
   const layout = useSiteLayout();
-  const admin = useIsAdmin();
+  const admin = usePageEditing();
   const all = useSitePlaces(data.places);
   const { page } = data;
   const fallback = `${page}/_places`;
@@ -111,7 +116,7 @@ function CardList({ lang, block, units }: { lang: Locale; block: string; units?:
           const up = moveCard(lists, order, block, c.key, -1);
           const down = moveCard(lists, order, block, c.key, 1);
           const card = (
-            <article key={c.key} id={anchorOf(c.key)} className={`pg-card${c.plain ? " pg-card--plain" : ""}`}>
+            <article id={anchorOf(c.key)} className={`pg-card${c.plain ? " pg-card--plain" : ""}`}>
               {admin && (hidden || c.home !== page) && (
                 <p className="pg-marks">
                   {hidden && <HiddenMark lang={lang} />}
@@ -137,7 +142,7 @@ function CardList({ lang, block, units }: { lang: Locale; block: string; units?:
               )}
             </article>
           );
-          return admin && c.home === "people" ? <CardDrafts key={c.key}>{card}</CardDrafts> : card;
+          return <CardDrafts key={c.key}>{card}</CardDrafts>;
         })}
       </div>
     </>
@@ -146,17 +151,17 @@ function CardList({ lang, block, units }: { lang: Locale; block: string; units?:
 
 /** One block with its admin bar. Visitors get the bare content (nothing when hidden). */
 function Arranged({ lang, hidden, name, children, move, onHide }: { lang: Locale; hidden: boolean; name: string; children: ReactNode; move?: { up: (() => void) | null; down: (() => void) | null }; onHide: () => void }) {
-  const admin = useIsAdmin();
-  if (!admin) return hidden ? null : <>{children}</>;
+  const admin = usePageEditing();
+  if (!admin && hidden) return null;
   return (
-    <div className="pg-unit">
-      <div className="pg-tools pg-unit__bar">
+    <div className={admin ? "pg-unit" : "contents"}>
+      {admin && <div className="pg-tools pg-unit__bar">
         <span className="pg-unit__name">{name}</span>
         {hidden && <HiddenMark lang={lang} />}
         {move && <MoveButtons lang={lang} name={name} up={move.up} down={move.down} />}
         <HideButton of="unit" lang={lang} name={name} hidden={hidden} onClick={onHide} />
-      </div>
-      <div className={hidden ? "pg-dim" : undefined}>{children}</div>
+      </div>}
+      <div className={hidden ? "pg-dim" : "contents"}>{children}</div>
     </div>
   );
 }

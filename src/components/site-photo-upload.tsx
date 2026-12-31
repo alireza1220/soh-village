@@ -54,10 +54,9 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
   const [ok, setOk] = useState("");
   const [progress, setProgress] = useState("");
   const setRef = useRef<string | null>(null); // the set a partly failed upload already started, so a retry joins it instead of starting another
-  const pending = section === "people" && !!(placeKey || groupId) &&
-    (busy || hasFiles || own || !!capFa || !!capEn || categories.length > 0 || credit !== defaults.credit || license !== defaults.license);
+  const dirty = hasFiles || own || !!capFa || !!capEn || categories.length > 0 || credit !== defaults.credit || license !== defaults.license;
 
-  useCardDraft(pending);
+  useCardDraft(dirty, busy);
 
   const discard = () => {
     if (fileRef.current) fileRef.current.value = "";
@@ -163,7 +162,7 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
   return (
     <details className="pg-add">
       <summary>{label ?? T.open[lang]}</summary>
-      <form className="pg-add__form adm" onSubmit={submit} noValidate>
+      <form className="pg-add__form adm" onSubmit={submit} onChange={() => setOk("")} noValidate>
         <div className="field">
           <label className="label" htmlFor={`${uid}-f`}>{T.file[lang]}</label>
           <input id={`${uid}-f`} ref={fileRef} className="input" type="file" accept="image/*" multiple disabled={busy} aria-describedby={`${uid}-h`} onChange={(e) => setHasFiles(!!e.target.files?.length)} />
@@ -191,7 +190,7 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
         </>}
         <label className="pg-add__own"><input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} disabled={busy} /> <span>{T.own[lang]}</span></label>
         <button type="submit" className="btn btn--primary" disabled={busy || (!groupId && !credit.trim())}>{busy ? `${T.sending[lang]} ${progress}` : T.send[lang]}</button>
-        {pending && !busy && <button type="button" className="btn btn--ghost" onClick={discard}>{T.discard[lang]}</button>}
+        {dirty && !busy && <button type="button" className="btn btn--ghost" onClick={discard}>{T.discard[lang]}</button>}
         {err && <p className="adm-msg adm-msg--bad adm-msg--lines" role="alert">{err}</p>}
         <p className="adm-msg" role="status" aria-live="polite">{ok}</p>
       </form>

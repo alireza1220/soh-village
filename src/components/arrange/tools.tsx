@@ -9,9 +9,9 @@ import { errorText } from "@/lib/api-errors";
 import type { Locale } from "@/lib/i18n";
 import { applyShow, isOnPage, isVisible, type Layout } from "@/lib/site-layout";
 import { usePhotoPlaces } from "@/lib/use-photo-places";
-import { useProfile } from "@/lib/use-profile";
 import { patchLayout, reloadSiteLayout, restoreLayout, useSiteLayout } from "@/lib/use-site-layout";
 import { GALLERY_PLACE } from "@/lib/site-photos";
+import { useCardDraft } from "./card-drafts";
 
 const T = {
   up: { fa: "بالا", en: "Move up" },
@@ -36,9 +36,8 @@ const T = {
   own: { fa: "(صفحه‌ی خودش)", en: "(its own page)" },
   save: { fa: "ذخیره‌ی جاهای نمایش", en: "Save places" },
   saved: { fa: "ذخیره شد.", en: "Saved." },
+  discard: { fa: "کنار گذاشتن تغییرات", en: "Discard changes" },
 };
-
-export const useIsAdmin = () => useProfile().profile?.role === "admin";
 
 /** Saves a change: shown at once, then read back. `router.refresh` re-renders the server's cards for newly ticked pages. */
 export function useLayoutSave(lang: Locale) {
@@ -47,6 +46,7 @@ export function useLayoutSave(lang: Locale) {
   const [err, setErr] = useState("");
   const busy = useRef(false);
   const [saving, setSaving] = useState(false);
+  useCardDraft(false, saving);
   const run = async (body: Record<string, unknown>, patch: Partial<Layout>) => {
     if (busy.current) return false;
     busy.current = true;
@@ -158,19 +158,21 @@ export function CardPlaces({ lang, cardKey, home }: { lang: Locale; cardKey: str
   const { places } = usePhotoPlaces();
   const [draft, setDraft] = useState<Record<string, boolean>>({});
   const [ok, setOk] = useState("");
+  const saved = (slug: string) => isOnPage(save.layout, cardKey, home, slug) && isVisible(save.layout, cardKey, home, slug);
+  const changes = Object.fromEntries(Object.entries(draft).filter(([slug, on]) => on !== saved(slug)));
+  const dirty = Object.keys(changes).length > 0;
+  useCardDraft(dirty);
   if (!places) return null;
   const offered = places.filter((p) => p.slug !== GALLERY_PLACE);
-  const saved = (slug: string) => isOnPage(save.layout, cardKey, home, slug) && isVisible(save.layout, cardKey, home, slug);
   const submit = async () => {
-    const changes = Object.fromEntries(Object.entries(draft).filter(([slug, on]) => on !== saved(slug)));
-    if (Object.keys(changes).length && !(await save.show(cardKey, home, changes))) return;
+    if (dirty && !(await save.show(cardKey, home, changes))) return;
     setDraft({}); setOk(T.saved[lang]);
   };
   return (
     <details className="pg-add">
       <summary>{T.showIn[lang]}</summary>
       <div className="pg-add__form adm">
-        <fieldset className="pg-places-pick">
+        <fieldset className="pg-places-pick" disabled={save.saving}>
           <legend className="sr-only">{T.showIn[lang]}</legend>
           <p className="field-hint">{T.hint[lang]}</p>
           <div className="pg-places-pick__list">
@@ -182,6 +184,7 @@ export function CardPlaces({ lang, cardKey, home }: { lang: Locale; cardKey: str
             ))}
           </div>
           <button type="button" className="btn btn--primary" onClick={() => void submit()}>{T.save[lang]}</button>
+          {dirty && <button type="button" className="btn" onClick={() => { setDraft({}); setOk(""); }}>{T.discard[lang]}</button>}
         </fieldset>
         {save.err && <p className="adm-msg adm-msg--bad" role="alert">{save.err}</p>}
         <p className="adm-msg" role="status" aria-live="polite">{ok}</p>

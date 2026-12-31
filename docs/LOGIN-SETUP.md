@@ -35,7 +35,7 @@ Authentication, Sign In / Providers, Email, **Confirm email**.
 | Setting | What happens when someone creates an account | Good | Bad |
 |---|---|---|---|
 | **ON** | Supabase emails a confirmation link. The person cannot log in with the password until they click it. The site shows "check your email to confirm, then log in". | Nobody can register with someone else's address. | Needs working email. With **Supabase's built-in sender** (a few emails per hour, often in spam) confirmation mails are **unreliable**: people get stuck. |
-| **OFF** | The account works at once and the person continues to the profile page. | Simple, works without email. | Anyone can register with any address, including one that is not theirs (they just cannot read mail sent there). The email link login is unaffected: it still proves the address. |
+| **OFF** | The account works at once. The person returns to the originating page or continues to profile setup if needed to post an ad. | Simple, works without email. | Anyone can register with any address, including one that is not theirs (they just cannot read mail sent there). The email link login is unaffected: it still proves the address. |
 
 Recommendation:
 - **With custom SMTP (section 5): keep Confirm email ON.**
@@ -57,6 +57,12 @@ Authentication, **URL Configuration**:
   - Vercel previews: skip them, or add the exact address of one preview while you test it. Never add a bare `https://*.vercel.app/**`: any stranger's Vercel app could then receive users' login tokens.
 
 Why exact addresses with no `?query`: the allow list matches the whole address. The site never puts a query string in `redirect_to`; where to go after login is remembered in the browser instead. If a link opens the wrong page or shows a "redirect" error, this list is almost always the cause.
+
+### Returning to a page after login
+
+The header, mobile menu and account creation menu remember the current page, filters and card link. For example, signing in from `/fa/people#card-people-seyed-ali-safavi-sohi` returns to that biography. An admin can choose **ویرایش این صفحه** to edit it there. The dashboard remains a separate link.
+
+An email callback can restore the page in another tab of the same browser for up to an hour. The latest successful email request for each language and callback address sets the return page. Password resets use their own address. A new browser or device has no record of the original page. The ad posting form still asks for a complete seller profile. Run `node scripts/test-dialect-return.mjs` to check the return paths in both languages.
 
 ## 5. Sending email: why the built-in sender is limited
 Supabase's built-in sender is for testing only. It allows only a few emails per hour, may only deliver to members of your own team, and often lands in spam. That affects **sign-up confirmation, password-reset and login-link mails alike**. For real visitors, **attach your own SMTP service**. Free tiers exist at Resend and Brevo (check their current limits).
@@ -164,6 +170,8 @@ Do this on `http://localhost:3000` against a **development** Supabase project, t
 8. **Set a password after a link login**: log in with an email link, open `/en/profile`, section Password: set one. Log out and log in with email + password.
 9. **Logged out**: open a board in a private window: you can read everything; the form is replaced by "To post an ad, log in first". After logging in you come back to that board.
 10. Check the **Redirect URLs** if any link fails (section 4). Links are single-use and expire; request a new one.
+11. **Return to a card.** Sign in from `/fa/people#card-people-seyed-ali-safavi-sohi` in the mobile menu. Check that the same biography stays in view even with an incomplete profile. Repeat from the desktop header in English. A regular reader should see no editing controls.
+12. **Edit in place.** On a development site, sign in as an admin. Select **Edit this page**, change a biography, select **Done editing**, then cancel the discard prompt. Save the draft and check the first page refresh in the Network panel. It should return 200 with page data. Select **Done editing** and verify the same card remains visible.
 
 ## 9. Admin: approving and hand-inserting rows
 There is no approval step any more (migration 009): new and edited ads are live at once and you moderate afterwards. `rejected` or `removed` hides an ad; `archived` is the owner's own hide. Rows you insert by hand should set `status`, `approved_at` and `expires_at` yourself (the trigger only runs on update).

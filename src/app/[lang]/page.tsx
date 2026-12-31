@@ -332,7 +332,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   ];
 
   return (
-    <PageProvider layout={layout} data={{ page: HOME_PAGE, containers: [], cards, blocks: cardBlocks(sections), places: places.filter((p) => layout.placements[personKey(p.id) ?? `p:${p.id}`]?.alsoIn.includes(HOME_PAGE)) }}>
+    <PageProvider lang={lang} layout={layout} data={{ page: HOME_PAGE, containers: [], cards, blocks: cardBlocks(sections), places: places.filter((p) => layout.placements[personKey(p.id) ?? `p:${p.id}`]?.alsoIn.includes(HOME_PAGE)) }}>
       {/* URGENT NEWS: main priority, very top (renders nothing when none) */}
       <HomeUrgent lang={lang} />
       <UnitList lang={lang} list="main" units={units} />

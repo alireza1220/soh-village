@@ -6,7 +6,7 @@ import { useSession } from "@/components/use-session";
 import { authToken } from "@/lib/auth";
 import { postJson } from "@/components/listing-api";
 import { isComplete, type Profile } from "@/lib/profile";
-import { isDialectContribution, peekNext, profileHref, safeNext, takeNext } from "@/lib/return-to";
+import { canResumePage, peekNext, profileHref, safeNext, takeNext } from "@/lib/return-to";
 import type { Locale } from "@/lib/i18n";
 
 export type ProfileStatus = "off" | "loading" | "none" | "ready" | "error";
@@ -116,15 +116,14 @@ export function useProfile(): UseProfile {
   return { status, profile, complete: status === "ready", reload, set };
 }
 
-/** A dialect contribution can resume immediately, including after an email link or password reset. */
+/** Email callbacks already resolved their destination. A bare password login
+ * must not resume a different tab's pending action. */
 export function afterLoginHref(lang: Locale, complete: boolean, nextParam: string | null | undefined): string {
   const next = safeNext(nextParam);
-  const remembered = peekNext();
-  const dialect = isDialectContribution(next ?? remembered);
-  if (!complete && !dialect) return profileHref(lang, next ?? undefined);
+  if (!complete && !canResumePage(next)) return profileHref(lang, next ?? undefined);
   // Login links save the same destination in the URL and storage. Don't replay it on a later login.
-  if (dialect && next && next === remembered) takeNext();
-  return next ?? takeNext() ?? `/${lang}/my`;
+  if (next && next === peekNext()) takeNext();
+  return next ?? `/${lang}/my`;
 }
 
 const noop = () => () => {};
