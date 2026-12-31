@@ -9,6 +9,7 @@ import { KeepHashInView } from "@/components/keep-hash-in-view";
 import { Arrow } from "@/components/icons";
 import { VillageMap } from "@/components/map";
 import { PhotoFrame } from "@/components/photo-frame";
+import { HeroSlides } from "@/components/home/hero-slides";
 import { HomeHighlights } from "@/components/home/highlights";
 import { LatestAds } from "@/components/home/latest-ads";
 import { HomeFeatured } from "@/components/news/home-featured";
@@ -17,7 +18,7 @@ import { HomeNews } from "@/components/news/home-news";
 import { HomeUrgent } from "@/components/news/home-urgent";
 import { SectionMark } from "@/components/section-mark";
 import {
-  entriesLabel, entryCount, findCard, hc, photoOf, planCards, yearRows,
+  entriesLabel, entryCount, findCard, hc, heroFiles, photoOf, planCards, yearRows,
 } from "@/lib/home-content";
 import { hasLocale, type L } from "@/lib/i18n";
 import { illustrationFor, illustrationSrc } from "@/lib/illustrations";
@@ -57,8 +58,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const navItems = resolveNav(lang).flatMap((g) => g.items);
   const quick = QUICK.flatMap((slug) => navItems.find((i) => i.slug === slug) ?? []);
 
-  // Only photos registered in photos.ts, so credit and licence are always known.
-  const opening = photoOf("soh-caravanserai.jpg");
+  // Shown in the big picture when no uploaded photo can be: photos registered in photos.ts, so credit and licence are always known.
+  const heroFallback = heroFiles.flatMap((f) => photoOf(f) ?? []);
 
   // Discover cards: History, Sights, Traditions. History and Traditions use illustrations, so the hero photo is not repeated.
   const exploreCards = [
@@ -74,6 +75,12 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   });
 
   const { layout, places } = await getSiteSnapshot();
+  // Names for the big picture, when a photo's caption has no short first line.
+  const sectionTitles: Record<string, string> = { village: lang === "fa" ? "روستا" : "The village", ...Object.fromEntries(sections.map((s) => [s.slug, s.title[lang]])) };
+  const cardTitles = Object.fromEntries([
+    ...sections.flatMap((s) => codeCards(s.slug, s.blocks).map((c) => [c.key, (c.card.label ?? c.card.title)[lang]] as const)),
+    ...places.map((p) => [`p:${p.id}`, (lang === "fa" ? p.titleFa || p.titleEn : p.titleEn || p.titleFa)] as const),
+  ]);
   // Cards an admin ticked for the home page.
   const cards: CodeCard[] = sections.flatMap((from) => codeCards(from.slug, from.blocks)
     .filter((c) => layout.placements[c.key]?.alsoIn.includes(HOME_PAGE))
@@ -106,6 +113,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     { key: "home/_intro", name: PART.intro, kind: "node", node: (
       <section className="on-dark hm-intro" aria-labelledby="hm-intro-title">
         <div className="wrap hm-intro__grid">
+          <HeroSlides lang={lang} cardTitles={cardTitles} sectionTitles={sectionTitles} fallback={heroFallback} />
           <div className="hm-intro__text">
             <h1 id="hm-intro-title">{T.headline[lang]}</h1>
             <p>{T.lead[lang]}</p>
@@ -115,12 +123,6 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             </div>
             <Link href={href("contribute")} className="hm-intro__share">{T.share[lang]} <Arrow /></Link>
           </div>
-          {opening && (
-            <div className="hm-intro__photo">
-              <PhotoFrame src={`/photos/${opening.file}`} optimize alt={opening.alt[lang]} sizes="(max-width: 899px) 100vw, 560px" lazy={false} />
-              <p className="hm-intro__credit"><Credit p={opening} lang={lang} light /></p>
-            </div>
-          )}
         </div>
       </section>
     ) },

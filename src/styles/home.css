@@ -9,18 +9,45 @@
 .hm-credit .photo-credit { opacity: 1; }
 .hm-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-block-start: 32px; }
 
-/* Opening: words on solid teal, the photo beside them (below them on phones). */
-.hm-intro__grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); padding-block: 28px 32px; }
+/* Opening: one large photo with its words on it, then the site's headline. On solid teal. */
+.hm-intro__grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); padding-block: 16px 32px; }
 .hm-intro__text { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 .hm-intro__text h1 { margin: 0; font-size: clamp(30px, 4vw, 48px); line-height: 1.3; text-wrap: balance; }
-.hm-intro__text p { margin: 0; max-width: 520px; font-size: 17px; line-height: 1.7; color: var(--on-panel); }
+.hm-intro__text p { margin: 0; max-width: 620px; font-size: 17px; line-height: 1.7; color: var(--on-panel); }
 .hm-intro__buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 .hm-intro__share { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--on-panel); text-decoration: underline; text-underline-offset: 3px; }
-.hm-intro__photo { min-width: 0; }
-.hm-intro__photo .pf { aspect-ratio: 1024 / 601; }
-.hm-intro__credit { margin: 8px 0 0; font-size: 14px; }
+
+/* The height is fixed, so nothing moves when the photos arrive or change. */
+.hm-hero { position: relative; min-width: 0; height: clamp(440px, 72vh, 700px); overflow: hidden; background: color-mix(in srgb, var(--scrim) 40%, transparent); }
+.hm-hero__slide { position: absolute; inset: 0; animation: hm-hero-in .7s ease both; }
+@keyframes hm-hero-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hm-hero__slide { animation: none; } }
+.hm-hero .hm-hero__img { width: 100%; height: 100%; aspect-ratio: auto; }
+.hm-hero__words { position: absolute; z-index: 2; inset-inline: 0; inset-block-end: 0; display: flex; flex-direction: column; gap: 8px; padding: 72px 20px 16px; color: var(--white); background: linear-gradient(to top, color-mix(in srgb, var(--scrim) 90%, transparent) 40%, color-mix(in srgb, var(--scrim) 60%, transparent) 72%, transparent); }
+.hm-hero__title { margin: 0; font-weight: 700; max-width: 800px; font-size: clamp(22px, 3vw, 34px); line-height: 1.45; color: var(--white); }
+.hm-hero__text { margin: 0; max-width: 760px; font-size: 16px; line-height: 1.8; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.hm-hero__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.hm-hero__more { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--white); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.hm-hero__credit { font-size: 13px; opacity: .85; }
+.hm-hero__controls { position: absolute; z-index: 3; inset-block-start: 10px; inset-inline-end: 10px; display: flex; gap: 8px; }
+.hm-hero__controls button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); cursor: pointer; }
+.hm-hero__controls button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.hm-hero__chev { width: 10px; height: 10px; border-block-start: 2px solid; border-inline-end: 2px solid; }
+.hm-hero__chev--next { rotate: 45deg; margin-inline-end: 4px; }
+.hm-hero__chev--prev { rotate: -135deg; margin-inline-start: 4px; }
+[dir="rtl"] .hm-hero__chev--next { rotate: -45deg; }
+[dir="rtl"] .hm-hero__chev--prev { rotate: 135deg; }
+.hm-hero__pause { width: 12px; height: 14px; border-inline: 4px solid; }
+.hm-hero__play { width: 0; height: 0; margin-left: 3px; border-block: 8px solid transparent; border-left: 12px solid; }
+/* Phones: the photo sits at the top of the box and its words below it, over the blurred fill. */
+@media (max-width: 699px) {
+  .hm-hero { height: 460px; margin-inline: calc(var(--gutter) * -1); }
+  .hm-hero .pf > .pf__img { object-position: 50% 0; }
+  .hm-hero__words { padding-inline: 16px; }
+  .hm-hero__text { -webkit-line-clamp: 3; }
+}
 @media (min-width: 900px) {
-  .hm-intro__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; padding-block: 48px; }
+  .hm-intro__grid { gap: 32px; padding-block: 24px 48px; }
 }
 
 /* Quick links */

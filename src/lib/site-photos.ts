@@ -94,11 +94,11 @@ const clipText = (v: unknown) =>
   typeof v === "string"
     ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").replace(/[\u202a-\u202e\u2066-\u2069\ufeff]/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim()
     : "";
-/** A caption as one plain line for alt text: Markdown marks removed, first 125 characters. */
-export function captionAlt(md: string): string {
+/** A caption as one plain line for alt text: Markdown marks removed, first `max` (125) characters. */
+export function captionAlt(md: string, max = 125): string {
   const t = md
     .replace(/<[^>]*>/g, " ").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, "").replace(/(\*\*|__|~~|[*_`])/g, "").replace(/\s+/g, " ").trim();
-  return t.length > 125 ? `${t.slice(0, 124).trimEnd()}…` : t;
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }
 const has = (b: Record<string, unknown>, k: string) => b[k] !== undefined;
 const dim = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 6000;

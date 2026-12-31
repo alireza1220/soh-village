@@ -38,14 +38,20 @@ function fetchPhotos(sb: { url: string; anon: string }): Promise<SitePhoto[]> {
 /** Tells every component showing site photos to fetch them again. */
 export const reloadSitePhotos = () => { try { window.dispatchEvent(new Event(EVENT)); } catch { /* ignore */ } };
 
+const NONE: SitePhoto[] = [];
 /** Uploaded photos, oldest first. [] while loading, on error, and when Supabase is not configured (the static photos still show). */
 export function useSitePhotos(): SitePhoto[] {
-  const [rows, setRows] = useState<SitePhoto[]>([]);
+  return useLoadedSitePhotos() ?? NONE;
+}
+
+/** The same, but null while the first answer is still on the way (an error or no Supabase answers []). */
+export function useLoadedSitePhotos(): SitePhoto[] | null {
+  const [rows, setRows] = useState<SitePhoto[] | null>(null);
   useEffect(() => {
     const sb = publicSupabase();
-    if (!sb) return;
+    if (!sb) { queueMicrotask(() => setRows(NONE)); return; }
     let alive = true;
-    const run = () => { fetchPhotos(sb).then((r) => { if (alive) setRows(r); }).catch(() => {}); };
+    const run = () => { fetchPhotos(sb).then((r) => { if (alive) setRows(r); }).catch(() => { if (alive) setRows((old) => old ?? NONE); }); };
     run();
     window.addEventListener(EVENT, run);
     return () => { alive = false; window.removeEventListener(EVENT, run); };
