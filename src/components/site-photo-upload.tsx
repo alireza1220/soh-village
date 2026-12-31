@@ -1,6 +1,7 @@
 "use client";
 // Admin-only form: upload one photo for a section (for a "photo needed" box, or as an extra photo). Shown only to admins.
 import { useId, useRef, useState, type FormEvent } from "react";
+import { useCardDraft } from "./arrange/card-drafts";
 import type { Locale } from "@/lib/i18n";
 import { adminCall } from "@/components/admin/admin-api";
 import { errorText, photoErrorText } from "@/lib/api-errors";
@@ -24,6 +25,7 @@ const T = {
   sets: { fa: "می‌توانید چند عکس را با هم انتخاب کنید (زاویه‌های مختلف یک رویداد): در صفحه یک کارت با یک زیرنویس می‌شوند، ولی در گالری هر عکس جداگانه دیده می‌شود.", en: "You can pick several photos at once (different angles of one event): on the page they become one card with one caption, but the gallery shows each photo on its own." },
   hint: { fa: "عکس در مرورگر کوچک می‌شود و مکان و مشخصات دوربین از آن پاک می‌شود. اگر انسان‌ها، به‌ویژه کودکان، در عکس‌اند اول اجازه بگیرید.", en: "The photo is shrunk in the browser, and location and camera details are removed. Ask before showing people, especially children." },
   send: { fa: "بارگذاری", en: "Upload" },
+  discard: { fa: "پاک کردن پیش‌نویس عکس", en: "Discard photo draft" },
   sending: { fa: "در حال بارگذاری…", en: "Uploading…" },
   done: { fa: "عکس بارگذاری شد و همین حالا دیده می‌شود.", en: "Photo uploaded. It shows now." },
   pick: { fa: "یک عکس انتخاب کنید.", en: "Choose a photo." },
@@ -41,6 +43,8 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
   const fileRef = useRef<HTMLInputElement>(null);
   const [credit, setCredit] = useState(() => { try { return localStorage.getItem("soh.photoCredit") ?? ""; } catch { return ""; } });
   const [license, setLicense] = useState(DEFAULT_LICENSE);
+  const [defaults, setDefaults] = useState({ credit, license });
+  const [hasFiles, setHasFiles] = useState(false);
   const [capFa, setCapFa] = useState("");
   const [capEn, setCapEn] = useState("");
   const [own, setOwn] = useState(false);
@@ -50,6 +54,18 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
   const [ok, setOk] = useState("");
   const [progress, setProgress] = useState("");
   const setRef = useRef<string | null>(null); // the set a partly failed upload already started, so a retry joins it instead of starting another
+  const pending = section === "people" && !!(placeKey || groupId) &&
+    (busy || hasFiles || own || !!capFa || !!capEn || categories.length > 0 || credit !== defaults.credit || license !== defaults.license);
+
+  useCardDraft(pending);
+
+  const discard = () => {
+    if (fileRef.current) fileRef.current.value = "";
+    setRef.current = null;
+    setHasFiles(false); setCapFa(""); setCapEn(""); setOwn(false); setCategories([]);
+    setCredit(defaults.credit); setLicense(defaults.license);
+    setErr(""); setOk("");
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -77,9 +93,10 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
           fileRef.current.files = dt.files;
         }
       }
+      setHasFiles(kept.length > 0);
       if (kept.length) return;
       setRef.current = null;
-      if (saved > 0) { setOk(T.done[lang]); setCapFa(""); setCapEn(""); setOwn(false); setCategories([]); }
+      if (saved > 0) { setDefaults({ credit, license }); setOk(T.done[lang]); setCapFa(""); setCapEn(""); setOwn(false); setCategories([]); }
     };
     // The chosen categories hold the set, so one call once its first photo is in.
     const categorise = async () => {
@@ -149,7 +166,7 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
       <form className="pg-add__form adm" onSubmit={submit} noValidate>
         <div className="field">
           <label className="label" htmlFor={`${uid}-f`}>{T.file[lang]}</label>
-          <input id={`${uid}-f`} ref={fileRef} className="input" type="file" accept="image/*" multiple disabled={busy} aria-describedby={`${uid}-h`} />
+          <input id={`${uid}-f`} ref={fileRef} className="input" type="file" accept="image/*" multiple disabled={busy} aria-describedby={`${uid}-h`} onChange={(e) => setHasFiles(!!e.target.files?.length)} />
           <span id={`${uid}-h`} className="field-hint">{T.hint[lang]} {!groupId && T.sets[lang]}</span>
         </div>
         {!groupId && <>
@@ -174,6 +191,7 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
         </>}
         <label className="pg-add__own"><input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} disabled={busy} /> <span>{T.own[lang]}</span></label>
         <button type="submit" className="btn btn--primary" disabled={busy || (!groupId && !credit.trim())}>{busy ? `${T.sending[lang]} ${progress}` : T.send[lang]}</button>
+        {pending && !busy && <button type="button" className="btn btn--ghost" onClick={discard}>{T.discard[lang]}</button>}
         {err && <p className="adm-msg adm-msg--bad adm-msg--lines" role="alert">{err}</p>}
         <p className="adm-msg" role="status" aria-live="polite">{ok}</p>
       </form>

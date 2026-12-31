@@ -2,9 +2,10 @@
 // The arrangeable parts of a page: blocks (UnitList, PageBlock), cards (CardList) and "on this page" (PageToc).
 // The server renders each piece; here they are put in the saved order, hidden ones left out (admins see them dimmed).
 import { Chevron } from "@/components/icons";
-import { createContext, Fragment, useContext, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useId, type ReactNode } from "react";
 import "@/styles/pages.css";
-import { PlaceAdmin, PlaceBody } from "@/components/section-places";
+import { personKey } from "@/lib/people-cards";
+import { PeopleTools, PlaceAdmin, PlaceBody } from "@/components/section-places";
 import type { L, Locale } from "@/lib/i18n";
 import { placeKeyOf } from "@/lib/place-keys";
 import { anchorOf, applyOrder, arrangeCards, isHiddenOn, isOnPage, moveCard, swapped, type Layout } from "@/lib/site-layout";
@@ -13,10 +14,11 @@ import { usePhotoPlaces } from "@/lib/use-photo-places";
 import { CardScope, LayoutSeed, useSiteLayout } from "@/lib/use-site-layout";
 import { useSitePlaces } from "@/lib/use-site-places";
 import { CategoryPhotos, useCategoryPhotos } from "@/components/category-photos";
+import { CardDrafts, usePendingDrafts } from "./card-drafts";
 import { CardPlaces, HiddenMark, HideButton, MoveButtons, ShareButton, useIsAdmin, useLayoutSave } from "./tools";
 
 /** A card written in the code that belongs on this page or could: its own section's, or one ticked for this page. */
-export type CodeCard = { key: string; home: string; native: string | null; title: L; plain: boolean; node: ReactNode };
+export type CodeCard = { key: string; home: string; native: string | null; title: L; plain: boolean; person?: SitePlace; node: ReactNode };
 type AnyCard = { key: string; home: string; native: string | null; title: L; plain: boolean; node?: ReactNode; place?: SitePlace };
 export type PageData = {
   page: string;
@@ -50,10 +52,17 @@ function usePageCards(units: string[] = []) {
   const all = useSitePlaces(data.places);
   const { page } = data;
   const fallback = `${page}/_places`;
-  const own = data.cards.filter((c) => isOnPage(layout, c.key, c.home, page));
+  const titles = (p: SitePlace) => ({ fa: placeTitle(p, "fa"), en: placeTitle(p, "en") });
+  const own: AnyCard[] = data.cards.filter(c => isOnPage(layout, c.key, c.home, page)).map(c => {
+    const original = c.person;
+    if (!original) return c;
+    const place = all.find(p => p.id === original.id) ?? original;
+    return { ...c, title: titles(place), place };
+  });
   const places: AnyCard[] = all
+    .filter(p => !personKey(p.id))
     .filter((p) => (p.section === page ? !data.noOwnPlaces : isOnPage(layout, placeKeyOf(p.id), p.section, page)))
-    .map((p) => ({ key: placeKeyOf(p.id), home: p.section, native: null, title: { fa: placeTitle(p, "fa"), en: placeTitle(p, "en") }, plain: false, place: p }));
+    .map((p) => ({ key: placeKeyOf(p.id), home: p.section, native: null, title: titles(p), plain: false, place: p }));
   const shown = [...own, ...places].filter((c) => admin || !isHiddenOn(layout, c.key, page));
   const containers = data.containers.includes(fallback) ? data.containers : [...data.containers, fallback];
   return {
@@ -64,6 +73,29 @@ function usePageCards(units: string[] = []) {
   };
 }
 
+type CardMove = ReturnType<typeof moveCard>;
+
+/** Moving between lists remounts the card, including closed editors and selected files.
+ * A move within one list keeps the same keyed component and its drafts. */
+function CardMoves({ lang, name, up, down, save }: {
+  lang: Locale; name: string; up: CardMove; down: CardMove; save: ReturnType<typeof useLayoutSave>;
+}) {
+  const hint = useId();
+  const pending = usePendingDrafts();
+  // A cross-group move writes both the source and the destination list.
+  const blocked = (move: CardMove) => pending && !!move && Object.keys(move).length > 1;
+  const action = (move: CardMove) => !move || blocked(move) ? null : () => void save.order(move);
+  const showHint = blocked(up) || blocked(down);
+  return (
+    <div className="pg-tools" role="group" aria-label={lang === "fa" ? `جابه‌جایی ${name}` : `Move ${name}`} aria-describedby={showHint ? hint : undefined}>
+      <MoveButtons lang={lang} saving={save.saving} name={name} up={action(up)} down={action(down)} />
+      {showHint && <span id={hint} className="field-hint" role="status">{lang === "fa"
+        ? "برای جابه‌جایی کارت به گروه دیگر، ابتدا تغییرات را ذخیره یا پاک کنید و تا پایان بارگذاری عکس‌ها صبر کنید."
+        : "To move this card to another group, save or discard its drafts and wait for any uploads to finish."}</span>}
+    </div>
+  );
+}
+
 function CardList({ lang, block, units }: { lang: Locale; block: string; units?: string[] }) {
   const { page, admin, layout, lists, order } = usePageCards(units);
   const save = useLayoutSave(lang);
@@ -72,13 +104,13 @@ function CardList({ lang, block, units }: { lang: Locale; block: string; units?:
   return (
     <>
       {save.err && <p className="adm-msg adm-msg--bad" role="alert">{save.err}</p>}
-      <div className="pg-cards">
+      <div className="pg-cards" aria-busy={save.saving}>
         {list.map((c) => {
           const hidden = isHiddenOn(layout, c.key, page);
           const name = c.title[lang];
           const up = moveCard(lists, order, block, c.key, -1);
           const down = moveCard(lists, order, block, c.key, 1);
-          return (
+          const card = (
             <article key={c.key} id={anchorOf(c.key)} className={`pg-card${c.plain ? " pg-card--plain" : ""}`}>
               {admin && (hidden || c.home !== page) && (
                 <p className="pg-marks">
@@ -86,26 +118,26 @@ function CardList({ lang, block, units }: { lang: Locale; block: string; units?:
                   {c.home !== page && <span className="chip">{lang === "fa" ? "از صفحه‌ی " : "From "}{nameOf(c.home)[lang]}</span>}
                 </p>
               )}
-              <div className={hidden ? "pg-dim" : undefined}>{c.place ? <PlaceBody place={c.place} lang={lang} /> : c.node}</div>
+              <div className={hidden ? "pg-dim" : undefined}>{c.place ? <PlaceBody place={c.place} lang={lang} cardKey={c.key} /> : c.node}</div>
+              {admin && c.place && c.home === "people" && <PeopleTools place={c.place} lang={lang} cardKey={c.key} />}
               <ShareButton lang={lang} anchor={anchorOf(c.key)} title={name} />
               {admin && (
                 <div className="pg-tools">
-                  <HideButton of="card" lang={lang} name={name} hidden={hidden} onClick={() => void save.show(c.key, c.home, { [page]: hidden })} />
+                  <HideButton of="card" saving={save.saving} lang={lang} name={name} hidden={hidden} onClick={() => void save.show(c.key, c.home, { [page]: hidden })} />
                 </div>
               )}
               {admin && (
                 // one closed row per card; opening it also shows the card's photo tools (pages.css)
                 <details className="pg-add pg-manage">
                   <summary>{lang === "fa" ? "مدیریت کارت (مدیر)" : "Manage card (admin)"}<span className="sr-only">: {name}</span></summary>
-                  <div className="pg-tools">
-                    <MoveButtons lang={lang} name={name} up={up && (() => void save.order(up))} down={down && (() => void save.order(down))} />
-                  </div>
+                  <CardMoves lang={lang} name={name} up={up} down={down} save={save} />
                   <CardPlaces lang={lang} cardKey={c.key} home={c.home} />
-                  {c.place && <PlaceAdmin place={c.place} lang={lang} />}
+                  {c.place && !personKey(c.place.id) && <PlaceAdmin place={c.place} lang={lang} />}
                 </details>
               )}
             </article>
           );
+          return admin && c.home === "people" ? <CardDrafts key={c.key}>{card}</CardDrafts> : card;
         })}
       </div>
     </>
@@ -215,7 +247,7 @@ export function PageToc({ lang, units, media }: { lang: Locale; units: UnitItem[
     if (u.kind === "media") { groups.push({ items: [media] }); continue; }
     if (u.kind !== "cards" && u.kind !== "places") continue;
     const items = (lists.get(u.key) ?? [])
-      .filter((c) => !isHiddenOn(layout, c.key, page) && !(u.kind === "places" && c.place))
+      .filter((c) => !isHiddenOn(layout, c.key, page) && !(u.kind === "places" && c.place && c.home !== "people"))
       .map((c) => ({ id: anchorOf(c.key), title: c.title }));
     if (!items.length) continue;
     cards += items.length;

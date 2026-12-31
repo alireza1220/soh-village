@@ -47,8 +47,11 @@ export function blockOf(layout: Layout, key: string, home: string, codeBlock?: s
 }
 /** Every page visitors can see the card on, its own page first. Empty = hidden everywhere. */
 export function visiblePages(layout: Layout, key: string, home: string, codeBlock?: string): string[] {
-  const own = !isHiddenOn(layout, key, home) && !isHiddenOn(layout, blockOf(layout, key, home, codeBlock), home);
-  return [...(own ? [home] : []), ...(layout.placements[key]?.alsoIn ?? []).filter((p) => p !== home && !isHiddenOn(layout, key, p))];
+  const pages = new Set([home, ...(layout.placements[key]?.alsoIn ?? [])]);
+  return [...pages].filter(page => {
+    const block = page === HOME_PAGE ? "home/_highlights" : blockOf(layout, key, page, page === home ? codeBlock : undefined);
+    return !isHiddenOn(layout, key, page) && !isHiddenOn(layout, block, page);
+  });
 }
 /** May a visitor see, on `page`, a photo that belongs to this card? Not when the card is hidden there, or hidden everywhere. */
 export const cardPhotoAllowed = (layout: Layout, cardKey: string, home: string, page: string, codeBlock?: string): boolean =>

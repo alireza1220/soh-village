@@ -223,10 +223,38 @@ export const sections: Section[] = [
             title: { fa: "سید علی صفوی سُهی", en: "Seyed Ali Safavi Sohi" },
             fa: "سید علی صفوی سُهی",
             text: {
-              fa: "متولد ۷ مرداد ۱۳۱۹، فرمانده گردان تانک ۲۹۳ در آغاز جنگ ایران و عراق. ۱۱ مرداد ۱۳۶۲ بر اثر ترکش کشته شد. پدر: سید موسی صفوی. پلی در تهران نام او را دارد. محل شهادت: فکه یا جنگل عمق.",
-              en: "Born 29 July 1940. Commanded the 293rd tank battalion at the start of the Iran-Iraq war. Killed by shrapnel 2 August 1983. Father: Seyed Musa Safavi. A Tehran bridge bears his name. Place of death: Fakkeh or Jangal-e Amqar.",
+              fa: `شهید سید علی صفوی سُهی (۷ مرداد ۱۳۱۹ تا ۱۱ مرداد ۱۳۶۲) از فرماندهان زرهی نیروی زمینی ارتش ایران در جنگ ایران و عراق بود. به‌خاطر نقشش در نبرد تنگهٔ رقابیه، او را «فاتح تنگهٔ رقابیه» خوانده‌اند.
+
+**زندگی و تحصیلات**
+
+در زندگی‌نامهٔ ارسالی، روستای سُه در استان اصفهان زادگاه او معرفی شده است. پس از درگذشت پدرش، سید موسی صفوی، مادر و عمه‌اش سرپرستی او را به عهده گرفتند. در میمه و اصفهان درس خواند و سال ۱۳۴۲ وارد دانشکدهٔ افسری شد. دوره‌های رنجر، چتربازی و زرهی را گذراند و بعدها دورهٔ فرماندهی و ستاد (دافوس) را به پایان رساند.
+
+به نقاشی، ادبیات، فلسفه و تفسیر قرآن علاقه داشت. در کتاب‌هایش تاریخ خرید و زمان مطالعه‌شان را یادداشت می‌کرد.
+
+**مسئولیت‌ها و سال‌های جنگ**
+
+در آغاز جنگ فرمانده گردان ۲۹۳ تانک بود. سپس فرماندهی تیپی از لشکر ۹۲ زرهی اهواز را بر عهده گرفت و در لشکر ۱۶ زرهی قزوین خدمت کرد. در عملیات‌های طریق‌القدس، فتح‌المبین و بیت‌المقدس حضور داشت.
+
+**شهادت**
+
+در ۴۳ سالگی هنگام مأموریت بر اثر اصابت ترکش به شهادت رسید. [ویکی‌پدیای فارسی](https://fa.wikipedia.org/wiki/علی_صفوی) او را فرمانده لشکر ۱۶ می‌خواند و محل شهادتش را در مأموریت شناسایی، منطقهٔ فکه می‌داند. [گزارش خبرآنلاین](https://www.sarkhat.com/fa/group/fcyswz/) از او به‌عنوان جانشین لشکر یاد می‌کند و محل شهادت را جنگل عمقر، در شمال بستان، می‌نویسد. در منابع و یادواره‌ها از درجات متفاوتی مانند سرهنگ، سرتیپ و سرلشکر یاد شده است. پلی در تهران نام او را دارد.`,
+              en: `Seyed Ali Safavi Sohi (29 July 1940 – 2 August 1983) was an armoured forces officer in the Iranian Army during the Iran–Iraq War. His role in the fighting at Reqabiyeh Pass earned him the name “Conqueror of Reqabiyeh Pass”.
+
+**Early life and education**
+
+The biography contributed to this site names Soh in Isfahan Province as his birthplace. His mother and aunt raised him after his father, Seyed Musa Safavi, died. He attended school in Meymeh and Isfahan and entered the military academy in 1963. He completed ranger, parachute and armoured warfare training and later attended the Command and Staff College.
+
+He enjoyed painting and reading literature, philosophy and Quranic commentary. In his books he noted when he bought them and when he read them.
+
+**Military service**
+
+He commanded the 293rd Tank Battalion at the start of the war, then led a brigade of the 92nd Armoured Division in Ahvaz and served with the 16th Armoured Division in Qazvin. His campaigns included Tariq al-Qods, Fath ol-Mobin and Beit ol-Moqaddas.
+
+**Death and remembrance**
+
+He died from shrapnel wounds while on duty at the age of 43. [Persian Wikipedia](https://fa.wikipedia.org/wiki/علی_صفوی) describes him as commander of the 16th Division and places his death on a reconnaissance mission near Fakkeh. [Khabar Online](https://www.sarkhat.com/fa/group/fcyswz/) describes him as deputy commander and places his death in Amqar Forest, north of Bostan. Published accounts and memorials give different ranks, including colonel, brigadier general and major general. A bridge in Tehran bears his name.`,
             },
-            source: "FA Wikipedia, Khabar Foori (Mar 2021)",
+            source: "Contributed biography, Persian Wikipedia and Khabar Online",
           },
           {
             title: { fa: "میرزا بهرام صفوی", en: "Mirza Bahram Safavi" },

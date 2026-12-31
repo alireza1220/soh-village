@@ -548,10 +548,12 @@ async function rest(req, res, url) {
         if (row.user_id && ![...users.values()].some((u) => u.id === row.user_id)) return send(res, 409, { code: "23503", message: "violates foreign key constraint: auth.users" });
         out.push(row);
       } else if (table === "site_places") {
-        const row = { title_fa: "", title_en: "", text_fa: "", text_en: "", status: null, source: null, author_id: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now, updated_at: now };
+        const dup = db.site_places.find((x) => x.id === it.id);
+        if (dup && (!prefer.includes("resolution=merge-duplicates") || sp.get("on_conflict") !== "id")) return send(res, 409, { code: "23505", message: "duplicate site_places id" });
+        const row = { id: randomUUID(), title_fa: "", title_en: "", text_fa: "", text_en: "", status: null, source: null, author_id: null, created_at: now, ...dup, ...it, updated_at: now };
         const bad = validSitePlace(row);
         if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
-        out.push(row);
+        out.push(dup ? Object.assign(dup, row) : row);
       } else if (table === "playground_pages") {
         const row = { title: "", body: "", lang: "fa", author_id: null, author_name: "", ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now, updated_at: now };
         const bad = validPage(row);

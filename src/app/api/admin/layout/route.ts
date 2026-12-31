@@ -2,6 +2,7 @@ import { revalidateTag } from "next/cache";
 import { adminGate } from "@/lib/admin-server";
 import { failure, json, sbHeaders, UUID, type Row, type Sb } from "@/lib/server-guard";
 import { sectionBySlug, sections } from "@/lib/site";
+import { isPersonAlias } from "@/lib/people-cards";
 import { applyShow, BLOCK_KEY_RE, categoriesOf, categoryList, codeCards, exchanged, HOME_PAGE, HOME_PARTS, isCategoryList, isItemKey, LAYOUT_TAG, LIST_KEY_RE, ORDER_ENTRY_RE, ORDER_MAX, PAGE_PARTS, sectionUnits, withMember } from "@/lib/site-layout";
 
 // POST /api/admin/layout  (admins only; login or ADMIN_API_KEY)  hide / show elsewhere / move on section pages (see src/lib/site-layout.ts).
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
   const done = (body: object) => { revalidateTag(LAYOUT_TAG, { expire: 0 }); return json({ ok: true, ...body }); };
   try {
     if (b.action === "show") {
-      if (!isItemKey(b.key)) return json({ error: "bad_fields" }, 400);
+      if (!isItemKey(b.key) || isPersonAlias(b.key)) return json({ error: "bad_fields" }, 400);
       const key = b.key;
       const changes = b.changes;
       if (!changes || typeof changes !== "object" || Array.isArray(changes)) return json({ error: "bad_fields" }, 400);
@@ -103,7 +104,8 @@ export async function POST(req: Request) {
       if (!lists || typeof lists !== "object" || Array.isArray(lists)) return json({ error: "bad_fields" }, 400);
       const entries = Object.entries(lists as Record<string, unknown>);
       const ok = entries.length >= 1 && entries.length <= 4 && entries.every(([list, keys]) =>
-        LIST_KEY_RE.test(list) && !isCategoryList(list) && Array.isArray(keys) && keys.length <= ORDER_MAX && keys.every((k) => typeof k === "string" && ORDER_ENTRY_RE.test(k)) && new Set(keys).size === keys.length);
+        LIST_KEY_RE.test(list) && !isCategoryList(list) && !isPersonAlias(list.split("|")[1]) &&
+        Array.isArray(keys) && keys.length <= ORDER_MAX && keys.every((k) => typeof k === "string" && ORDER_ENTRY_RE.test(k) && !isPersonAlias(k)) && new Set(keys).size === keys.length);
       if (!ok) return json({ error: "bad_fields" }, 400);
       const rows = entries.map(([list_key, keys]) => ({ list_key, keys, updated_at: new Date().toISOString() }));
       const res = await fetch(`${sb.url}/rest/v1/site_orders?on_conflict=list_key`, { method: "POST", headers: upsert, body: JSON.stringify(rows), cache: "no-store" });

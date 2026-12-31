@@ -1,10 +1,11 @@
+import { personKey } from "@/lib/people-cards";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import "@/styles/home.css";
 import "@/styles/news.css";
 import { Credit } from "@/components/credit";
 import { PageProvider, UnitList, type CodeCard, type UnitItem } from "@/components/arrange/page";
-import { CardBody, isPlainList } from "@/components/blocks";
+import { pageCard } from "@/components/blocks";
 import { KeepHashInView } from "@/components/keep-hash-in-view";
 import { Arrow } from "@/components/icons";
 import { VillageMap } from "@/components/map";
@@ -79,15 +80,12 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const sectionTitles: Record<string, string> = { village: lang === "fa" ? "روستا" : "The village", ...Object.fromEntries(sections.map((s) => [s.slug, s.title[lang]])) };
   const cardTitles = Object.fromEntries([
     ...sections.flatMap((s) => codeCards(s.slug, s.blocks).map((c) => [c.key, (c.card.label ?? c.card.title)[lang]] as const)),
-    ...places.map((p) => [`p:${p.id}`, (lang === "fa" ? p.titleFa || p.titleEn : p.titleEn || p.titleFa)] as const),
+    ...places.map((p) => [personKey(p.id) ?? `p:${p.id}`, (lang === "fa" ? p.titleFa || p.titleEn : p.titleEn || p.titleFa)] as const),
   ]);
   // Cards an admin ticked for the home page.
   const cards: CodeCard[] = sections.flatMap((from) => codeCards(from.slug, from.blocks)
     .filter((c) => layout.placements[c.key]?.alsoIn.includes(HOME_PAGE))
-    .map(({ key, unit, card }) => ({
-      key, home: from.slug, native: null, title: card.label ?? card.title, plain: unit.source.t === "cards" && isPlainList(unit.source),
-      node: <CardBody section={from.slug} card={card} lang={lang} />,
-    })));
+    .map(c => pageCard(from.slug, HOME_PAGE, c, lang)));
   // Traditions block: the Tasua account plus three rows (text restated from existing sourced entries in site.ts).
   const tasua = findCard("traditions", "Tasua palm carrying");
   const tasuaCard = codeCards("traditions", sec("traditions")?.blocks ?? []).find((c) => c.card === tasua);
@@ -334,7 +332,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   ];
 
   return (
-    <PageProvider layout={layout} data={{ page: HOME_PAGE, containers: [], cards, blocks: cardBlocks(sections), places: places.filter((p) => layout.placements[`p:${p.id}`]?.alsoIn.includes(HOME_PAGE)) }}>
+    <PageProvider layout={layout} data={{ page: HOME_PAGE, containers: [], cards, blocks: cardBlocks(sections), places: places.filter((p) => layout.placements[personKey(p.id) ?? `p:${p.id}`]?.alsoIn.includes(HOME_PAGE)) }}>
       {/* URGENT NEWS: main priority, very top (renders nothing when none) */}
       <HomeUrgent lang={lang} />
       <UnitList lang={lang} list="main" units={units} />

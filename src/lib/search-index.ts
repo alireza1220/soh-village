@@ -9,7 +9,9 @@ import { youtubeVideos } from "./youtube";
 import { contact, contribute, mapApproaches, mapInfo, mapRoad, mapServices, sections, siteName, sources, tagline } from "./site";
 import type { Block } from "./site";
 import { anchorOf, EMPTY_LAYOUT, HOME_PAGE, isHiddenOn, sectionUnits, visiblePages, type Layout } from "./site-layout";
-import { staticCardKey } from "./place-keys";
+import { placeKeyOf, staticCardKey } from "./place-keys";
+import { personId, personKey } from "./people-cards";
+import { placeText, placeTitle, type SitePlace } from "./site-places";
 
 // Client-side site search. No network: the index is built from the same data the pages use.
 // This module is imported lazily (dynamic import) the first time the search dialog opens, so it stays out of the main bundle.
@@ -207,11 +209,28 @@ const guidePages: { path: string; title: L; text: L }[] = [
   },
 ];
 
-function buildDrafts(features: readonly MapFeature[], layout: Layout): Draft[] {
+type Card = Extract<Block, { t: "cards" }>["items"][number];
+
+function personCard(p: SitePlace): Card {
+  return {
+    title: { fa: placeTitle(p, "fa"), en: placeTitle(p, "en") },
+    text: { fa: plainText(placeText(p, "fa")), en: plainText(placeText(p, "en")) },
+    source: p.source ?? undefined,
+  };
+}
+
+function buildDrafts(features: readonly MapFeature[], layout: Layout, places: readonly SitePlace[]): Draft[] {
   const d: Draft[] = [];
+  const people = new Map(places.filter((p) => p.section === "people").map((p) => [p.id.toLowerCase(), p]));
 
   for (const s of sections) {
     d.push({ group: "sections", path: s.slug, kind: kinds.section, title: s.title, text: s.intro, boost: 8 });
+    const addCard = (key: string, card: Card, block?: string) => {
+      const [page] = visiblePages(layout, key, s.slug, block);
+      if (page === undefined) return;
+      const path = s.slug === "people" || page !== s.slug ? `${page === HOME_PAGE ? "" : page}#${anchorOf(key)}` : page;
+      blockEntries(path, s.title, { t: "cards", items: [card] }, d);
+    };
     for (const u of sectionUnits(s.slug, s.blocks)) {
       const hidden = isHiddenOn(layout, u.key, s.slug);
       if (u.block.t !== "cards") {
@@ -220,11 +239,15 @@ function buildDrafts(features: readonly MapFeature[], layout: Layout): Draft[] {
       }
       for (const c of u.block.items) {
         const key = staticCardKey(s.slug, c.title.en);
-        const [page] = visiblePages(layout, key, s.slug, u.key);
-        if (page === undefined) continue; // hidden everywhere
-        blockEntries(s.slug, s.title, { ...u.block, items: [c] }, d);
-        // hidden on its own page but shown elsewhere: the result leads there
-        if (page !== s.slug) d[d.length - 1].path = `${page === HOME_PAGE ? "" : page}#${anchorOf(key)}`;
+        // Edits replace all searchable fields, but keep the original card's placement and anchor.
+        const id = s.slug === "people" ? personId(key) : undefined;
+        const saved = id && people.get(id);
+        addCard(key, saved ? personCard(saved) : id ? { ...c, text: { fa: plainText(c.text.fa), en: plainText(c.text.en) } } : c, u.key);
+      }
+    }
+    if (s.slug === "people") {
+      for (const p of people.values()) {
+        if (!personKey(p.id)) addCard(placeKeyOf(p.id), personCard(p));
       }
     }
   }
@@ -280,7 +303,7 @@ function buildDrafts(features: readonly MapFeature[], layout: Layout): Draft[] {
   return d;
 }
 
-/** A post's Markdown as plain words: picture captions stay, links keep their text, marks and addresses go. */
+/** Markdown as plain words: picture captions stay, links keep their text, marks and addresses go. */
 const plainText = (md: string) =>
   md
     .replace(/!?\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, "$1")
@@ -309,15 +332,23 @@ let cached: Index | null = null;
 let cachedFor: PublicPost[] | null = null;
 let cachedMap: readonly MapFeature[] | null = null;
 let cachedLayout: Layout | null = null;
+let cachedPlaces: readonly SitePlace[] | null = null;
 const NO_POSTS: PublicPost[] = [];
 const NO_FEATURES: MapFeature[] = [];
+const NO_PLACES: SitePlace[] = [];
 
-export function buildIndex(posts: PublicPost[] = NO_POSTS, features: readonly MapFeature[] = NO_FEATURES, layout: Layout = EMPTY_LAYOUT): Index {
-  if (cached && cachedFor === posts && cachedMap === features && cachedLayout === layout) return cached;
+export function buildIndex(
+  posts: PublicPost[] = NO_POSTS,
+  features: readonly MapFeature[] = NO_FEATURES,
+  layout: Layout = EMPTY_LAYOUT,
+  places: readonly SitePlace[] = NO_PLACES,
+): Index {
+  if (cached && cachedFor === posts && cachedMap === features && cachedLayout === layout && cachedPlaces === places) return cached;
   cachedLayout = layout;
   cachedFor = posts;
   cachedMap = features;
-  const entries = [...buildDrafts(features, layout), ...postDrafts(posts)].map((d, id): Entry => {
+  cachedPlaces = places;
+  const entries = [...buildDrafts(features, layout, places), ...postDrafts(posts)].map((d, id): Entry => {
     const nt = { fa: normalize(d.title.fa), en: normalize(d.title.en) };
     const nx = { fa: normalize(d.text.fa), en: normalize(d.text.en) };
     return {

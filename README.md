@@ -40,6 +40,16 @@ Admins arrange the section pages and the home page from the page itself; everyth
 - **Run `021-photo-placements.sql` again** if you ran an earlier copy of it (safe to run twice). Without these tables the pages show as written and saving answers "not set up yet". Pages read a cached copy that is expired on every save (and refreshed every minute).
 - Test: `node scripts/test-layout.mjs`.
 
+## Editing People cards
+
+On `/fa/people` or `/en/people`, sign in as an admin. **Edit name and biography** opens the Persian and English names, Markdown descriptions and source. **Add photos and captions** attaches pictures to that card. Use **Hide this card** or **Manage card** for visibility, ordering, placements and existing photo controls. **Add a person** creates a new card. As elsewhere, hiding is a display setting. Only upload photos you have permission to publish.
+
+The four original cards start with the text in `src/lib/site.ts`. Saving a biography writes an override in `site_places` under its reserved ID in `src/lib/people-cards.ts`. Keep the original English keys and IDs stable. Renaming through the editor preserves links, photos, placements and order. The originals can be hidden and restored. Additional profiles can also be deleted.
+
+The editor saves only changed fields. If another admin changed the same field, copy your draft before choosing **Discard changes** to review the latest version. This uses existing migrations 014 (cards), 017 (up to 50,000 characters per description) and 021 (layout). No new SQL or environment variables are needed.
+
+Run `node scripts/test-people-search.mjs`, `node scripts/test-placements.mjs` and `node scripts/test-layout.mjs` for search, editing, photo and layout coverage.
+
 ## Photos under categories
 The categories are the headed groups already on the section pages (tourism: Landmarks, Religious sites, Nature and walks; resources: its three link groups), `categoriesOf()` in `src/lib/site-layout.ts`. An admin ticks one or several in **Show this picture in** (under each page's name, also of other pages) or under **Category** when uploading. A picture with a category shows under that heading, no longer in that page's top photo band, and on a page it was not on before. A card's photo with a category moves from inside the card to the heading. Unticking a page hides the picture there but keeps its categories. Under the heading admins move it earlier / later or remove it from the category. Pictures without a category stay where they were.
 - **Stored** as the `site_orders` list `photos|<block key>`: the photo sets' ids, in order. No new SQL (migration 021 is enough); one row and one file per picture, never copies. A category holds a whole set (all angles of one event).

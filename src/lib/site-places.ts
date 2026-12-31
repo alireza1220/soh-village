@@ -15,7 +15,9 @@ export type SitePlace = {
 
 // POST /api/admin/site-places  (admins only; login or ADMIN_API_KEY)
 //   { action: "create", section, fields: { titleFa?, titleEn?, textFa?, textEn?, status?, source? } } -> { ok, place }   (at least one title)
-//   { action: "update", id, fields: {...} }  -> { ok, place }
+//   { action: "save-person", key, fields: {...}, expected?: {...} } -> { ok, place }   (partial edit under an original People card key)
+//   { action: "update", id, fields: {...}, expected?: {...} }  -> { ok, place }
+// The editor includes each changed field's old value in expected (empty string for null). A concurrent change returns 409 edit_conflict.
 //   { action: "delete", id }                 -> { ok }   (also deletes the photos attached to the place)
 // section is "village" or a section slug; at most SITE_PLACE_LIMITS.perSection places per section.
 export type SitePlaceError = "bad_fields" | "too_long" | "title_required";
@@ -71,6 +73,21 @@ export function sitePlaceFromRow(r: Record<string, unknown>): SitePlace {
     id: String(r.id), section: s(r.section), titleFa: s(r.title_fa), titleEn: s(r.title_en), textFa: s(r.text_fa), textEn: s(r.text_en),
     status: isPlaceStatus(r.status) ? r.status : null, source: typeof r.source === "string" && r.source ? r.source : null, createdAt: s(r.created_at),
   };
+}
+
+/** A section is capped at 100 additions but the combined public view can exceed a PostgREST page. */
+export async function readSitePlaces(read: (query: string) => Promise<Response>): Promise<SitePlace[]> {
+  const places: SitePlace[] = [];
+  const limit = 1000;
+  for (;;) {
+    const r = await read(`public_site_places?select=${SITE_PLACE_COLUMNS}&order=created_at.asc,id.asc&limit=${limit}&offset=${places.length}`);
+    if (!r.ok) throw new Error(`${r.status} public_site_places`);
+    const data: unknown = await r.json();
+    if (!Array.isArray(data)) throw new Error("Invalid places list");
+    places.push(...data.map(sitePlaceFromRow));
+    const total = Number(r.headers.get("content-range")?.split("/")[1]);
+    if (!data.length || (Number.isFinite(total) ? places.length >= total : data.length < limit)) return places;
+  }
 }
 /** Title / text in the reader's language, falling back to the other one. */
 export const placeTitle = (p: SitePlace, lang: "fa" | "en") => (lang === "fa" ? p.titleFa || p.titleEn : p.titleEn || p.titleFa);

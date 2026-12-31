@@ -6,6 +6,7 @@ import { failure, json, sbHeaders, UUID, type Row, type Sb } from "@/lib/server-
 import { sectionBySlug, sections } from "@/lib/site";
 import { listObjects, removeObjects, signUpload } from "@/lib/storage";
 import { isPlaceKey, staticCardKey } from "@/lib/place-keys";
+import { isPersonAlias } from "@/lib/people-cards";
 import { parseSitePhotoInput, GALLERY_PLACE, HOME_PLACE, SITE_PHOTO_BUCKET, SITE_PHOTO_MAX_PER_PLACE, SITE_PHOTO_MAX_PER_SECTION, SITE_PHOTO_MAX_PER_SHOT, sitePhotoFromRow, sitePhotoPath } from "@/lib/site-photos";
 
 // POST /api/admin/site-photos  (admins only; see src/lib/site-photos.ts)  photos for the "photo needed" boxes and extra photos of a section.
@@ -64,6 +65,7 @@ export async function POST(req: Request) {
         setKey = typeof head.group_id === "string" ? head.group_id : String(head.id);
         shotId = typeof head.shot_id === "string" ? head.shot_id : null;
         placeKey = typeof head.place_key === "string" ? head.place_key : null;
+        if (placeKey && isPersonAlias(placeKey)) return json({ error: "bad_fields" }, 400);
         if (Array.isArray(head.also_in) && Array.isArray(head.hidden_in)) placements = { also_in: head.also_in, hidden_in: head.hidden_in };
         const f = b.fields && typeof b.fields === "object" && !Array.isArray(b.fields) ? (b.fields as Record<string, unknown>) : {};
         // The new angle takes the set's box, captions, credit and licence; only the file and its size come from the request.
@@ -71,7 +73,7 @@ export async function POST(req: Request) {
       } else if (b.placeKey !== undefined && b.placeKey !== null) {
         // A card: one written in the code (it must exist in this section) or a place an admin added to this section. Not together with a box.
         if (b.shotId !== undefined && b.shotId !== null) return json({ error: "bad_fields" }, 400);
-        if (!isPlaceKey(b.placeKey)) return json({ error: "bad_fields" }, 400);
+        if (!isPlaceKey(b.placeKey) || isPersonAlias(b.placeKey)) return json({ error: "bad_fields" }, 400);
         if (b.placeKey.startsWith("p:")) {
           const pr = await fetch(`${sb.url}/rest/v1/site_places?select=id,section&id=eq.${b.placeKey.slice(2)}&limit=1`, { headers, cache: "no-store" });
           if (!pr.ok) return failure("admin_site_photo_place", pr);

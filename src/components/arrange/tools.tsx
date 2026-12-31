@@ -46,9 +46,11 @@ export function useLayoutSave(lang: Locale) {
   const router = useRouter();
   const [err, setErr] = useState("");
   const busy = useRef(false);
+  const [saving, setSaving] = useState(false);
   const run = async (body: Record<string, unknown>, patch: Partial<Layout>) => {
     if (busy.current) return false;
     busy.current = true;
+    setSaving(true);
     setErr("");
     patchLayout(layout, patch);
     const r = await adminCall("layout", body);
@@ -56,10 +58,11 @@ export function useLayoutSave(lang: Locale) {
     await reloadSiteLayout();
     if (r.ok) router.refresh();
     busy.current = false;
+    setSaving(false);
     return r.ok;
   };
   return {
-    layout, err,
+    layout, err, saving,
     order: (lists: Record<string, string[]>) => run({ action: "order", lists }, { orders: lists }),
     show: (key: string, home: string, changes: Record<string, boolean>) =>
       run({ action: "show", key, changes }, { placements: { [key]: applyShow(layout.placements[key], home, changes) } }),
@@ -102,26 +105,26 @@ function ToolButton({ label, name, off, onClick, children }: { label: string; na
   );
 }
 
-export function MoveButtons({ lang, name, up, down, photo }: { lang: Locale; name: string; /** null = cannot move that way */ up: (() => void) | null; down: (() => void) | null; /** orders pictures, so the words say so */ photo?: boolean }) {
+export function MoveButtons({ lang, name, up, down, photo, saving }: { saving?: boolean; lang: Locale; name: string; /** null = cannot move that way */ up: (() => void) | null; down: (() => void) | null; /** orders pictures, so the words say so */ photo?: boolean }) {
   const [first, last] = photo ? [T.earlier[lang], T.later[lang]] : [T.up[lang], T.down[lang]];
   return (
     <>
-      <ToolButton label={first} name={name} off={!up} onClick={() => up?.()}>{`↑ ${first}`}</ToolButton>
-      <ToolButton label={last} name={name} off={!down} onClick={() => down?.()}>{`↓ ${last}`}</ToolButton>
+      <ToolButton label={first} name={name} off={saving || !up} onClick={() => up?.()}>{`↑ ${first}`}</ToolButton>
+      <ToolButton label={last} name={name} off={saving || !down} onClick={() => down?.()}>{`↓ ${last}`}</ToolButton>
     </>
   );
 }
 
 /** `of` says what the button acts on. A whole section asks first: it is easy to mistake for the one card under it. */
-export function HideButton({ lang, name, hidden, onClick, of }: { lang: Locale; name: string; hidden: boolean; onClick: () => void; of?: "card" | "unit" }) {
+export function HideButton({ lang, name, hidden, onClick, of, saving }: { saving?: boolean; lang: Locale; name: string; hidden: boolean; onClick: () => void; of?: "card" | "unit" }) {
   const [ask, setAsk] = useState(false);
   const label = hidden
     ? of === "card" ? T.showCard[lang] : of === "unit" ? T.showUnit[lang] : T.show[lang]
     : of === "card" ? T.hideCard[lang] : of === "unit" ? T.hideUnit[lang] : T.hide[lang];
-  if (of !== "unit") return <ToolButton label={label} name={name} onClick={onClick} />;
+  if (of !== "unit") return <ToolButton label={label} name={name} off={saving} onClick={onClick} />;
   return (
     <>
-      <ToolButton label={label} name={name} onClick={hidden ? onClick : () => setAsk(true)} />
+      <ToolButton label={label} name={name} off={saving} onClick={hidden ? onClick : () => setAsk(true)} />
       <ConfirmDialog lang={lang} open={ask} title={T.askTitle[lang]} text={T.askText[lang]} confirmLabel={T.askGo[lang]} busy={false} onConfirm={() => { setAsk(false); onClick(); }} onCancel={() => setAsk(false)} />
     </>
   );

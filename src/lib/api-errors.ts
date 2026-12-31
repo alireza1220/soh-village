@@ -19,6 +19,7 @@ export const API_ERRORS = {
   network: { fa: "اتصال برقرار نشد. اینترنت را بررسی کنید.", en: "Could not connect. Check your internet." },
   forbidden: { fa: "این بخش فقط برای مدیران است.", en: "This area is for admins only." },
   // ---- admin ----
+  edit_conflict: { fa: "این کارت در جای دیگری تغییر کرده است. ویرایش شما هنوز اینجاست. پیش از کنار گذاشتن ویرایش و دیدن نسخهٔ تازه، متن خود را کپی کنید.", en: "This card changed elsewhere. Your draft is still here. Copy your edits before discarding the draft to see the latest version." },
   bad_action: { fa: "این کار شناخته نشد.", en: "That action is not known." },
   bad_status: { fa: "وضعیت درست نیست.", en: "That status is not valid." },
   bad_kind: { fa: "نوع مطلب را انتخاب کنید (خبر، یادداشت، رویداد یا فصل کتاب).", en: "Pick the kind of post (news, blog, event or book chapter)." },
