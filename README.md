@@ -42,7 +42,9 @@ Admins arrange the section pages and the home page from the page itself; everyth
 
 ## Editing People cards
 
-On `/fa/people` or `/en/people`, sign in as an admin. **Edit name and biography** opens the Persian and English names, Markdown descriptions and source. **Add photos and captions** attaches pictures to that card. Use **Hide this card** or **Manage card** for visibility, ordering, placements and existing photo controls. **Add a person** creates a new card. As elsewhere, hiding is a display setting. Only upload photos you have permission to publish.
+On `/fa/people` or `/en/people`, sign in as an admin and select **Edit this page** (ویرایش این صفحه). The same control opens editing on the home page and other sections. **Dashboard** opens the separate administration area.
+
+On each People card, **Edit name and biography** opens the Persian and English names, Markdown descriptions and source. **Add photos and captions** attaches pictures to that card. Use **Hide this card** or **Manage card** for visibility, ordering, placements and existing photo controls. **Add a person** creates a new card. Save each change before selecting **Done editing**. Hiding is a display setting. Only upload photos you have permission to publish.
 
 The four original cards start with the text in `src/lib/site.ts`. Saving a biography writes an override in `site_places` under its reserved ID in `src/lib/people-cards.ts`. Keep the original English keys and IDs stable. Renaming through the editor preserves links, photos, placements and order. The originals can be hidden and restored. Additional profiles can also be deleted.
 

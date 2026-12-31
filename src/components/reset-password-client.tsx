@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import "@/styles/market.css";
 import "@/styles/account.css";
@@ -9,6 +8,7 @@ import { authToken, clearRecoveryFlag, consumeAuthRedirect, forgetSession, getSe
 import { publicSupabase } from "@/lib/supabase";
 import { errorText } from "@/lib/api-errors";
 import { passwordProblem } from "@/lib/profile";
+import { peekNext } from "@/lib/return-to";
 import { afterLoginHref, fetchProfile, useNextParam } from "@/lib/use-profile";
 import { PasswordField } from "@/components/password-field";
 
@@ -32,7 +32,6 @@ const T = {
 let abandonTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function ResetPasswordClient({ lang }: { lang: Locale }) {
-  const router = useRouter();
   const configured = !!publicSupabase();
   const [state, setState] = useState<"checking" | "form" | "expired" | "done">("checking");
   const [email, setEmail] = useState("");
@@ -41,14 +40,17 @@ export function ResetPasswordClient({ lang }: { lang: Locale }) {
   const [pw2, setPw2] = useState("");
   const [busy, setBusy] = useState(false);
   const nextParam = useNextParam();
+  const emailNext = useRef<string | null>(null);
   const done = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (abandonTimer) clearTimeout(abandonTimer);
     void Promise.resolve().then(() => {
+      const destination = peekNext();
       const r = consumeAuthRedirect();
       if (r.kind === "session") {
+        emailNext.current = destination;
         setEmail(r.session.user.email);
         setError(null);
         setState("form");
@@ -105,7 +107,7 @@ export function ResetPasswordClient({ lang }: { lang: Locale }) {
   const proceed = async () => {
     const token = await authToken();
     const pr = token ? await fetchProfile(token) : null;
-    router.replace(afterLoginHref(lang, !!pr && pr.ok && !!pr.profile, nextParam));
+    window.location.replace(afterLoginHref(lang, !!pr && pr.ok && !!pr.profile, nextParam ?? emailNext.current));
   };
 
   return (

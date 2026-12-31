@@ -8,7 +8,7 @@ import { errorText } from "@/lib/api-errors";
 import type { Locale } from "@/lib/i18n";
 import { cardPhotoAllowed, categoryList } from "@/lib/site-layout";
 import { eventPhotos, groupKey, groupSitePhotos, type SitePhoto } from "@/lib/site-photos";
-import { useProfile } from "@/lib/use-profile";
+import { usePageEditing } from "@/components/arrange/page-editor";
 import { reloadSiteLayout, useCardScope, useSiteLayout } from "@/lib/use-site-layout";
 import { useSitePhotos } from "@/lib/use-site-photos";
 import { MoveButtons } from "./arrange/tools";
@@ -23,7 +23,7 @@ const T = {
 export function useCategoryPhotos(): { all: SitePhoto[]; sets: Map<string, SitePhoto[][]> } {
   const all = useSitePhotos();
   const layout = useSiteLayout();
-  const admin = useProfile().profile?.role === "admin";
+  const admin = usePageEditing();
   const scope = useCardScope();
   const page = scope?.page ?? "";
   const by = new Map(groupSitePhotos(all).map((set) => [groupKey(set[0]), set]));

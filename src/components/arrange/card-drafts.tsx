@@ -8,6 +8,8 @@ const Pending = createContext(false);
 
 export function CardDrafts({ children }: { children: ReactNode }) {
   const [count, setCount] = useState(0);
+  // A card contributes once to its enclosing page while any of its editors is pending.
+  useCardDraft(count > 0);
   return <Count.Provider value={setCount}><Pending.Provider value={count > 0}>{children}</Pending.Provider></Count.Provider>;
 }
 

@@ -13,7 +13,7 @@ registerHooks({
   },
 });
 
-const { loginHref, peekNext, profileHref, rememberNext } = await import("../src/lib/return-to.ts");
+const { isDialectContribution, loginHref, pageLoginHref, peekNext, profileHref, rememberNext, safeNext } = await import("../src/lib/return-to.ts");
 const { afterLoginHref } = await import("../src/lib/use-profile.ts");
 const memory = new Map();
 Object.defineProperty(globalThis, "localStorage", { value: {
@@ -44,11 +44,42 @@ for (const lang of ["fa", "en"]) {
     assert.equal(afterLoginHref(lang, false, null), profileHref(lang));
     assert.equal(afterLoginHref(lang, true, null), board, "resume the board after profile setup");
   }
-  for (const dest of [board, `/${lang}/words`, `/${lang}/words#add-word-extra`, `/${lang}/market#add-sentence`]) {
-    assert.equal(afterLoginHref(lang, false, dest), profileHref(lang, dest));
-    assert.equal(afterLoginHref(lang, true, dest), dest);
+  for (const dest of [`/${lang}/words`, `/${lang}/words#add-word-extra`, `/${lang}/market#add-sentence`]) {
+    assert.equal(isDialectContribution(dest), false);
   }
+  for (const id of ["market", "property", "careers", "needs"]) {
+    const dest = `/${lang}/${id}#pg-form-title`;
+    rememberNext(dest);
+    assert.equal(afterLoginHref(lang, false, dest), profileHref(lang, dest));
+    assert.equal(peekNext(), dest, "profile setup must preserve the posting destination");
+    assert.equal(afterLoginHref(lang, true, dest), dest);
+    assert.equal(peekNext(), null);
+  }
+  for (const page of ["", "/words#dictionary", "/people?tab=all#card-people-seyed-ali-safavi-sohi",
+    "/history#place-123", "/admin#posts", "/profile", "/market?q=" + encodeURIComponent("آ".repeat(75))]) {
+    const dest = `/${lang}${page}`;
+    const location = new URL(dest, "https://example.invalid");
+    const href = pageLoginHref(lang, location.pathname, location.search + location.hash);
+    assert.equal(new URL(href, location).searchParams.get("next"), dest);
+    assert.equal(new URL(pageLoginHref(lang, location.pathname, "", true), location).searchParams.get("view"), "signup");
+    rememberNext(dest);
+    const callback = peekNext();
+    assert.equal(afterLoginHref(lang, false, dest), dest, "original tab resumes");
+    assert.equal(afterLoginHref(lang, false, callback), dest, "email tab still has its destination");
+    for (const complete of [false, true]) {
+      for (const explicit of [dest, null]) {
+        rememberNext(dest);
+        assert.equal(afterLoginHref(lang, complete, explicit), dest);
+        assert.equal(peekNext(), null, "a successful return must not replay on another login");
+      }
+    }
+  }
+  for (const path of ["/login", "/reset-password", "/login/?next=foo", "/../login", "/people#access_token=test"]) {
+    assert.equal(safeNext(`/${lang}${path}`), null);
+  }
+  assert.equal(pageLoginHref(lang, `/${lang}/login`), `/${lang}/login`);
+  assert.equal(pageLoginHref(lang, `/${lang}/people`, "?q=" + "a".repeat(2050)), loginHref(lang, `/${lang}/people`));
   assert.equal(afterLoginHref(lang, false, "https://example.invalid/fa/words#add-word"), profileHref(lang));
   assert.equal(afterLoginHref(lang, true, null), `/${lang}/my`);
 }
-console.log("Sohi contribution returns passed in Persian and English.");
+console.log("Login, public page, seller profile and Sohi returns passed in Persian and English.");

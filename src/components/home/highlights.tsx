@@ -7,14 +7,14 @@ import { PhotoSet } from "@/components/photo-set";
 import type { Locale } from "@/lib/i18n";
 import { applyOrder, cardPhotoAllowed, isOnPage, swapped } from "@/lib/site-layout";
 import { eventPhotos, groupKey, groupSitePhotos, HOME_PLACE, showsIn } from "@/lib/site-photos";
-import { useProfile } from "@/lib/use-profile";
+import { usePageEditing } from "@/components/arrange/page-editor";
 import { useCardScope } from "@/lib/use-site-layout";
 import { useSitePhotos } from "@/lib/use-site-photos";
 
 const LIST = `photos|${HOME_PLACE}/_photos`;
 
 export function HomeHighlights({ lang }: { lang: Locale }) {
-  const admin = useProfile().profile?.role === "admin";
+  const admin = usePageEditing();
   const all = useSitePhotos();
   const save = useLayoutSave(lang);
   const cards = useHomeCards(lang);

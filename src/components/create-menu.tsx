@@ -1,11 +1,10 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import "@/styles/forms.css";
 import { BOARDS, boardPath, type BoardId } from "@/lib/boards";
 import type { Locale } from "@/lib/i18n";
-import { loginHref } from "@/lib/return-to";
+import { PageLoginLink } from "@/components/page-login-link";
 import { useFormHidden } from "@/lib/use-site-layout";
 import { PlusI } from "@/components/market-icons";
 import { useSession } from "@/components/use-session";
@@ -32,7 +31,6 @@ const T = {
 
 export function CreateMenu({ lang }: { lang: Locale }) {
   const { session, ready } = useSession();
-  const path = usePathname();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
@@ -51,9 +49,6 @@ export function CreateMenu({ lang }: { lang: Locale }) {
   }, [open]);
 
   const close = () => setOpen(false);
-  // After signing up or logging in the person comes back to the page they were on.
-  const here = path && path.startsWith(`/${lang}`) ? path : undefined;
-  const signupHref = `${loginHref(lang, here)}${loginHref(lang, here).includes("?") ? "&" : "?"}view=signup`;
 
   return (
     <div className="cm" ref={root}>
@@ -61,6 +56,7 @@ export function CreateMenu({ lang }: { lang: Locale }) {
         ref={btn}
         type="button"
         className="cm__btn"
+        aria-label={T.button[lang]}
         aria-expanded={open}
         aria-controls={`${id}-pop`}
         onClick={() => setOpen((o) => !o)}
@@ -76,9 +72,9 @@ export function CreateMenu({ lang }: { lang: Locale }) {
             <>
               <p className="cm__title">{T.needTitle[lang]}</p>
               <p className="cm__text">{T.needText[lang]}</p>
-              <Link href={signupHref} className="btn btn--primary cm__cta" onClick={close}>{T.signup[lang]}</Link>
+              <PageLoginLink lang={lang} signup className="btn btn--primary cm__cta" onClick={close}>{T.signup[lang]}</PageLoginLink>
               <p className="cm__have">
-                {T.have[lang]} <Link href={loginHref(lang, here)} className="cm__link" onClick={close}>{T.login[lang]}</Link>
+                {T.have[lang]} <PageLoginLink lang={lang} className="cm__link" onClick={close}>{T.login[lang]}</PageLoginLink>
               </p>
             </>
           ) : (

@@ -248,3 +248,11 @@ h2.pg-eyebrow:lang(fa) { font-size: 14px; }
   .pg-shot .ps__count { inset-block: auto 13px; inset-inline: 0; width: max-content; margin-inline: auto; background: none; color: var(--ink); font-size: 15px; }
   .pg-shot .ps__dots { display: none; }
 }
+
+/* Keep the action reachable when signing in from a link to a specific card. */
+.pg-editor { position: sticky; inset-block-start: 0; z-index: 25; background: var(--mist); border-block-end: 1px solid var(--line); }
+.pg-editor__inner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px; }
+.pg-editor__inner > span { font-weight: 600; font-size: 14px; color: var(--ink); }
+.pg-editor__inner .btn { padding: 8px 14px; min-height: 44px; font-size: 15px; }
+.pg-editor[data-editing="true"] { background: var(--sage); border-color: var(--action); }
+html:has(.pg-editor) { scroll-padding-top: 72px; }
