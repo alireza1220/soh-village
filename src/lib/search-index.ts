@@ -156,8 +156,8 @@ const guidePages: { path: string; title: L; text: L }[] = [
     path: "references",
     title: { fa: "راهنما و منابع", en: "Guide and sources" },
     text: {
-      fa: "راهنمای سایت، برچسب‌های گزارش‌شده و تأییدنشده، و پیوندهای تحقیق.",
-      en: "How to read this site, the labels, and research links.",
+      fa: "راهنمای سایت و پیوندهای تحقیق.",
+      en: "How to read this site, and research links.",
     },
   },
   {

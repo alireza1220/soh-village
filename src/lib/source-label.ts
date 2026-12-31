@@ -14,7 +14,7 @@ const FA: Record<string, string> = {
   "FA Wikipedia, Khabar Foori (Mar 2021)": "ویکی‌پدیای فارسی، خبر فوری (مارس ۲۰۲۱)",
   "Gardeshnama": "گردشنامه",
   "Mehr News (2023), Kojaro": "خبرگزاری مهر (۲۰۲۳)، کجارو",
-  "Mehr News (2023), single source": "خبرگزاری مهر (۲۰۲۳)، فقط یک منبع",
+  "Mehr News (2023)": "خبرگزاری مهر (۲۰۲۳)",
   "Kojaro, a 2021 blog": "کجارو، یک وبلاگ (۲۰۲۱)",
   "Kojaro; IRIB News, 14 Shahrivar 1397; Hamaseh Sazan": "کجارو؛ خبر صدا و سیما، ۱۴ شهریور ۱۳۹۷؛ حماسه‌سازان",
   "Kojaro; IRIB News, 14 Shahrivar 1397": "کجارو؛ خبر صدا و سیما، ۱۴ شهریور ۱۳۹۷",
@@ -30,7 +30,6 @@ const FA: Record<string, string> = {
   "Kojaro news, 7 Dec 2022": "خبر کجارو، ۷ دسامبر ۲۰۲۲",
   "Kojaro news (Dec 2022)": "خبر کجارو (دسامبر ۲۰۲۲)",
   "Balad": "بلد",
-  "Kojaro; site search, 24 Nov 2026": "کجارو؛ جستجوی سایت، ۳ آذر ۱۴۰۵",
   "Site search, 24 Nov 2026": "جستجوی سایت، ۳ آذر ۱۴۰۵",
 };
 

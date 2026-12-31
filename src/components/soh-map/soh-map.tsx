@@ -11,7 +11,7 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { useSession } from "@/components/use-session";
 import { dirOf, type Locale } from "@/lib/i18n";
 import { MAP_LIMITS, mergeMap, SHIPPED_ID, type MapFeature, type PlaceFields, type RoadFields } from "@/lib/map-features";
-import { MAP_PLACES, PLACE_CATS, PLACE_STATUS, placeById, type PlaceCat } from "@/lib/map-places";
+import { MAP_PLACES, PLACE_CATS, placeById, type PlaceCat } from "@/lib/map-places";
 import type { MyPlace } from "@/lib/my-places";
 import { loginHref, rememberNext } from "@/lib/return-to";
 import { foldText } from "@/lib/use-dialect";
@@ -460,11 +460,11 @@ export function SohMap({ lang }: { lang: Locale }) {
               {full ? T.fullExit[lang] : T.full[lang]}
             </button>
           </div>
-          <ul className="sm-legend">
-            <li><span className="sm-key" aria-hidden="true" />{T.legendSure[lang]}</li>
-            <li><span className="sm-key sm-key--unsure" aria-hidden="true" />{T.legendUnsure[lang]}</li>
-            {userId && <li><span className="sm-key sm-key--mine" aria-hidden="true" />{T.legendMine[lang]}</li>}
-          </ul>
+          {userId && (
+            <ul className="sm-legend">
+              <li><span className="sm-key sm-key--mine" aria-hidden="true" />{T.legendMine[lang]}</li>
+            </ul>
+          )}
           <p className="sm-credit">{T.credit[lang]}</p>
 
           <div ref={panel}>
@@ -525,7 +525,6 @@ export function SohMap({ lang }: { lang: Locale }) {
                     <Words text={otherName(p)} className="sm-list__name" />
                     <span className="sm-list__meta">
                       {PLACE_CATS[p.cat][lang]}
-                      {p.status !== "confirmed" && <span className="sm-unsure"> · {PLACE_STATUS[p.status][lang]}</span>}
                     </span>
                   </button>
                 </li>

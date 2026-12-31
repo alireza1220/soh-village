@@ -85,7 +85,7 @@ export const ui = {
   contribute: { fa: "مشارکت", en: "Contribute" },
   logo: { fa: "روستای سُه، صفحه‌ی اصلی", en: "Soh village, home page" },
   footerAbout: { fa: "سایت جامعه‌ی روستای سُه، اصفهان.", en: "Community site for Soh village, Isfahan." },
-  draft: { fa: "پیش‌نویس از منابع عمومی؛ برچسب‌ها اعتبار هر مطلب را نشان می‌دهند.", en: "Draft from public sources; labels show how well each fact is backed." },
+  draft: { fa: "پیش‌نویس از منابع عمومی.", en: "Draft from public sources." },
   builtBy: { fa: "ساخته‌ی علیرضا مونسی سُهی", en: "Built by Alireza Mounesi Sohi" },
   credits: { fa: "منبع عکس‌ها", en: "Photo credits" },
   news: { fa: "خبر و رویداد", en: "News & events" },

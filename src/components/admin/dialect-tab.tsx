@@ -1,5 +1,5 @@
 "use client";
-// Admin: the Soh dialect words and sentences. Confirm / un-confirm, remove / restore, or delete for good. Removed entries are hidden from everyone but admins.
+// Admin: the Soh dialect words and sentences. Remove / restore, or delete for good. Removed entries are hidden from everyone but admins.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { errorText } from "@/lib/api-errors";
@@ -9,7 +9,7 @@ import { adminCall, fmtDate } from "./admin-api";
 import { ConfirmDialog } from "./confirm-dialog";
 
 const T = {
-  intro: { fa: "واژه‌ها و جمله‌های گویش سُهی که اعضا فرستاده‌اند. هر کدام بی‌درنگ دیده می‌شود و تا وقتی تأییدش نکنید «تأییدنشده» است. برداشتن یعنی از چشم همه پنهان می‌شود؛ می‌توانید برگردانید.", en: "Words and sentences of the Soh dialect sent by members. Each one is visible at once and shows as not confirmed until you confirm it. Removing hides it from everyone; you can restore." },
+  intro: { fa: "واژه‌ها و جمله‌های گویش سُهی که اعضا فرستاده‌اند. هر کدام بی‌درنگ دیده می‌شود. برداشتن یعنی از چشم همه پنهان می‌شود؛ می‌توانید برگردانید.", en: "Words and sentences of the Soh dialect sent by members. Each one is visible at once. Removing hides it from everyone; you can restore." },
   status: { fa: "وضعیت", en: "Status" },
   all: { fa: "همه", en: "All" },
   ok: { fa: "نمایان", en: "Visible" },
@@ -28,20 +28,15 @@ const T = {
   faM: { fa: "معنی فارسی", en: "Persian meaning" },
   enM: { fa: "معنی انگلیسی", en: "English meaning" },
   note: { fa: "توضیح", en: "Note" },
-  confirmed: { fa: "تأییدشده", en: "Confirmed" },
-  unconfirmed: { fa: "تأییدنشده", en: "Not confirmed" },
-  confirm: { fa: "تأیید", en: "Confirm" },
-  unconfirm: { fa: "برداشتن تأیید", en: "Un-confirm" },
   remove: { fa: "برداشتن", en: "Remove" },
   restore: { fa: "برگرداندن", en: "Restore" },
-  changed: { fa: "این مورد بعد از باز کردن صفحه تغییر کرده و تأیید نشد. متن تازه را بخوانید و دوباره تأیید کنید.", en: "This entry changed after you opened it, so it was not confirmed. Read the new text and confirm again." },
   del: { fa: "حذف کامل", en: "Delete for good" },
   delTitle: { fa: "برای همیشه حذف شود؟", en: "Delete this entry for good?" },
   delText: { fa: "پاک می‌شود و برگشتی ندارد. اگر فقط می‌خواهید پنهان شود «برداشتن» را بزنید.", en: "It is erased and cannot be brought back. To just hide it, use Remove." },
   delGo: { fa: "بله، حذف کن", en: "Yes, delete" },
 };
 type Filter = "all" | "ok" | "removed";
-type Entry = AdminDialectEntry & { updatedAt?: string }; // updatedAt: which version of the text is on screen
+type Entry = AdminDialectEntry;
 
 export function DialectTab({ lang, onForbidden }: { lang: Locale; onForbidden: () => void }) {
   const [status, setStatus] = useState<Filter>("all");
@@ -82,21 +77,16 @@ export function DialectTab({ lang, onForbidden }: { lang: Locale; onForbidden: (
   const matches = (x: Entry) => status === "all" || x.status === status;
   const matching = items.filter(matches).length;
 
-  const patch = async (e: Entry, fields: { status?: "ok" | "removed"; confirmed?: boolean }) => {
+  const patch = async (e: Entry, fields: { status: "ok" | "removed" }) => {
     setSaving(e.id); setActErr("");
-    const r = await adminCall("dialect", { action: "set", id: e.id, fields, seenUpdatedAt: fields.confirmed ? e.updatedAt : undefined });
+    const r = await adminCall("dialect", { action: "set", id: e.id, fields });
     setSaving(null);
     if (r.ok && r.data.entry) {
       const next = r.data.entry as Entry;
       setItems((cur) => cur.map((x) => (x.id === e.id ? next : x)));
       setTotal((n) => Math.max(0, n + Number(matches(next)) - Number(matches(e))));
     } else if (!r.ok && r.status === 403) onForbidden();
-    else if (!r.ok && r.error === "entry_changed" && r.data?.entry) {
-      const next = r.data.entry as Entry;
-      setItems((cur) => cur.map((x) => (x.id === e.id ? next : x)));
-      setTotal((n) => Math.max(0, n + Number(matches(next)) - Number(matches(e))));
-      setActErr(T.changed[lang]);
-    } else setActErr(errorText(r.ok ? "store_failed" : r.error, lang));
+    else setActErr(errorText(r.ok ? "store_failed" : r.error, lang));
   };
   const del = async () => {
     if (!ask) return;
@@ -138,10 +128,9 @@ export function DialectTab({ lang, onForbidden }: { lang: Locale; onForbidden: (
       {phase === "ready" && items.length > 0 && (
         <ul className="adm-list adm-list--one">
           {items.map((e) => (
-            <li key={e.id} className="adm-card" data-status={e.status === "removed" ? "removed" : e.confirmed ? "approved" : "pending"}>
+            <li key={e.id} className="adm-card" data-status={e.status === "removed" ? "removed" : "approved"}>
               <div className="adm-card__top">
                 {e.status === "removed" && <span className="adm-badge adm-badge--removed">{T.removed[lang]}</span>}
-                <span className={`adm-badge adm-badge--${e.confirmed ? "approved" : "pending"}`}>{e.confirmed ? T.confirmed[lang] : T.unconfirmed[lang]}</span>
                 <span className="chip">{KIND_LABEL[e.kind][lang]}</span>
               </div>
               <h3 className="adm-card__title" lang={textLang(e.soh)} dir="auto">{e.soh}</h3>
@@ -154,7 +143,6 @@ export function DialectTab({ lang, onForbidden }: { lang: Locale; onForbidden: (
                 <span>{fmtDate(e.createdAt, lang, true)}</span>
               </p>
               <div className="adm-row">
-                <button type="button" className={`btn ${e.confirmed ? "btn--ghost" : "btn--primary"}`} disabled={saving === e.id} onClick={() => void patch(e, { confirmed: !e.confirmed })}>{e.confirmed ? T.unconfirm[lang] : T.confirm[lang]}</button>
                 <button type="button" className="btn btn--ghost" disabled={saving === e.id} onClick={() => void patch(e, { status: e.status === "ok" ? "removed" : "ok" })}>{e.status === "ok" ? T.remove[lang] : T.restore[lang]}</button>
                 <button type="button" className="btn btn--quiet-danger adm-end" disabled={saving === e.id} onClick={() => setAsk(e)}>{T.del[lang]}</button>
               </div>

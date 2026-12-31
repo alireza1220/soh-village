@@ -96,7 +96,7 @@ export function MediaCard({
       <div className={tile ? "ms-tile__body" : "ms-embed__body"}>
         <h3 className="mp-title">{item.title}</h3>
         <p className="ms-sub"><bdi>{item.source}</bdi></p>
-        <p>{item.note}</p>
+        {item.note && <p>{item.note}</p>}
         <p className="ms-embed__links">
           {sectionLinks?.map((s) => <Link key={s.href} href={s.href}>{s.label}</Link>)}
           {open}

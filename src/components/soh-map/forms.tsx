@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import type { Locale } from "@/lib/i18n";
 import { isLat, isLon, MAP_LIMITS, type PlaceFields } from "@/lib/map-features";
-import { PLACE_CATS, PLACE_STATUS, type PlaceCat, type PlaceStatus } from "@/lib/map-places";
+import { PLACE_CATS, type PlaceCat } from "@/lib/map-places";
 import { MY_PLACES } from "@/lib/my-places";
 import { T } from "./text";
 
@@ -88,12 +88,6 @@ export function PlaceForm({ lang, busy, error, onCancel, title, initial, pos, on
           {(Object.keys(PLACE_CATS) as PlaceCat[]).map((c) => <option key={c} value={c}>{PLACE_CATS[c][lang]}</option>)}
         </select>
         <p id={`${uid}-h`} className="field-hint">{T.areaHint[lang]}</p>
-      </div>
-      <div className="field">
-        <label className="label" htmlFor={`${uid}-s`}>{T.status[lang]}</label>
-        <select id={`${uid}-s`} className="select" value={f.status} disabled={busy} onChange={(e) => set("status", e.target.value as PlaceStatus)}>
-          {(Object.keys(PLACE_STATUS) as PlaceStatus[]).map((s) => <option key={s} value={s}>{PLACE_STATUS[s][lang]}</option>)}
-        </select>
       </div>
       <Field label={T.noteFa[lang]} value={f.noteFa} onChange={(v) => set("noteFa", v)} max={MAP_LIMITS.note} lang="fa" disabled={busy} area />
       <Field label={T.noteEn[lang]} value={f.noteEn} onChange={(v) => set("noteEn", v)} max={MAP_LIMITS.note} lang="en" disabled={busy} area />

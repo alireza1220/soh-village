@@ -40,7 +40,7 @@
   --btn-light-text: #0b3a44;  /* 10:1 on both of the above */
   --field-line: #6a868a;   /* input borders (>= 3:1 on white) */
   --scrim: #04181c;        /* base for photo overlays and shadows */
-  --amber: #8a5a00;        /* "unverified" warnings */
+  --amber: #8a5a00;        /* warnings */
 
   /* Context colours: re-pointed inside dark panels (see section 4) */
   --accent-text: var(--action-hover); /* links, eyebrow text */
@@ -428,7 +428,6 @@
   .chip { margin-inline-end: 6px; }
   .tag { font-size: 14px; font-weight: 500; padding-inline: 12px; min-height: 28px; }
   a.tag:hover, a.tag:focus-visible { background: var(--sage); color: var(--ink); }
-  .chip-reported, .chip-family { color: var(--accent-text); }
   .chip-unverified { color: var(--amber); }
   .pill { display: inline-flex; align-items: center; gap: 8px; padding: 2px 12px; border-radius: var(--radius-sm); background: var(--mist); color: var(--accent-text); font-size: 13px; font-weight: 600; }
   .notice { padding: 16px 20px; background: var(--mist); border: 1px solid var(--line); border-inline-start: 4px solid var(--turq); border-radius: 0; color: var(--text); }

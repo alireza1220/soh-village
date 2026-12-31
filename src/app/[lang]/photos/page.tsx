@@ -87,7 +87,6 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
 
           <section className="ms-block" aria-labelledby="possibly">
             <div className="ms-head">
-              <p className="eyebrow">{fa ? "نامطمئن" : "Unconfirmed"}</p>
               <h2 id="possibly">{fa ? "شاید از سُه باشد" : "Possibly Soh"}</h2>
             </div>
             <ul className="ms-links">
@@ -108,7 +107,7 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
           <section className="ms-block" aria-labelledby="free">
             <div className="ms-head">
               <p className="eyebrow">Wikimedia Commons</p>
-              <h2 id="free">{fa ? "عکس‌های آزاد از منطقه (در سایت نیست)" : "Free-licence photos of the area (not on the site)"}</h2>
+              <h2 id="free">{fa ? "عکس‌های آزاد اطراف سُه" : "Free-licence photos of the region"}</h2>
               <p>{fa ? "مجوز آزاد؛ هیچ‌کدام سُه نیست." : "Free licence; none shows Soh."}</p>
             </div>
             <details className="ms-details">

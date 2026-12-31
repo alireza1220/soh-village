@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { textLang } from "@/lib/forum";
 import type { Locale } from "@/lib/i18n";
 import type { ShownPlace, ShownRoad } from "@/lib/map-features";
-import { PLACE_CATS, PLACE_STATUS, placeHref } from "@/lib/map-places";
+import { PLACE_CATS, placeHref } from "@/lib/map-places";
 import type { MyPlace } from "@/lib/my-places";
 import { T } from "./text";
 
@@ -42,7 +42,6 @@ export function PlacePopup({ place, lang, children }: { place: ShownPlace; lang:
       {other !== name && <p className="sm-pop__other"><Words text={other} /></p>}
       <p className="sm-pop__meta">
         <span className="chip">{PLACE_CATS[place.cat][lang]}</span>
-        <span className={`chip${place.status === "confirmed" ? "" : " chip-unverified"}`}>{PLACE_STATUS[place.status][lang]}</span>
       </p>
       {note && <p className="sm-pop__note"><Words text={note} /></p>}
       <div className="sm-pop__links">

@@ -4,7 +4,6 @@ import { useEffect, useRef, type RefObject } from "react";
 import type * as Leaflet from "leaflet";
 import type { Locale } from "@/lib/i18n";
 import type { ShownPlace, ShownRoad } from "@/lib/map-features";
-import { PLACE_STATUS } from "@/lib/map-places";
 import type { MyPlace } from "@/lib/my-places";
 import { T } from "./text";
 import type { LeafletLib, MapCtx } from "./use-leaflet";
@@ -103,9 +102,8 @@ export function usePlaceMarkers(ctx: MapCtx | null, places: ShownPlace[], moves:
     for (const p of places) {
       if (p.id === hide) continue;
       const name = lang === "fa" ? p.fa : p.en;
-      const unsure = p.status !== "confirmed";
       const at: LatLon = moves[p.id] ?? [p.lat, p.lon];
-      const m = pin(ctx.lf, `sm-m--${p.cat}${unsure ? " sm-m--unsure" : ""}${moves[p.id] ? " sm-m--moved" : ""}${inCore(p) ? " sm-m--core" : ""}`, at, name, unsure ? `${name} (${PLACE_STATUS[p.status][lang]})` : name, draggable);
+      const m = pin(ctx.lf, `sm-m--${p.cat}${moves[p.id] ? " sm-m--moved" : ""}${inCore(p) ? " sm-m--core" : ""}`, at, name, name, draggable);
       // Leaflet stacks by latitude only: keep the village's own name above its neighbours.
       m.setZIndexOffset(p.cat === "village" ? 1000 : p.cat === "landmark" ? 500 : 0);
       onActivate(m, (viaKey) => { if (!handlers.current.tap(at)) handlers.current.openPlace(p.id, viaKey); });

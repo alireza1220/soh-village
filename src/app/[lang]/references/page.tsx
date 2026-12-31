@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/references
 
 const steps = [
   { fa: "راه رسیدن در بخش گردشگری است؛ نقشه صفحه‌ی خودش را دارد.", en: "The road is in Tourism; the map has its own page." },
-  { fa: "هر مطلب منبع دارد. «گزارش‌شده»: دست‌کم یک منبع. «تأییدنشده»: منبع کم یا ناهمخوان. «از خانواده»: از خانواده‌ی گرداننده‌ی سایت.", en: "Every fact has a source. “Reported”: at least one. “Unverified”: thin or conflicting sources. “From family”: told by the site owner's family." },
+  { fa: "منبع هر مطلب، هر جا داریم، کنارش آمده است.", en: "Where there is a source, it is shown beside the entry." },
   { fa: "آگهی را بدون حساب بفرستید. ورود، اگر فعال باشد، اختیاری است و فقط آگهی‌های خودتان را نشان می‌دهد.", en: "Post without an account. Login, if on, is optional and only shows your own listings." },
   { fa: "چیزی دارید؟ از مشارکت بفرستید؛ پیش از انتشار بررسی می‌شود.", en: "Something to add? Send it via Contribute; it is checked first." },
 ];
@@ -91,8 +91,8 @@ export default async function ReferencesPage({ params }: PageProps<"/[lang]/refe
         {sec(
           "facebook", fa ? "شبکه‌های اجتماعی" : "Social", fa ? "فیسبوک" : "Facebook",
           fa
-            ? "صفحه‌ی «روستای تاریخی سُه» و ویدیوهای عنوان‌دار. شرح‌ها از روی عنوان است."
-            : "The “historic village of Soh” page and its titled videos. Notes follow titles.",
+            ? "صفحه‌ی «روستای تاریخی سُه» و ویدیوهای عنوان‌دار."
+            : "The “historic village of Soh” page and its titled videos.",
           previews("facebook"),
         )}
         {sec(

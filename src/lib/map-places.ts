@@ -1,10 +1,11 @@
 // The places on the village map. Positions come from the owner's map package of 29 Dec 2026 (version 8).
 // Original hand-drawn map: Seyed Abutorab Hashemi Sohi. Ids are stable: links elsewhere use them (/fa/map#place=soh-3).
-// status: confirmed = a resident's own pin or a published record; check = a likely match; estimate = read off the drawing.
+// status (stored, not shown on the site): confirmed = a resident's own pin or a published record; check = a likely match; estimate = read off the drawing.
 import type { L } from "./i18n";
 
 export type PlaceCat = "village" | "farm" | "landmark" | "pass" | "local" | "area" | "city";
-export type PlaceStatus = "confirmed" | "check" | "estimate";
+export const PLACE_STATUSES = ["confirmed", "check", "estimate"] as const;
+export type PlaceStatus = (typeof PLACE_STATUSES)[number];
 export type MapPlace = { id: string; fa: string; en: string; cat: PlaceCat; status: PlaceStatus; lat: number; lon: number };
 
 export const PLACE_CATS: Record<PlaceCat, L> = {
@@ -15,12 +16,6 @@ export const PLACE_CATS: Record<PlaceCat, L> = {
   local: { fa: "نام‌های محلی", en: "Local spots" },
   area: { fa: "مرتع‌ها و راه‌ها", en: "Areas and roads" },
   city: { fa: "شهرهای دور", en: "Far destinations" },
-};
-
-export const PLACE_STATUS: Record<PlaceStatus, L> = {
-  confirmed: { fa: "ثبت‌شده", en: "Recorded" },
-  check: { fa: "نیازمند بررسی", en: "Needs checking" },
-  estimate: { fa: "جای تقریبی", en: "Estimated position" },
 };
 
 export const MAP_PLACES: readonly MapPlace[] = [

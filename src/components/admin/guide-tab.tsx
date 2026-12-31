@@ -59,7 +59,7 @@ const ITEMS: Item[] = [
     title: { fa: "جاهای هر بخش: عکس، توضیح و جای تازه (از جمله غذا و میوه‌ها)", en: "Places on each page: photos, notes and new places (including Food and fruits)" },
     steps: [
       { fa: "هر کارت جا (مثل «امامزاده یوسف») پایین‌اش «افزودن عکس و توضیح» دارد. یک یا چند عکس انتخاب کنید و زیرنویس چندخطی با مارک‌داون، نام عکاس و مجوز را بنویسید. عکس‌ها داخل همان کارت می‌آیند و در گالری جداگانه دیده می‌شوند.", en: "Every place card (like “Imamzadeh Yusuf”) has “Add photos with an explanation” at its bottom. Pick one or several photos and write the multi-line Markdown caption, credit and licence. The photos show inside that card and, in the gallery, each on its own." },
-      { fa: "«افزودن جای تازه» در پایین هر صفحه یک کارت تازه می‌سازد: نام فارسی و انگلیسی، توضیح چندخطی (مارک‌داون)، برچسب اعتبار (گزارش‌شده، تأییدنشده، از خانواده) و منبع. هر جای تازه «ویرایش» و «حذف این جا» دارد؛ حذف، عکس‌هایش را هم پاک می‌کند.", en: "“Add a place” at the bottom of each page creates a new card: Persian and English name, multi-line Markdown description, a label (reported, unverified, from family) and a source. Each new place has “Edit” and “Delete this place”; deleting also removes its photos." },
+      { fa: "«افزودن جای تازه» در پایین هر صفحه یک کارت تازه می‌سازد: نام فارسی و انگلیسی، توضیح چندخطی (مارک‌داون) و منبع. هر جای تازه «ویرایش» و «حذف این جا» دارد؛ حذف، عکس‌هایش را هم پاک می‌کند.", en: "“Add a place” at the bottom of each page creates a new card: Persian and English name, multi-line Markdown description and a source. Each new place has “Edit” and “Delete this place”; deleting also removes its photos." },
       { fa: "بخش تازه‌ی «غذا و میوه‌ها» (منوی کاوش) برای هر غذا و میوه است: هر کدام را جای تازه‌ای با عکس و توضیح اضافه کنید.", en: "The new “Food and fruits” page (Explore menu) is for each dish and fruit: add each as a place with photos and notes." },
     ],
   },
@@ -83,7 +83,7 @@ const ITEMS: Item[] = [
     title: { fa: "گویش سُهی (واژه‌ها و جمله‌ها)", en: "Soh dialect (words and sentences)" },
     steps: [
       { fa: "همه می‌توانند واژه‌ها و جمله‌ها را بخوانند؛ فقط اعضا (کسانی که وارد شده‌اند) می‌توانند اضافه کنند و مال خودشان را ویرایش یا حذف کنند.", en: "Everyone can read the words and sentences; only members (people who are logged in) can add them, and edit or delete their own." },
-      { fa: "هر مورد بی‌درنگ منتشر می‌شود و «تأییدنشده» است. در زبانه‌ی «گویش» بعد از اطمینان از درستی‌اش «تأیید» را بزنید. اگر فرستنده آن را ویرایش کند دوباره تأییدنشده می‌شود.", en: "Each entry goes live at once as not confirmed. In the “Dialect” tab press “Confirm” once you are sure it is right. If its author edits it, it becomes not confirmed again." },
+      { fa: "هر مورد بی‌درنگ منتشر می‌شود. اگر مشکلی داشت، در زبانه‌ی «گویش» آن را «برداشتن» یا «حذف کامل» کنید.", en: "Each entry goes live at once. If one is a problem, use “Remove” or “Delete for good” in the “Dialect” tab." },
       { fa: "می‌توانید جستجو کنید و بر اساس وضعیت فهرست را محدود کنید. «برداشتن» آن را از چشم همه پنهان می‌کند (برمی‌گردانید) و «حذف کامل» برای همیشه پاک می‌کند.", en: "You can search and filter by status. “Remove” hides an entry from everyone (you can restore it) and “Delete for good” erases it." },
     ],
   },

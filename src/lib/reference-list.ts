@@ -3,7 +3,7 @@ import path from "node:path";
 import type { L } from "./i18n";
 import { commentFor } from "./reference-comments";
 
-export type RefItem = { url: string; status: string; note: string; comment: L };
+export type RefItem = { url: string; comment: L };
 export type RefGroup = { id: string; title: L; items: RefItem[] };
 
 const URL_RE = /https?:\/\/[^\s|<>)\]]+/g;
@@ -24,13 +24,22 @@ const TITLES: Record<string, L> = {
   "8. Practical: stay, shops, banks, property, law": { fa: "اقامت، خرید، بانک، ملک و قانون", en: "Stay, shops, banks, property and law" },
   "9. People and memorials": { fa: "افراد و یادبودها", en: "People and memorials" },
   "10. Came up in searches but are about other places or are unrelated": { fa: "پیدا شد، ولی درباره‌ی جای دیگر است", en: "Found in search, but about somewhere else" },
-  "11. Second pass, 24 Nov 2026": { fa: "جستجوی دوباره، ۳ آذر ۱۴۰۵", en: "Second pass, 24 Nov 2026" },
+  "11. Second pass, 24 Nov 2026": { fa: "منابع تکمیلی، ۳ آذر ۱۴۰۵", en: "Additional sources, 24 Nov 2026" },
   "12. Sources of the blog posts, 24 Dec 2026": { fa: "منابع نوشته‌های وبلاگ، ۴ دی ۱۴۰۵", en: "Sources of the blog posts, 24 Dec 2026" },
-  "B. Free-licence photos of the area (not used)": { fa: "عکس‌های آزاد منطقه که در سایت نیست", en: "Free-licence area photos not used on the site" },
+  "B. Free-licence photos of the area (not used)": { fa: "دیگر عکس‌های آزاد منطقه", en: "Other free-licence photos of the area" },
   "C. Possibly Soh, identity uncertain (not used)": { fa: "شاید سُه باشد؛ هویت نامعلوم", en: "Possibly Soh; identity uncertain" },
   "D. Real photos of Soh, protected by copyright (links only)": { fa: "عکس‌های واقعی سُه؛ حق نشر دارند و فقط پیوندند", en: "Real photos of Soh, protected by copyright (links only)" },
-  "Checked, nothing of Soh": { fa: "بررسی شد؛ چیزی از سُه نبود", en: "Checked, nothing of Soh" },
 };
+
+/** Unrelated search results: kept in research/, not listed on the site. */
+const NOT_LISTED = new Set([
+  "Other Iranica articles that came up",
+  "Road crash on the Kalahrud road, 10 Mehr 1404 (unrelated to tourism)",
+  "Soha Village Resort, a different place); (unrelated fan page",
+  "general Shahin Shahr pages, no Soh content",
+  "Tepe Kohneh Deh Sehkani, a different \"Seh\"",
+  "Vercel pricing pages ( , ) from the hosting question",
+]);
 
 function cleanUrl(url: string) {
   return url.replace(/[.,;]+$/g, "");
@@ -59,14 +68,6 @@ function noteFrom(line: string, urls: string[]) {
   return text.replace(/\s+/g, " ").replace(/^[,;:\-–—()\s]+|[,;:\-–—()\s]+$/g, "").trim();
 }
 
-function statusFrom(line: string) {
-  const trimmed = line.trim();
-  if (!trimmed.startsWith("|")) return "listed";
-  const cells = cellsOf(trimmed);
-  if (isStatus(cells[0] ?? "")) return cells[0] ?? "";
-  return "";
-}
-
 function groupsFrom(file: string): RefGroup[] {
   const text = readFileSync(path.join(process.cwd(), file), "utf8");
   const parts = text.split(/^## /m).slice(1);
@@ -79,13 +80,12 @@ function groupsFrom(file: string): RefGroup[] {
       const urls = [...line.matchAll(URL_RE)].map((m) => cleanUrl(m[0]));
       if (!urls.length) continue;
       const note = noteFrom(line, urls);
-      if (note === null) continue;
-      const status = statusFrom(line);
+      if (note === null || NOT_LISTED.has(note)) continue;
       for (const url of urls) {
         const key = `${url}\n${note}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        items.push({ url, status, note, comment: commentFor(note) });
+        items.push({ url, comment: commentFor(note) });
       }
     }
     if (!items.length) continue;

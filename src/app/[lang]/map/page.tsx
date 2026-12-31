@@ -73,11 +73,6 @@ export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
           <div className="ms-head">
             <p className="eyebrow">{fa ? "در راه و در روستا" : "On the way and in the village"}</p>
             <h2 id="services">{servicesLabel}</h2>
-            <p>
-              {fa
-                ? "نشانی دقیق خدمات در منابع نیامده؛ نشانی روی نقشه ندارند."
-                : "Sources give no exact addresses, so no map pins."}
-            </p>
           </div>
           <div className="ms-list">
             {mapServices.map((service) => (

@@ -85,7 +85,7 @@ export const API_ERRORS = {
   bad_email: { fa: "نشانی ایمیل درست نیست.", en: "That email address is not valid." },
   password_required: { fa: "رمز عبور را بنویسید.", en: "Write your password." },
   wrong_credentials: { fa: "ایمیل یا رمز عبور درست نیست.", en: "Wrong email or password." },
-  email_not_confirmed: { fa: "ایمیلتان هنوز تأیید نشده. روی لینک داخل ایمیلی که فرستادیم بزنید.", en: "Your email is not confirmed yet. Open the link in the email we sent." },
+  email_not_confirmed: { fa: "اول ایمیلتان را تأیید کنید: روی لینک داخل ایمیلی که فرستادیم بزنید.", en: "Confirm your email first: open the link in the email we sent." },
   already_registered: { fa: "با این ایمیل قبلاً حساب ساخته‌اید. وارد شوید، یا اگر رمزتان را فراموش کرده‌اید، رمز جدید بگیرید.", en: "This email already has an account. Log in, or reset your password if you forgot it." },
   weak_password: { fa: "این رمز ضعیف است. دست‌کم ۸ حرف یا عدد بگذارید و آن را کمی پیچیده‌تر کنید.", en: "That password is too weak. Use at least 8 characters and mix them up." },
   password_short: { fa: "رمز عبور دست‌کم ۸ حرف یا عدد باشد.", en: "The password must have at least 8 characters." },

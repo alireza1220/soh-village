@@ -1,8 +1,8 @@
 import type { L, Locale } from "./i18n";
 import { photos, type Photo } from "./photos";
-import { sectionBySlug, type Section, type Status } from "./site";
+import { sectionBySlug, type Section } from "./site";
 
-// Bilingual copy and data for the home page. Facts come from site.ts or are labelled with their source here.
+// Bilingual copy and data for the home page. Facts come from site.ts or name their source here.
 // Server-side only: client components receive plain props from src/app/[lang]/page.tsx.
 
 /** First photo from src/lib/photos.ts whose file name is in the list (registered photos only, so credit and licence are always known). */
@@ -28,8 +28,8 @@ export const hc = {
   welcomeEyebrow: { fa: "به روستای سُه خوش آمدید", en: "Welcome to Soh village" },
   welcomeTitle: { fa: "روستایی در دامنه‌ی کوه‌های کرکس", en: "A mountain village in the Karkas range" },
   welcomeP1: {
-    fa: "راهنمای سُه: کجاست و چه دارد. هر مطلب منبع دارد؛ تأییدنشده‌ها برچسب دارند.",
-    en: "A guide to Soh and what is in it. Every fact has a source; unchecked ones are labelled.",
+    fa: "راهنمای سُه: کجاست و چه دارد، همراه منبع‌ها.",
+    en: "A guide to Soh and what is in it, with sources.",
   },
   welcomeP2: {
     fa: "کاروانسرایی قاجاری، دو امامزاده‌ی گنبدفیروزه‌ای و باغ‌های سیب.",
@@ -63,9 +63,6 @@ export const hc = {
   sourceLabel: { fa: "منبع", en: "Source" },
   cardTraditions: { fa: "آیین‌ها", en: "Traditions" },
   cardHistory: { fa: "تاریخ", en: "History" },
-  statusReported: { fa: "گزارش‌شده", en: "Reported" },
-  statusUnverified: { fa: "تأییدنشده", en: "Unverified" },
-  statusFamily: { fa: "از خانواده", en: "Family" },
 
   marketEyebrow: { fa: "از بازارچه‌ی روستا", en: "From the village market" },
   marketTitle: { fa: "تازه‌ترین آگهی‌ها", en: "Latest listings" },
@@ -114,7 +111,7 @@ export const yearRows: YearRow[] = [
       fa: "عماری روز هشتم، نخل و هفت علم در تاسوعا.",
       en: "Amari on the 8th, palm and seven standards on Tasua.",
     },
-    source: { fa: "مهر نیوز (۲۰۲۳)، فقط یک منبع", en: "Mehr News (2023), single source" }, section: "traditions",
+    source: { fa: "مهر نیوز (۲۰۲۳)", en: "Mehr News (2023)" }, section: "traditions",
   },
   {
     id: "spring", filters: ["seasons", "visit"], big: { fa: "بهار", en: "Spring" }, small: { fa: "تا اوایل تابستان", en: "to early summer" },
@@ -135,9 +132,6 @@ export const yearRows: YearRow[] = [
     source: { fa: "کجارو، گردشنامه", en: "Kojaro, Gardeshnama" }, section: "population", wordy: true,
   },
 ];
-
-export const statusLabel = (s: Status | undefined, lang: Locale) =>
-  s === "reported" ? hc.statusReported[lang] : s === "unverified" ? hc.statusUnverified[lang] : s === "family" ? hc.statusFamily[lang] : undefined;
 
 /** A sourced card from site.ts, found by its English title (so the home page restates exact existing text). */
 export function findCard(sectionSlug: string, titleEn: string) {

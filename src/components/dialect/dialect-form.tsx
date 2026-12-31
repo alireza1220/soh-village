@@ -24,8 +24,7 @@ const T = {
   sending: { fa: "در حال فرستادن...", en: "Sending..." },
   close: { fa: "بستن", en: "Close" },
   cancel: { fa: "انصراف", en: "Cancel" },
-  added: { fa: "اضافه شد. تا وقتی مدیر تأییدش نکند «تأییدنشده» نشان داده می‌شود. می‌توانید بعدی را بنویسید.", en: "Added. It shows “not confirmed” until an admin confirms it. You can add the next one." },
-  editNote: { fa: "بعد از ویرایش، دوباره «تأییدنشده» می‌شود تا مدیر تأییدش کند.", en: "After an edit it shows “not confirmed” again until an admin confirms it." },
+  added: { fa: "اضافه شد. می‌توانید بعدی را بنویسید.", en: "Added. You can add the next one." },
 };
 
 /** The shared messages, except "not found", whose shared wording is about ads. */
@@ -112,7 +111,6 @@ export function DialectForm({ lang, entry, onSaved, onCancel }: { lang: Locale; 
         <input id={`${uid}-who`} className="input" type="text" lang={toldBy ? textLang(toldBy) : undefined} dir="auto" maxLength={DIALECT_LIMITS.toldBy} value={toldBy} onChange={(e) => setToldBy(e.target.value)} readOnly={busy} aria-describedby={`${uid}-who-h`} />
         <span id={`${uid}-who-h`} className="field-hint">{T.toldHint[lang]}</span>
       </div>
-      {entry && <p className="field-hint dl-one">{T.editNote[lang]}</p>}
       {err && <p className="adm-msg adm-msg--bad" role="alert">{dialectErrorText(err, lang)}</p>}
       <p className="dl-done" role="status">{done ? T.added[lang] : ""}</p>
       <div className="dl-row">

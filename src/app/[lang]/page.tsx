@@ -17,7 +17,7 @@ import { HomeNews } from "@/components/news/home-news";
 import { HomeUrgent } from "@/components/news/home-urgent";
 import { SectionMark } from "@/components/section-mark";
 import {
-  entriesLabel, entryCount, findCard, hc, photoOf, planCards, statusLabel, yearRows,
+  entriesLabel, entryCount, findCard, hc, photoOf, planCards, yearRows,
 } from "@/lib/home-content";
 import { hasLocale, type L } from "@/lib/i18n";
 import { illustrationFor, illustrationSrc } from "@/lib/illustrations";
@@ -215,9 +215,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <article className="hm-tasua">
             <h3>{tasua?.title[lang] ?? sec("traditions")?.title[lang]}</h3>
             <p>{tasua?.text[lang] ?? sec("traditions")?.intro[lang]}</p>
-            {(tasua?.status || tasua?.source) && (
+            {tasua?.source && (
               <p className="hm-source">
-                {statusLabel(tasua.status, lang) && <span className="tag">{statusLabel(tasua.status, lang)}</span>}
                 {tasua.source && <span> {hc.sourceLabel[lang]}: {sourceLabel(tasua.source, lang)}</span>}
               </p>
             )}

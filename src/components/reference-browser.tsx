@@ -3,12 +3,11 @@
 import "@/styles/misc.css";
 import { useMemo, useState } from "react";
 import type { Locale } from "@/lib/i18n";
-import { statusLabel } from "@/lib/reference-comments";
 import type { RefGroup } from "@/lib/reference-list";
 
 const T = {
   search: { fa: "جستجو در پیوندها", en: "Search the links" },
-  placeholder: { fa: "نام، نشانی یا وضعیت", en: "Name, address or status" },
+  placeholder: { fa: "نام یا نشانی", en: "Name or address" },
   empty: { fa: "پیوندی با این عبارت پیدا نشد.", en: "No link matches that." },
   count: { fa: "پیوند", en: "links" },
   comment: { fa: "نظر", en: "Comment" },
@@ -24,7 +23,7 @@ export function ReferenceBrowser({ groups, lang }: { groups: RefGroup[]; lang: L
     return groups
       .map((g) => ({
         ...g,
-        items: g.items.filter((item) => `${item.url} ${item.note} ${item.comment.fa} ${item.comment.en} ${item.status} ${g.title.fa} ${g.title.en}`.toLowerCase().includes(query)),
+        items: g.items.filter((item) => `${item.url} ${item.comment.fa} ${item.comment.en} ${g.title.fa} ${g.title.en}`.toLowerCase().includes(query)),
       }))
       .filter((g) => g.items.length > 0);
   }, [groups, query]);
@@ -35,7 +34,6 @@ export function ReferenceBrowser({ groups, lang }: { groups: RefGroup[]; lang: L
       <a href={item.url} target="_blank" rel="noopener noreferrer" dir="ltr">{item.url}</a>
       <span className="ms-ref__label">
         {T.comment[lang]}
-        {item.status ? <span className="chip">{statusLabel(item.status, lang)}</span> : null}
       </span>
       <p>{item.comment[lang]}</p>
     </li>

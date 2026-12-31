@@ -50,7 +50,7 @@ export const socialPosts: SocialPost[] = [
     height: 720,
     embed: `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(pageHref)}&tabs=timeline&width=500&height=720&small_header=false&adapt_container_width=false&hide_cover=false&show_facepile=false`,
     sections: ["history", "tourism"],
-    note: { fa: "حدود ۹۳۰ دنبال‌کننده. خط زمان صفحه این‌جا نشان داده می‌شود. گروه فیسبوک جداست و قاب عمومی ندارد.", en: "About 930 followers. The page timeline is shown here. The Facebook group is separate and has no public frame." },
+    note: { fa: "حدود ۹۳۰ دنبال‌کننده. این‌جا خط زمان صفحه را می‌بینید. گروه فیسبوک جداست.", en: "About 930 followers. This is the page timeline. The Facebook group is separate." },
   },
   {
     id: "fb-1135067186115108",
@@ -59,7 +59,7 @@ export const socialPosts: SocialPost[] = [
     account: "روستای تاریخی سُه",
     ...fbVideo("1135067186115108"),
     sections: ["history"],
-    note: { fa: "عنوان صفحه: گردآوری و اجرای سید علی میرمطلبی سُهی، از گذر براون از روستاهایی چون قهرود و رسیدن به سُه. فیلم با کتاب براون مقابله نشده است.", en: "The page title says Seyed Ali Mir Motallebi Sohi gathered and performed Brown’s account of passing villages such as Qohrud and reaching Soh. The film has not been checked against Brown’s book." },
+    note: { fa: "عنوان صفحه: گردآوری و اجرای سید علی میرمطلبی سُهی، از گذر براون از روستاهایی چون قهرود و رسیدن به سُه.", en: "The page title says Seyed Ali Mir Motallebi Sohi gathered and performed Brown’s account of passing villages such as Qohrud and reaching Soh." },
   },
   {
     id: "fb-2330617824396559",
@@ -77,7 +77,7 @@ export const socialPosts: SocialPost[] = [
     account: "روستای تاریخی سُه",
     ...fbVideo("1844910826512349"),
     sections: ["tourism"],
-    note: { fa: "عنوان صفحه همین است و جای دقیق را نام نمی‌برد.", en: "That is the whole page title. It does not name the exact place." },
+    note: { fa: "", en: "" },
   },
   {
     id: "fb-1181853784502986",
@@ -86,7 +86,7 @@ export const socialPosts: SocialPost[] = [
     account: "روستای تاریخی سُه",
     ...fbVideo("1181853784502986"),
     sections: ["history", "map"],
-    note: { fa: "عنوان صفحه: نام روستا روی نقشه‌ی ۱۸۹۸ و نقشه‌ی جاهای دیگر ایران. خود نقشه این‌جا بررسی نشده است.", en: "The page title says the village name on an 1898 map and a map of other places in Iran. The map itself has not been examined here." },
+    note: { fa: "عنوان صفحه: نام روستا روی نقشه‌ی ۱۸۹۸ و نقشه‌ی جاهای دیگر ایران.", en: "The page title says the village name on an 1898 map and a map of other places in Iran." },
   },
   {
     id: "fb-1158790489943262",
@@ -95,7 +95,7 @@ export const socialPosts: SocialPost[] = [
     account: "روستای تاریخی سُه",
     ...fbVideo("1158790489943262"),
     sections: ["tourism"],
-    note: { fa: "عنوان صفحه همین جمله است و موضوع تصویر را نمی‌گوید.", en: "That sentence is the whole page title. It does not say what the picture shows." },
+    note: { fa: "", en: "" },
   },
   {
     id: "ig-CRI65RKMzfY",
@@ -145,7 +145,7 @@ export const socialPosts: SocialPost[] = [
     ...ig("Df2oSOnzWn9", true),
     tall: true,
     sections: ["history", "map"],
-    note: { fa: "عنوان پست، ۲۶ آبان ۱۴۰۵. همان موضوع ویدیوی فیسبوک است.", en: "Post of 17 Nov 2026. The same subject as the Facebook video." },
+    note: { fa: "عنوان پست، ۲۶ آبان ۱۴۰۵.", en: "Post of 17 Nov 2026." },
   },
   {
     id: "ig-DfrziH-ydVf",
@@ -155,7 +155,7 @@ export const socialPosts: SocialPost[] = [
     ...ig("DfrziH-ydVf", true),
     tall: true,
     sections: ["history", "map"],
-    note: { fa: "عنوان پست، ۲۲ آبان ۱۴۰۵: نام روستا روی نقشه‌ی ۱۸۴۳ و تصویر جاهای دیگر ایران. نقشه این‌جا بررسی نشده است.", en: "Post of 13 Nov 2026: the village name on an 1843 map and pictures of other places in Iran. The map has not been examined here." },
+    note: { fa: "عنوان پست، ۲۲ آبان ۱۴۰۵: نام روستا روی نقشه‌ی ۱۸۴۳ و تصویر جاهای دیگر ایران.", en: "Post of 13 Nov 2026: the village name on an 1843 map and pictures of other places in Iran." },
   },
   {
     id: "ig-DQPCBrakRsL",
@@ -165,7 +165,7 @@ export const socialPosts: SocialPost[] = [
     ...ig("DQPCBrakRsL"),
     tall: true,
     sections: ["tourism"],
-    note: { fa: "عنوان پست همین است.", en: "That is the post title." },
+    note: { fa: "", en: "" },
   },
   {
     id: "ig-DCevgpXSs7y",

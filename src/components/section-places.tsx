@@ -11,8 +11,7 @@ import { LongText } from "@/components/long-text";
 import { errorText } from "@/lib/api-errors";
 import type { Locale } from "@/lib/i18n";
 import { placeKeyOf } from "@/lib/place-keys";
-import { PLACE_STATUSES, placeText, placeTitle, SITE_PLACE_LIMITS, type SitePlace } from "@/lib/site-places";
-import type { Status } from "@/lib/site";
+import { placeText, placeTitle, SITE_PLACE_LIMITS, type SitePlace } from "@/lib/site-places";
 import { reloadSitePhotos } from "@/lib/use-site-photos";
 import { reloadSitePlaces } from "@/lib/use-site-places";
 import { CardPhotos } from "./card-photos";
@@ -30,8 +29,6 @@ const T = {
   textFa: { fa: "توضیح (فارسی)", en: "Description (Persian)" },
   textEn: { fa: "توضیح (انگلیسی)", en: "Description (English)" },
   mdHint: { fa: "توضیح می‌تواند چند خط باشد و مارک‌داون بپذیرد (**پررنگ**، «- فهرست»، [پیوند](https://...)). تا ۵۰٬۰۰۰ حرف. عکس‌ها را بعد از ساختن جا اضافه کنید.", en: "The description can have several lines and use Markdown (**bold**, “- list”, [link](https://...)). Up to 50,000 characters. Add photos after the place is created." },
-  status: { fa: "اعتبار", en: "Status" },
-  none: { fa: "بدون برچسب", en: "No label" },
   source: { fa: "منبع (اختیاری)", en: "Source (optional)" },
   save: { fa: "ذخیره", en: "Save" },
   create: { fa: "ساختن", en: "Create" },
@@ -39,11 +36,6 @@ const T = {
   saved: { fa: "ذخیره شد.", en: "Saved." },
   titleNeeded: { fa: "حداقل یک نام بنویسید.", en: "Write at least one name." },
 } as const;
-const STATUS: Record<Status, { fa: string; en: string }> = {
-  reported: { fa: "گزارش‌شده", en: "reported" },
-  unverified: { fa: "تأییدنشده", en: "unverified" },
-  family: { fa: "از خانواده", en: "from family" },
-};
 
 function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: string; place?: SitePlace; onDone?: () => void }) {
   const uid = useId();
@@ -51,7 +43,6 @@ function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: st
   const [titleEn, setTitleEn] = useState(place?.titleEn ?? "");
   const [textFa, setTextFa] = useState(place?.textFa ?? "");
   const [textEn, setTextEn] = useState(place?.textEn ?? "");
-  const [status, setStatus] = useState<string>(place?.status ?? "");
   const [source, setSource] = useState(place?.source ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -63,12 +54,12 @@ function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: st
     setErr(""); setOk("");
     if (!titleFa.trim() && !titleEn.trim()) { setErr(T.titleNeeded[lang]); return; }
     setBusy(true);
-    const fields = { titleFa, titleEn, textFa, textEn, status: status || null, source };
+    const fields = { titleFa, titleEn, textFa, textEn, source };
     const r = await adminCall("site-places", place ? { action: "update", id: place.id, fields } : { action: "create", section, fields });
     setBusy(false);
     if (!r.ok) { setErr(errorText(r.error, lang)); return; }
     setOk(T.saved[lang]);
-    if (!place) { setTitleFa(""); setTitleEn(""); setTextFa(""); setTextEn(""); setStatus(""); setSource(""); }
+    if (!place) { setTitleFa(""); setTitleEn(""); setTextFa(""); setTextEn(""); setSource(""); }
     reloadSitePlaces();
     router.refresh();
     onDone?.();
@@ -94,13 +85,6 @@ function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: st
       </div>
       <p id={`${uid}-md`} className="field-hint">{T.mdHint[lang]}</p>
       <div className="field">
-        <label className="label" htmlFor={`${uid}-st`}>{T.status[lang]}</label>
-        <select id={`${uid}-st`} className="select" value={status} onChange={(e) => setStatus(e.target.value)} disabled={busy}>
-          <option value="">{T.none[lang]}</option>
-          {PLACE_STATUSES.map((s) => <option key={s} value={s}>{STATUS[s][lang]}</option>)}
-        </select>
-      </div>
-      <div className="field">
         <label className="label" htmlFor={`${uid}-so`}>{T.source[lang]}</label>
         <input id={`${uid}-so`} className="input" type="text" dir="auto" maxLength={SITE_PLACE_LIMITS.source} value={source} onChange={(e) => setSource(e.target.value)} disabled={busy} />
       </div>
@@ -118,9 +102,8 @@ export function PlaceBody({ place, lang }: { place: SitePlace; lang: Locale }) {
     <>
       <h3 className="pg-card__title" dir="auto">{placeTitle(place, lang)}</h3>
       {text && <div className="pg-card__text"><LongText text={text} lang={lang} /></div>}
-      {(place.status || place.source) && (
+      {place.source && (
         <p className="pg-card__foot">
-          {place.status && <span className={`chip chip-${place.status}`}>{STATUS[place.status][lang]}</span>}
           {place.source}
         </p>
       )}

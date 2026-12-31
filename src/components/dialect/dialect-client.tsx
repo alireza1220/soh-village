@@ -32,8 +32,6 @@ const T = {
   count: { fa: "مورد", en: "entries" },
   count1: { fa: "مورد", en: "entry" },
   more: { fa: "نمایش بیشتر", en: "Show more" },
-  confirmed: { fa: "تأییدشده", en: "Confirmed" },
-  unconfirmed: { fa: "تأییدنشده", en: "Not confirmed" },
   fa: { fa: "فارسی", en: "Persian" },
   en: { fa: "انگلیسی", en: "English" },
   note: { fa: "توضیح", en: "Note" },
@@ -155,7 +153,6 @@ export function DialectClient({ lang }: { lang: Locale }) {
         <>
           <p className="dl-meta">
             <span className="tag">{KIND_LABEL[e.kind][lang]}</span>
-            <span className={`chip ${e.confirmed ? "chip-reported" : "chip-unverified"}`}>{e.confirmed ? T.confirmed[lang] : T.unconfirmed[lang]}</span>
           </p>
           <h3 id={`dl-${e.id}`} className="dl-soh" lang={textLang(e.soh)} dir="auto" tabIndex={-1}>{e.soh}</h3>
           <dl className="dl-meanings">

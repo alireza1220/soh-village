@@ -36,8 +36,6 @@
 .sm-m--landmark .sm-dot { border-radius: 2px; }
 .sm-m--pass .sm-dot { border-radius: 2px; rotate: 45deg; inline-size: 14px; block-size: 14px; }
 .sm-m--farm .sm-dot { background: var(--turq); }
-/* Unsure places: hollow, amber, dashed */
-.sm-m--unsure .sm-dot, .sm-key--unsure { background: color-mix(in srgb, var(--white) 75%, transparent); border: 3px dashed var(--amber); box-shadow: 0 0 0 1px var(--white); }
 .sm-m--mine .sm-dot, .sm-key--mine { background: var(--apple); border-radius: 50% 50% 50% 0; rotate: -45deg; inline-size: 20px; block-size: 20px; }
 .sm-m--moved .sm-dot { outline: 3px solid var(--turq); outline-offset: 2px; }
 .sm-label {
@@ -47,7 +45,6 @@
 /* Areas are names written on the land, not pins */
 .sm-m--area .sm-dot { display: none; }
 .sm-m--area .sm-label { inset-block-start: 6px; font-style: italic; font-size: 13px; border: 1px dashed var(--field-line); pointer-events: auto; }
-.sm-m--area.sm-m--unsure .sm-label { border-color: var(--amber); }
 .sm-map--wide .sm-m--core:not(.sm-m--moved) .sm-label { display: none; }
 .sm-map--mid .sm-m:not(.sm-m--village, .sm-m--city, .sm-m--mine, .sm-m--area, .sm-m--moved) .sm-label { display: none; }
 .sm-map--mid .sm-m:not(.sm-m--village, .sm-m--mine) .sm-dot { scale: 0.75; }
@@ -123,7 +120,6 @@ h2.sm-h { margin: 0; font-size: 20px; }
 .sm-item { display: block; inline-size: 100%; min-height: 44px; padding: 6px 8px; background: none; border: 0; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
 .sm-item:hover, .sm-item[aria-current="true"] { background: var(--mist); }
 .sm-item:focus-visible { outline-offset: -3px; }
-.sm-unsure { color: var(--amber); font-weight: 600; }
 .sm-removed { margin: 0; padding: 0; list-style: none; }
 .sm-removed li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 

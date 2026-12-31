@@ -36,7 +36,7 @@ const T = {
   address: { fa: "نشانی منزل", en: "Home address" },
   addressHint: { fa: "برای گذاشتن آگهی لازم است. به هیچ‌کس نمایش داده نمی‌شود. فقط مدیران سایت آن را می‌بینند تا بتوانند فروشنده‌ها را تأیید کنند.", en: "Needed to post. Never shown to anyone. Only site admins can see it, so they can verify sellers." },
   addressOld: { fa: "یک چیز دیگر مانده: نشانی‌تان را اضافه کنید (خصوصی می‌ماند) تا بتوانید آگهی بگذارید.", en: "One more thing: add your address (it stays private) to keep posting." },
-  notVerified: { fa: "هنوز تأیید نشده‌اید. ممکن است یک مدیر برای تأیید شما سر بزند.", en: "Not verified yet. An admin may visit to verify you." },
+  notVerified: { fa: "ممکن است یک مدیر برای تأیید فروشنده به شما سر بزند.", en: "An admin may visit to verify you as a seller." },
   verifiedTitle: { fa: "وضعیت تأیید", en: "Verification" },
   phoneNow: { fa: "شماره‌ی ثبت‌شده:", en: "Number on file:" },
   show: { fa: "نامم و عکسم روی آگهی‌هایم دیده شود", en: "Show my first name and picture on my ads" },

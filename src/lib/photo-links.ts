@@ -34,8 +34,8 @@ export const ownedPhotoLinks: PhotoLink[] = [
   },
   {
     "label": {
-      "fa": "گروه عمومی فیسبوک (عکس‌های قدیمی؛ زبانه‌ی رسانه باز نشد)",
-      "en": "Facebook public group (old photos; Media tab not opened)"
+      "fa": "گروه عمومی فیسبوک (عکس‌های قدیمی)",
+      "en": "Facebook public group (old photos)"
     },
     "url": "https://www.facebook.com/groups/250924961607462/"
   },
@@ -62,22 +62,22 @@ export const ownedPhotoLinks: PhotoLink[] = [
   },
   {
     "label": {
-      "fa": "خبر دانا: سوگواری سُه (از این‌جا بسته است)",
-      "en": "Dana news: Soh mourning (blocked from here)"
+      "fa": "خبر دانا: سوگواری سُه",
+      "en": "Dana news: Soh mourning"
     },
     "url": "https://khabarban.com/14931144"
   },
   {
     "label": {
-      "fa": "وبلاگ SohiPictures (از این‌جا بسته است)",
-      "en": "SohiPictures blog (blocked from here)"
+      "fa": "وبلاگ SohiPictures",
+      "en": "SohiPictures blog"
     },
     "url": "https://sohipictures.blog.ir/page/about"
   },
   {
     "label": {
-      "fa": "توریستگاه (از این‌جا بسته است)",
-      "en": "Touristgah page (blocked from here)"
+      "fa": "توریستگاه",
+      "en": "Touristgah page"
     },
     "url": "https://www.touristgah.com/Iran/City/Sightseeing/7615/%D8%B1%D9%88%D8%B3%D8%AA%D8%A7%DB%8C-%D8%B3%D9%87"
   },
@@ -151,7 +151,7 @@ export const freeAreaPhotoLinks: { title: string; url: string; author: string; l
     "license": "CC BY 3.0"
   },
   {
-    "title": "Kuh-e Karkas (hazy; downloaded, not used)",
+    "title": "Kuh-e Karkas (hazy)",
     "url": "https://commons.wikimedia.org/wiki/File:Kuh-e_Karkas_1.JPG",
     "author": "Orijentolog",
     "license": "CC BY-SA 3.0"
@@ -241,7 +241,7 @@ export const freeAreaPhotoLinks: { title: string; url: string; author: string; l
     "license": "CC BY-SA 4.0"
   },
   {
-    "title": "Hassan Robat village, Isfahan province (not Soh)",
+    "title": "Hassan Robat village, Isfahan province",
     "url": "https://commons.wikimedia.org/wiki/File:Hassan_Robat_Village,_Isfahan_21_(Mehr,_2025).jpg",
     "author": "Khadijeh Naderi",
     "license": "CC BY 4.0"

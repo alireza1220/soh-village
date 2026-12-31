@@ -1,7 +1,7 @@
 // The content of the blocks and cards written in site.ts. Order, hiding and the card frame: src/components/arrange/page.tsx.
 import "@/styles/pages.css";
 import Link from "next/link";
-import { sectionBySlug, type Block, type Status } from "@/lib/site";
+import { sectionBySlug, type Block } from "@/lib/site";
 import { sourceLabel } from "@/lib/source-label";
 import type { Locale } from "@/lib/i18n";
 import { staticCardKey } from "@/lib/place-keys";
@@ -16,12 +16,6 @@ type CardItem = Cards["items"][number];
 /** A card list made mostly of short texts (English length) is drawn without boxes, the whole list alike. */
 const SHORT = 170;
 export const isPlainList = (b: Cards) => b.items.filter((c) => c.text.en.length <= SHORT).length * 2 > b.items.length;
-
-const statusText: Record<Status, { fa: string; en: string }> = {
-  reported: { fa: "گزارش‌شده", en: "reported" },
-  unverified: { fa: "تأییدنشده", en: "unverified" },
-  family: { fa: "از خانواده", en: "from family" },
-};
 
 // Small decorative glyph (the shared icon set has no external-link icon).
 function ExternalGlyph() {
@@ -41,11 +35,10 @@ export function CardBody({ section, card: c, lang }: { section: string; card: Ca
         {(c.label ?? c.title)[lang]}
         {c.fa && lang === "en" && <span lang="fa" dir="rtl" className="pg-card__fa">{c.fa}</span>}
       </h3>
-      <p className="pg-card__text">{c.text[lang]}</p>
+      {c.text[lang] && <p className="pg-card__text">{c.text[lang]}</p>}
       {mapPlace && <p className="pg-card__map"><ShowOnMap lang={lang} placeId={mapPlace} name={(c.label ?? c.title)[lang]} /></p>}
-      {(c.status || c.source || c.href) && (
+      {(c.source || c.href) && (
         <p className="pg-card__foot">
-          {c.status && <span className={`chip chip-${c.status}`}>{statusText[c.status][lang]}</span>}
           {c.href ? (
             <a className="link" href={c.href} target="_blank" rel="noopener noreferrer">
               {c.source ? sourceLabel(c.source, lang) : c.href}

@@ -1,10 +1,11 @@
 // SHARED CONTRACT: places (cards) that admins add to any section, with Markdown text and photos.
 // Table public.site_places (server only), public view public.public_site_places. Pure TypeScript (browser + server).
-import type { Status } from "@/lib/site";
 
 export const SITE_PLACE_COLUMNS = "id,section,title_fa,title_en,text_fa,text_en,status,source,created_at";
 export const SITE_PLACE_LIMITS = { title: 120, text: 50000, source: 200, perSection: 100 } as const;
-export const PLACE_STATUSES = ["reported", "unverified", "family"] as const satisfies readonly Status[];
+// Stored with a place but not shown on the site.
+export const PLACE_STATUSES = ["reported", "unverified", "family"] as const;
+type Status = (typeof PLACE_STATUSES)[number];
 export const isPlaceStatus = (v: unknown): v is Status => typeof v === "string" && (PLACE_STATUSES as readonly string[]).includes(v);
 
 export type SitePlace = {

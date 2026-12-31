@@ -1,23 +1,5 @@
 import type { L } from "./i18n";
 
-const STATUS_LABEL: Record<string, L> = {
-  "200": { fa: "باز شد", en: "Opened" },
-  "200 (Chrome)": { fa: "در کروم باز شد", en: "Opened in Chrome" },
-  "404": { fa: "صفحه نیست", en: "Page gone" },
-  "403": { fa: "دسترسی بسته بود", en: "Access refused" },
-  blocked: { fa: "از اینجا باز نشد", en: "Blocked from here" },
-  "not checked": { fa: "هنوز باز نشده", en: "Not opened yet" },
-  "not reached": { fa: "رسیده نشد", en: "Not reached" },
-  "no DNS": { fa: "نشانی پیدا نشد", en: "Address did not resolve" },
-  "snippet read": { fa: "خلاصه‌اش خوانده شد", en: "Summary read" },
-  "not used": { fa: "استفاده نشد", en: "Not used" },
-  listed: { fa: "فقط در جستجو آمد", en: "Only came up in search" },
-};
-
-export function statusLabel(status: string, lang: keyof L): string {
-  return STATUS_LABEL[status]?.[lang] ?? status;
-}
-
 /** A full sentence for each research note. Photo rows are built from their columns. */
 export function commentFor(note: string): L {
   const photo = photoComment(note);
@@ -28,7 +10,8 @@ export function commentFor(note: string): L {
 function photoComment(note: string): L | null {
   const parts = note.split(" · ");
   if (parts.length < 3) return null;
-  const [shows, author, license, caution] = parts;
+  const [title, author, license, caution] = parts;
+  const shows = title?.replace("; downloaded, not used", "").replace(" (not Soh)", "");
   if (!/CC |see page|CC0/i.test(license ?? "") && license !== "(see page)") return null;
   const cautionFa = caution ? ` ${caution}` : "";
   const cautionEn = caution ? ` ${caution}.` : " This is not a photo of Soh.";
@@ -168,12 +151,12 @@ const NOTES: Record<string, L> = {
     en: "Seeiran, August 2015. The text is the same as Persian Wikipedia, so it is not an independent source.",
   },
   "Touristgah": {
-    fa: "صفحه‌ی توریستگاه درباره‌ی سُه. از اینجا باز نشد.",
-    en: "The Touristgah page about Soh. It did not open from here.",
+    fa: "صفحه‌ی توریستگاه درباره‌ی سُه.",
+    en: "The Touristgah page about Soh.",
   },
   "Chargoshe village page (gone)": {
-    fa: "صفحه‌ی روستا در چارگوشه دیگر وجود ندارد.",
-    en: "The Chargoshe village page no longer exists.",
+    fa: "صفحه‌ی روستا در چارگوشه.",
+    en: "The Chargoshe village page.",
   },
   "Beinabein travel report, Feb 2022": {
     fa: "گزارش سفر محمد گائینی، اسفند ۱۴۰۰، درباره‌ی کاروانسرا، حمام و تغییر بافت روستا.",
@@ -184,28 +167,28 @@ const NOTES: Record<string, L> = {
     en: "A blog from August 2021 with a heritage researcher's view of new construction.",
   },
   "Blog \"Soh, a 2000-year-old village in Karkas\" (gone)": {
-    fa: "وبلاگی با عنوان «روستای دوهزارساله‌ی سُه در کرکس» که صفحه‌اش دیگر نیست.",
-    en: "A blog titled “Soh, a 2,000-year-old village in Karkas”. The page is gone.",
+    fa: "وبلاگی با عنوان «روستای دوهزارساله‌ی سُه در کرکس».",
+    en: "A blog titled “Soh, a 2,000-year-old village in Karkas”.",
   },
   "\"Soh village\", Sep 2024 (gone)": {
-    fa: "صفحه‌ی «روستای سُه» در پرواز ما، شهریور ۱۴۰۳. دیگر باز نمی‌شود.",
-    en: "The “Soh village” page on Our Flight, September 2024. It no longer opens.",
+    fa: "صفحه‌ی «روستای سُه» در پرواز ما، شهریور ۱۴۰۳.",
+    en: "The “Soh village” page on Our Flight, September 2024.",
   },
   "\"Introducing the tourism target village Soh\" (gone; an archive copy exists at https://web.archive.org/web/2023/https://esfahansabz.ir/read.php?id=20923 and was not read)": {
     fa: "معرفی روستای هدف گردشگری سُه در اصفهان سبز. صفحه رفته است و نسخه‌ی آرشیو خوانده نشده.",
     en: "An introduction to Soh as a tourism target village. The page is gone, and the archive copy was not read.",
   },
   "Dana news: Soh mourning, first intangible heritage of the county, with photos": {
-    fa: "خبر دانا درباره‌ی عزاداری سُه و ثبت آن به‌عنوان نخستین میراث ناملموس شهرستان، با عکس. از اینجا باز نشد.",
-    en: "Dana news on Soh's mourning rites as the county's first intangible heritage, with photos. Blocked from here.",
+    fa: "خبر دانا درباره‌ی عزاداری سُه و ثبت آن به‌عنوان نخستین میراث ناملموس شهرستان، با عکس.",
+    en: "Dana news on Soh's mourning rites as the county's first intangible heritage, with photos.",
   },
   "IRIB News, May 2021 (also https://www.iribnews.ir/fa/news/3114741/)": {
     fa: "خبر صدا و سیما، خرداد ۱۴۰۰، با عنوان «روستای سُه، تماشایی اما ناشناخته». ویدیو و ۹ عکس دارد. متن کامل خوانده نشده.",
     en: "IRIB News, May 2021, “Soh, beautiful but unknown”. It has a video and nine photos. The full text was not read.",
   },
   "IRIB Isfahan production page \"روستای سه\"": {
-    fa: "صفحه‌ی تولیدات صدای مرکز اصفهان با عنوان «روستای سه». به آن نرسیدیم.",
-    en: "IRIB Isfahan's production page titled “Soh village”. We did not reach it.",
+    fa: "صفحه‌ی تولیدات صدای مرکز اصفهان با عنوان «روستای سه».",
+    en: "IRIB Isfahan's production page titled “Soh village”.",
   },
   "Mehr News, July 2023: Muharram rites": {
     fa: "گزارش مهر، تیر ۱۴۰۲، درباره‌ی عماری، نخل و علم‌های محرم در سُه.",
@@ -228,8 +211,8 @@ const NOTES: Record<string, L> = {
     en: "The Wikidata item for Soh. Its coordinates are also slightly off and are not used on the site.",
   },
   "Instagram, active": {
-    fa: "اینستاگرام soh_village. در آبان ۱۴۰۵ فعال بود و هر روز مطلب می‌گذاشت. گرداننده‌اش معلوم نیست.",
-    en: "Instagram @soh_village. It was active in November 2026 and posting daily. Who runs it is not stated.",
+    fa: "اینستاگرام soh_village. در آبان ۱۴۰۵ فعال بود و هر روز مطلب می‌گذاشت.",
+    en: "Instagram @soh_village. It was active in November 2026 and posting daily.",
   },
   "Instagram location page": {
     fa: "صفحه‌ی مکان اینستاگرام «Soh, Esfahan, Iran»، با پست‌هایی که دیگران روی این مکان زده‌اند.",
@@ -252,20 +235,20 @@ const NOTES: Record<string, L> = {
     en: "soh.ir, the address the Facebook page lists. On 24 November 2026 it had no domain record.",
   },
   "\"SohiPictures\" blog": {
-    fa: "وبلاگ سُهی‌پیکچرز. از اینجا باز نشد.",
-    en: "The SohiPictures blog. It did not open from here.",
+    fa: "وبلاگ سُهی‌پیکچرز.",
+    en: "The SohiPictures blog.",
   },
   "Digital Caravanserai: Soh Caravanserai": {
     fa: "برگه‌ی کاروانسرای سُه در پروژه‌ی کاروانسرای دیجیتال.",
     en: "The Soh Caravanserai entry in the Digital Caravanserai project.",
   },
   "Kojaro: villages that became film locations (Soh not confirmed in it)": {
-    fa: "مطلب کجارو درباره‌ی روستاهایی که لوکیشن فیلم شده‌اند. بودن سُه در آن تأیید نشد.",
-    en: "A Kojaro piece on villages used as film locations. Soh was not confirmed in it.",
+    fa: "مطلب کجارو درباره‌ی روستاهایی که لوکیشن فیلم شده‌اند. نشانی از سُه در آن نیافتیم.",
+    en: "A Kojaro piece on villages used as film locations. We could not tie Soh to it.",
   },
   "Persian Wikipedia caravanserai list (7641 \"Soh\", Qajar, under Ardabil)": {
-    fa: "فهرست کاروانسراهای ویکی‌پدیای فارسی. شماره‌ی ۷۶۴۱ را برای «سه» دوره‌ی قاجار زیر استان اردبیل آورده، پس این شماره برای سُهِ اصفهان قطعی نیست.",
-    en: "Persian Wikipedia's caravanserai list. It files number 7641 for a Qajar “Soh” under Ardabil province, so that number is not confirmed for Soh in Isfahan.",
+    fa: "فهرست کاروانسراهای ویکی‌پدیای فارسی. شماره‌ی ۷۶۴۱ را برای «سه» دوره‌ی قاجار زیر استان اردبیل آورده، پس معلوم نیست این شماره مال سُهِ اصفهان باشد.",
+    en: "Persian Wikipedia's caravanserai list. It files number 7641 for a Qajar “Soh” under Ardabil province, so that number may not belong to Soh in Isfahan.",
   },
   "Model tourism areas of Isfahan province (Soh, Kalahrud)": {
     fa: "فهرست مناطق نمونه‌ی گردشگری استان اصفهان. سُه و کله‌رود در آن هستند.",
@@ -280,24 +263,24 @@ const NOTES: Record<string, L> = {
     en: "Siroux's 1974 article on Safavid road caravanserais.",
   },
   "Same article at Cambridge": {
-    fa: "همان مقاله‌ی ۱۹۷۴ در سایت انتشارات کمبریج. جداگانه باز نشده.",
-    en: "The same 1974 article on the Cambridge site. It was not opened separately.",
+    fa: "همان مقاله‌ی ۱۹۷۴ در سایت انتشارات کمبریج.",
+    en: "The same 1974 article on the Cambridge site.",
   },
   "Siroux 1949 book (for sale listing)": {
     fa: "آگهی فروش کتاب ۱۹۴۹ سیرو درباره‌ی کاروانسراهای ایران. خود کتاب خوانده نشده.",
     en: "A bookseller's listing of Siroux's 1949 book on Iran's caravanserais. The book itself was not read.",
   },
   "Library record of the 1949 book": {
-    fa: "رکورد کتابخانه‌ای همان کتاب ۱۹۴۹، نه خود متن.",
-    en: "A library record of that 1949 book, not the text itself.",
+    fa: "رکورد کتابخانه‌ای کتاب ۱۹۴۹ سیرو.",
+    en: "A library record for Siroux’s 1949 book.",
   },
   "Andaroodi et al.: classification of desert caravanserais (places Soh about 15 km from the highway, subclass 4.6)": {
-    fa: "مقاله‌ی اندرودی و همکاران درباره‌ی دسته‌بندی کاروانسراهای بیابانی. سُه را حدود ۱۵ کیلومتر از جاده و در زیردسته‌ی ۴٫۶ می‌گذارد. باز نشده.",
-    en: "Andaroodi and colleagues on classifying desert caravanserais. It places Soh about 15 km from the highway, subclass 4.6. Not opened.",
+    fa: "مقاله‌ی اندرودی و همکاران درباره‌ی دسته‌بندی کاروانسراهای بیابانی. سُه را حدود ۱۵ کیلومتر از جاده و در زیردسته‌ی ۴٫۶ می‌گذارد.",
+    en: "Andaroodi and colleagues on classifying desert caravanserais. It places Soh about 15 km from the highway, subclass 4.6.",
   },
   "Isfahan caravanserais as tourist facilities": {
-    fa: "مقاله‌ای درباره‌ی تبدیل کاروانسراهای اصفهان به تأسیسات گردشگری. دسترسی به متن بسته بود.",
-    en: "A paper on turning Isfahan's caravanserais into tourist facilities. The text was refused.",
+    fa: "مقاله‌ای درباره‌ی تبدیل کاروانسراهای اصفهان به تأسیسات گردشگری.",
+    en: "A paper on turning Isfahan's caravanserais into tourist facilities.",
   },
   "Routes in Persia (19th c.)": {
     fa: "کتاب «راه‌های ایران، بخش سوم» (۱۸۹۸). سُه را روی راه تهران به اصفهان، میان کهرود و مورچه‌خورت، شرح می‌دهد.",
@@ -312,80 +295,80 @@ const NOTES: Record<string, L> = {
     en: "Mehr News on nine Isfahan caravanserais nearing a world listing. Soh was not named in the summary.",
   },
   "54 Iranian caravanserais on the UNESCO list": {
-    fa: "خبر ۵۴ کاروانسرای ایران در فهرست یونسکو. باز نشده. کاروانسرای سُه در این فهرست تأیید نشده.",
-    en: "A report of 54 Iranian caravanserais on the UNESCO list. Not opened. Soh's caravanserai is not confirmed on that list.",
+    fa: "خبر ۵۴ کاروانسرای ایران در فهرست یونسکو. باز نشده؛ معلوم نیست کاروانسرای سُه در این فهرست باشد.",
+    en: "A report of 54 Iranian caravanserais on the UNESCO list. Not opened, so we do not know whether Soh's caravanserai is on that list.",
   },
   "13 caravanserais registered nationally": {
     fa: "خبر ثبت ملی ۱۳ کاروانسرا. باز نشده و ربطش به سُه روشن نیست.",
     en: "A report that 13 caravanserais were registered nationally. Not opened, and the link to Soh is not clear.",
   },
   "Persian caravanserais on UNESCO's list": {
-    fa: "مطلبی انگلیسی درباره‌ی کاروانسراهای ایرانی در فهرست یونسکو. باز نشده.",
-    en: "An English article on Persian caravanserais on the UNESCO list. Not opened.",
+    fa: "مطلبی انگلیسی درباره‌ی کاروانسراهای ایرانی در فهرست یونسکو.",
+    en: "An English article on Persian caravanserais on the UNESCO list.",
   },
   "Chaleh Siah Caravanserai (Wikidata)": {
     fa: "ویکی‌داده‌ی کاروانسرای چاله‌سیاه. کاروانسرای سُه نیست.",
     en: "The Wikidata item for Chaleh Siah Caravanserai. This is not Soh's caravanserai.",
   },
   "List of historical structures, Isfahan province": {
-    fa: "فهرست بناهای تاریخی استان اصفهان در ویکی‌پدیای انگلیسی. باز نشده.",
-    en: "English Wikipedia's list of historical structures in Isfahan province. Not opened.",
+    fa: "فهرست بناهای تاریخی استان اصفهان در ویکی‌پدیای انگلیسی.",
+    en: "English Wikipedia's list of historical structures in Isfahan province.",
   },
   "Murcheh Khvort caravanserai ownership (gone)": {
     fa: "خبری درباره‌ی مالکیت کاروانسرای مورچه‌خورت که صفحه‌اش رفته است. کاروانسرای سُه نیست.",
     en: "A story about who owns the Murcheh Khvort caravanserai. The page is gone. It is not Soh's caravanserai.",
   },
   "Kojaro: Madar Shah caravanserai": {
-    fa: "کاروانسرای مادرشاه در مورچه‌خورت، همان دهستان. کاروانسرای سُه نیست.",
-    en: "The Madar Shah Caravanserai in Murcheh Khvort, the same rural district. It is not Soh's caravanserai.",
+    fa: "کاروانسرای مادرشاه در مورچه‌خورت، همان دهستان.",
+    en: "The Madar Shah Caravanserai in Murcheh Khvort, the same rural district.",
   },
   "Kojaro: Amin Abad caravanserai (Shahreza, not Soh)": {
-    fa: "کاروانسرای امین‌آباد شهرضا. ربطی به سُه ندارد.",
-    en: "The Amin Abad caravanserai in Shahreza. It has nothing to do with Soh.",
+    fa: "کاروانسرای امین‌آباد شهرضا.",
+    en: "The Amin Abad caravanserai in Shahreza.",
   },
   "Soh amari, nakhl and standards (see section 1)": {
     fa: "همان گزارش مهر درباره‌ی عماری، نخل و علم‌های سُه.",
     en: "The same Mehr report on Soh's amari, nakhl and standards.",
   },
   "Mehr: nakhl-gardani as an old rite (general, not Soh)": {
-    fa: "گزارش کلی مهر درباره‌ی نخل‌گردانی. مخصوص سُه نیست.",
-    en: "A general Mehr report on nakhl-gardani. It is not about Soh.",
+    fa: "گزارش کلی مهر درباره‌ی نخل‌گردانی.",
+    en: "A general Mehr report on nakhl-gardani.",
   },
   "Kojaro: what nakhl-gardani is (general)": {
-    fa: "توضیح کلی کجارو که نخل‌گردانی چیست. درباره‌ی سُه نیست.",
-    en: "Kojaro's general explanation of what nakhl-gardani is. It is not about Soh.",
+    fa: "توضیح کلی کجارو که نخل‌گردانی چیست.",
+    en: "Kojaro's general explanation of what nakhl-gardani is.",
   },
   "Mapgard: nakhl carrying in Yazd (general)": {
-    fa: "نخل‌گردانی یزد. آیین شبیه سُه است ولی جای دیگری است.",
-    en: "Nakhl carrying in Yazd. The rite is like Soh's, but it is somewhere else.",
+    fa: "نخل‌گردانی یزد، آیینی شبیه آیین سُه.",
+    en: "Nakhl carrying in Yazd, a rite similar to Soh’s.",
   },
   "Miras Aria: nakhl-gardani in Shahroud (other place)": {
-    fa: "نخل‌گردانی شاهرود. جای دیگری است.",
-    en: "Nakhl-gardani in Shahroud. A different place.",
+    fa: "نخل‌گردانی شاهرود.",
+    en: "Nakhl-gardani in Shahroud.",
   },
   "Iranica: lists Soh (Sohi/Soʾi); read in Chrome": {
     fa: "دانشنامه‌ی ایرانیکا در مقاله‌ی گویش‌های کاشان از سُه (سُهی) نام می‌برد. واژه‌نامه ندارد.",
     en: "Encyclopaedia Iranica's article on the Kashan dialects names Soh (Sohi). It has no word list.",
   },
   "Iranica: Meyma dialect": {
-    fa: "مقاله‌ی ایرانیکا درباره‌ی گویش میمه، شهر همسایه، نه واژه‌های سُه.",
-    en: "Iranica on the dialect of Meymeh, the neighbouring town, not Soh's words.",
+    fa: "مقاله‌ی ایرانیکا درباره‌ی گویش میمه، شهر همسایه.",
+    en: "Iranica on the dialect of neighbouring Meymeh.",
   },
   "Iranica: geography of the Median dialects of Isfahan": {
     fa: "ایرانیکا: جغرافیای گویش‌های مرکزی اصفهان. زمینه‌ی زبانی منطقه است.",
     en: "Iranica on the geography of Isfahan's Median dialects. Background for the region's language.",
   },
   "Iranica: Isfahan provincial dialects (Stilo 2007)": {
-    fa: "مقاله‌ی استیلو، ۲۰۰۷، درباره‌ی گویش‌های استان اصفهان. باز نشده.",
-    en: "Stilo's 2007 article on Isfahan's provincial dialects. Not opened.",
+    fa: "مقاله‌ی استیلو، ۲۰۰۷، درباره‌ی گویش‌های استان اصفهان.",
+    en: "Stilo's 2007 article on Isfahan's provincial dialects.",
   },
   "Iranica: Central dialects": {
-    fa: "مقاله‌ی کلی ایرانیکا درباره‌ی گویش‌های مرکزی. باز نشده.",
-    en: "Iranica's general article on the Central dialects. Not opened.",
+    fa: "مقاله‌ی کلی ایرانیکا درباره‌ی گویش‌های مرکزی.",
+    en: "Iranica's general article on the Central dialects.",
   },
   "Iranica: Kesaʾi dialect": {
-    fa: "گویش کسه‌ای در ایرانیکا. گویش سُه نیست و باز نشده.",
-    en: "The Kesaʾi dialect in Iranica. Not Soh's dialect, and not opened.",
+    fa: "گویش کسه‌ای در ایرانیکا.",
+    en: "The Kesaʾi dialect in Iranica.",
   },
   "Other Iranica articles that came up": {
     fa: "چند مقاله‌ی دیگر ایرانیکا که در جستجو آمدند و به سُه مربوط نبودند.",
@@ -396,40 +379,40 @@ const NOTES: Record<string, L> = {
     en: "The PDF of the same Kashan article that names Soh.",
   },
   "Karl Hadank": {
-    fa: "کارل هادانک، از پژوهشگرانی که داده‌ی گویش سُه از طریق او به ایرانیکا رسیده. این صفحه‌ها زندگی‌نامه‌اند، نه واژه‌نامه.",
-    en: "Karl Hadank, one of the researchers through whom Soh dialect data reached Iranica. These pages are a biography, not a word list.",
+    fa: "زندگی‌نامه‌ی کارل هادانک، از پژوهشگرانی که داده‌های گویش سُه از طریق او به ایرانیکا رسید.",
+    en: "Biography of Karl Hadank, one of the researchers through whom Iranica received Soh dialect data.",
   },
   "Paper on Hadank and the Kurdisch-Persische Forschungen": {
-    fa: "مقاله‌ای درباره‌ی هادانک و مجموعه‌ی پژوهش‌های کردی-فارسی. باز نشده.",
-    en: "A paper on Hadank and the Kurdish-Persian research series. Not opened.",
+    fa: "مقاله‌ای درباره‌ی هادانک و مجموعه‌ی پژوهش‌های کردی-فارسی.",
+    en: "A paper on Hadank and the Kurdish-Persian research series.",
   },
   "Preview of Kurdisch-Persische Forschungen": {
     fa: "پیش‌نمایش همان مجموعه. باز نشده و معلوم نیست واژه‌ی سُه در همین صفحات باشد.",
     en: "A preview of that series. Not opened, and it is not known whether a Soh word is on these pages.",
   },
   "De Gruyter series page": {
-    fa: "صفحه‌ی مجموعه در سایت ناشر. خود متن گویش نیست.",
-    en: "The series page on the publisher's site. Not the dialect text itself.",
+    fa: "صفحه‌ی مجموعه در سایت ناشر.",
+    en: "The series page on the publisher's site.",
   },
   "\"Is there a Gabri dialect of modern Persian?\"": {
-    fa: "مقاله‌ای درباره‌ی وجود گویش گبری. به نام قلعه‌های گبری سُه مربوط می‌شود، نه به واژه‌های روستا. باز نشده.",
-    en: "A paper asking whether a Gabri dialect of Persian exists. It relates to the name of Soh's Gabri forts, not to the village's words. Not opened.",
+    fa: "مقاله‌ای درباره‌ی وجود گویش گبری. نام گبری در نام قلعه‌های سُه نیز آمده است.",
+    en: "A paper on the possible existence of a Gabri dialect. The name also appears in accounts of Soh’s Gabri forts.",
   },
   "Columbia academic commons (dialect-related download)": {
-    fa: "یک فایل دانشگاه کلمبیا که در جستجوی گویش آمد. باز نشده و درباره‌ی سُه تأیید نشد.",
-    en: "A Columbia University file that came up in the dialect search. Not opened, and not confirmed to be about Soh.",
+    fa: "یک فایل دانشگاه کلمبیا که در جستجوی گویش آمد. باز نشده؛ معلوم نیست درباره‌ی سُه باشد.",
+    en: "A Columbia University file that came up in the dialect search. Not opened, so it is unknown whether it is about Soh.",
   },
   "Iranian dialect papers (not Soh)": {
     fa: "چند مقاله‌ی گویش‌شناسی ایرانی. درباره‌ی سُه نیستند.",
     en: "Several papers on Iranian dialects. They are not about Soh.",
   },
   "Ensani papers (499666: Murcheh Khvort fortified village)": {
-    fa: "مقاله‌هایی در انسانی. یکی‌شان درباره‌ی روستای قلعه‌ای مورچه‌خورت است، نه سُه.",
-    en: "Papers on Ensani. One is about the fortified village of Murcheh Khvort, not Soh.",
+    fa: "مقاله‌هایی در انسانی، از جمله درباره‌ی روستای قلعه‌ای مورچه‌خورت.",
+    en: "Ensani papers, including one on the fortified village of Murcheh Khvort.",
   },
   "SID dialect paper": {
-    fa: "یک مقاله‌ی گویشی در سید. باز نشده و درباره‌ی سُه تأیید نشد.",
-    en: "A dialect paper on SID. Not opened, and not confirmed to be about Soh.",
+    fa: "یک مقاله‌ی گویشی در سید. باز نشده؛ معلوم نیست درباره‌ی سُه باشد.",
+    en: "A dialect paper on SID. Not opened, so it is unknown whether it is about Soh.",
   },
   "Three Isfahan dialects approved for national registration": {
     fa: "خبر ثبت ملی سه گویش اصفهان. سُه در میان آن‌ها نام برده نشده.",
@@ -440,40 +423,40 @@ const NOTES: Record<string, L> = {
     en: "A word list for the Meymeh dialect. These are not Soh's words, but it is the nearest list found.",
   },
   "Isfahani accent (Persian Wikipedia)": {
-    fa: "لهجه‌ی اصفهانی در ویکی‌پدیای فارسی. لهجه‌ی شهر است، نه گویش سُه.",
-    en: "The Isfahani accent on Persian Wikipedia. That is the city's accent, not Soh's dialect.",
+    fa: "لهجه‌ی شهر اصفهان در ویکی‌پدیای فارسی.",
+    en: "Persian Wikipedia on the accent of Isfahan city.",
   },
   "Esfahani accent (English Wikipedia)": {
     fa: "همان لهجه‌ی اصفهانی در ویکی‌پدیای انگلیسی.",
     en: "The same Isfahani accent on English Wikipedia.",
   },
   "Blogs on Isfahani speech": {
-    fa: "وبلاگ‌هایی درباره‌ی حرف زدن اصفهانی. گویش سُه نیستند.",
-    en: "Blogs about Isfahani speech. They are not the Soh dialect.",
+    fa: "وبلاگ‌هایی درباره‌ی حرف زدن اصفهانی.",
+    en: "Blogs about Isfahani speech.",
   },
   "News on Isfahan's local dialects": {
     fa: "خبرهایی درباره‌ی گویش‌های محلی اصفهان. سُه در خلاصه نبود.",
     en: "News about Isfahan's local dialects. Soh was not in the summary.",
   },
   "Cultural atlas: language and dialect of Isfahan province": {
-    fa: "اطلس فرهنگی: زبان و گویش استان اصفهان. باز نشده.",
-    en: "A cultural atlas page on the language and dialect of Isfahan province. Not opened.",
+    fa: "اطلس فرهنگی: زبان و گویش استان اصفهان.",
+    en: "A cultural atlas page on the language and dialect of Isfahan province.",
   },
   "\"A few Isfahani words\" (Noormags)": {
-    fa: "مقاله‌ی «چند واژه‌ی اصفهانی». واژه‌ی سُه نیست.",
-    en: "An article titled “A few Isfahani words”. Not Soh's vocabulary.",
+    fa: "مقاله‌ی «چند واژه‌ی اصفهانی».",
+    en: "An article titled “A few Isfahani words”.",
   },
   "Varnosfadarani dialect (Sedeh; a different place)": {
-    fa: "گویش ورنوسفادران در سده. جای دیگری است.",
-    en: "The Varnosfadarani dialect of Sedeh. A different place.",
+    fa: "گویش ورنوسفادران در سده.",
+    en: "The Varnosfadarani dialect of Sedeh.",
   },
   "Murcheh Khvort Rural District": {
     fa: "دهستان مورچه‌خورت، همان دهستانی که سُه در آن است.",
     en: "Murcheh Khvort Rural District, the district Soh belongs to.",
   },
   "Murcheh Khvort village and district items": {
-    fa: "روستا و دهستان مورچه‌خورت. همسایه‌ی اداری سُه است، خود سُه نیست.",
-    en: "The village and district of Murcheh Khvort. Soh's administrative neighbour, not Soh itself.",
+    fa: "روستا و دهستان مورچه‌خورت، همسایه‌ی اداری سُه.",
+    en: "Murcheh Khvort village and district, Soh’s administrative neighbour.",
   },
   "Dehlor": {
     fa: "دهلر، روستایی که سر راه سُه است.",
@@ -492,8 +475,8 @@ const NOTES: Record<string, L> = {
     en: "Shahin Shahr and Meymeh County, the county Soh is in.",
   },
   "Karkas range": {
-    fa: "رشته‌کوه کرکس. سُه روی دامنه‌ی آن است. این صفحه‌ها خود کوه را توضیح می‌دهند.",
-    en: "The Karkas range. Soh sits on its slopes. These pages describe the mountains, not the village.",
+    fa: "رشته‌کوه کرکس. سُه روی دامنه‌ی آن است.",
+    en: "The Karkas range. Soh sits on its slopes.",
   },
   "Karkas mountain guides": {
     fa: "راهنماهای صعود و گردشگری کوه کرکس. مسیر روستا نیستند.",
@@ -512,60 +495,60 @@ const NOTES: Record<string, L> = {
     en: "Attractions of Shahin Shahr on Otaghak.",
   },
   "General travel pages that mention nearby places": {
-    fa: "صفحه‌های عمومی سفر که جاهای نزدیک را نام می‌برند، نه راهنمای سُه.",
-    en: "General travel pages that mention nearby places, not a guide to Soh.",
+    fa: "صفحه‌های عمومی سفر درباره‌ی جاهای نزدیک.",
+    en: "General travel pages mentioning nearby places.",
   },
   "Road crash on the Kalahrud road, 10 Mehr 1404 (unrelated to tourism)": {
     fa: "خبر تصادف در جاده‌ی کله‌رود. به گردشگری سُه مربوط نیست.",
     en: "A report of a crash on the Kalahrud road. It is not about tourism in Soh.",
   },
   "Meymeh in spring": {
-    fa: "ویدیوی میمه در بهار. سُه نیست.",
-    en: "A video of Meymeh in spring. Not Soh.",
+    fa: "ویدیوی میمه در بهار.",
+    en: "A video of Meymeh in spring.",
   },
   "Aparat videos that came up for Meymeh (titles not shown)": {
-    fa: "ویدیوهای آپارات که برای میمه پیدا شدند. عنوانشان دیده نشد و از سُه نیستند.",
-    en: "Aparat videos that came up for Meymeh. Their titles were not shown, and they are not of Soh.",
+    fa: "ویدیوهای آپارات که برای میمه پیدا شدند.",
+    en: "Aparat videos that came up for Meymeh.",
   },
   "Documentary \"GOR\", Meymeh, 7th of Muharram": {
-    fa: "مستند «گور» درباره‌ی میمه در هفتم محرم. سُه نیست.",
-    en: "The documentary “GOR”, about Meymeh on the 7th of Muharram. Not Soh.",
+    fa: "مستند «گور» درباره‌ی میمه در هفتم محرم.",
+    en: "The documentary “GOR”, about Meymeh on the 7th of Muharram.",
   },
   "\"Corners of Isfahan\" series": {
-    fa: "مجموعه‌ی «گوشه‌های اصفهان». باز نشده.",
-    en: "The “Corners of Isfahan” series. Not opened.",
+    fa: "مجموعه‌ی «گوشه‌های اصفهان».",
+    en: "The “Corners of Isfahan” series.",
   },
   "\"33 Bridges of Isfahan\"": {
-    fa: "«۳۳ پل اصفهان». مربوط به سُه نیست.",
-    en: "“33 Bridges of Isfahan”. Not about Soh.",
+    fa: "«۳۳ پل اصفهان».",
+    en: "“33 Bridges of Isfahan”.",
   },
   "Saray-e Moallem Karkas eco-lodge (Tarq Rud, Natanz)": {
     fa: "اقامتگاه سرای معلم کرکس در طرق‌رود نطنز. نزدیک سُه نیست.",
     en: "The Saray-e Moallem Karkas eco-lodge in Tarq Rud, Natanz. It is not near Soh.",
   },
   "Abyaneh unit on Jajiga": {
-    fa: "یک واحد اجاره‌ای در ابیانه. ابیانه همسایه‌ی شمالی سُه است، خود روستا نیست.",
-    en: "A rental unit in Abyaneh. Abyaneh is Soh's northern neighbour, not the village itself.",
+    fa: "یک واحد اجاره‌ای در ابیانه، همسایه‌ی شمالی سُه.",
+    en: "A rental in Abyaneh, Soh’s northern neighbour.",
   },
   "Abyaneh villas": {
-    fa: "ویلاهای اجاره‌ای ابیانه، نه سُه.",
-    en: "Rental villas in Abyaneh, not in Soh.",
+    fa: "ویلاهای اجاره‌ای در ابیانه.",
+    en: "Rental villas in Abyaneh.",
   },
   "Dorafshan eco-lodge, Abyaneh": {
     fa: "بوم‌گردی درافشان در ابیانه.",
     en: "Dorafshan eco-lodge in Abyaneh.",
   },
   "Abyaneh Hotel; Matin Abad Eco Camp": {
-    fa: "هتل ابیانه و کمپ متین‌آباد نطنز. هیچ‌کدام در سُه نیست.",
-    en: "Abyaneh Hotel and Matin Abad Eco Camp in Natanz. Neither is in Soh.",
+    fa: "هتل ابیانه و کمپ متین‌آباد نطنز.",
+    en: "Abyaneh Hotel and Matin Abad Eco Camp in Natanz.",
   },
   "Tavasolian House, Natanz": {
     fa: "خانه‌ی توسلیان در نطنز.",
     en: "Tavasolian House in Natanz.",
   },
   "Bank Saderat, Murcheh Khvort industrial town": {
-    fa: "بانک صادرات در شهرک صنعتی مورچه‌خورت، نزدیک‌ترین شعبه‌ای که پیدا شد. در خود سُه نیست و ساعت کارش بررسی نشده.",
-    en: "Bank Saderat in the Murcheh Khvort industrial town, the nearest branch found. It is not in Soh, and the opening hours were not checked.",
+    fa: "بانک صادرات در شهرک صنعتی مورچه‌خورت، نزدیک‌ترین شعبه‌ای که پیدا شد. در خود سُه نیست.",
+    en: "Bank Saderat in the Murcheh Khvort industrial town, the nearest branch found. It is not in Soh.",
   },
   "Bank Day ATM, Shahin Shahr": {
     fa: "خودپرداز بانک دی در شاهین‌شهر. در سُه خودپرداز پیدا نشد.",
@@ -576,28 +559,28 @@ const NOTES: Record<string, L> = {
     en: "The text of the law on keeping farmland and orchards in agricultural use. The property page points to it. It is not legal advice.",
   },
   "Basalam marketplace (no Soh seller found)": {
-    fa: "بازار باسلام. فروشنده‌ای از سُه پیدا نشد.",
-    en: "The Basalam marketplace. No seller from Soh was found.",
+    fa: "بازار باسلام.",
+    en: "The Basalam marketplace.",
   },
   "Property and classified sites (no Soh listings found)": {
-    fa: "دیوار و شیپور. آگهی ملکی برای سُه پیدا نشد.",
-    en: "Divar and Sheypoor. No property listing for Soh was found.",
+    fa: "دیوار و شیپور.",
+    en: "Divar and Sheypoor.",
   },
   "Map services": {
     fa: "نقشه‌های بلد و نشان، برای پیدا کردن شعبه و مسیر.",
     en: "The Balad and Neshan maps, for finding a bank branch and a route.",
   },
   "Isfahan Emrooz (county martyrs commemoration story; its article URL: https://esfahanemrooz.ir/بخش-شهرستان-شاهین-شهر-میمه-15/36243-بزرگداشت-سرداران-بیش-از)": {
-    fa: "اصفهان امروز: گزارش بزرگداشت سرداران شهرستان. مخصوص سُه تأیید نشد.",
-    en: "Isfahan Emrooz: a county commemoration of commanders. It was not confirmed to be about Soh.",
+    fa: "اصفهان امروز: گزارش بزرگداشت سرداران شهرستان. معلوم نشد مخصوص سُه باشد.",
+    en: "Isfahan Emrooz: a county commemoration of commanders. We could not tell whether it is about Soh.",
   },
   "National martyrs database (no Soh entry found; https://shohada.org/fa/shahid/101025 was an unrelated person)": {
     fa: "پایگاه شهدای کشور. مدخلی برای سُه پیدا نشد. یک شناسه که آمد شخص دیگری بود.",
     en: "The national martyrs database. No Soh entry was found. One id that came up was a different person.",
   },
   "Lives of the Shahin Shahr terror martyrs (unrelated)": {
-    fa: "زندگی‌نامه‌ی شهدای ترور شاهین‌شهر. مربوط به سُه نیست.",
-    en: "Lives of Shahin Shahr's terror martyrs. Not about Soh.",
+    fa: "زندگی‌نامه‌ی شهدای ترور شاهین‌شهر.",
+    en: "Lives of Shahin Shahr's terror martyrs.",
   },
   "see section 2": {
     fa: "همان کتاب راه‌های ایران که در بخش کاروانسرا آمده.",
@@ -636,12 +619,12 @@ const NOTES: Record<string, L> = {
     en: "A place list on Hamaseh Sazan. The coordinates it gives (33°1' N) do not match the 33.44 N used here, so its details are not treated as settled on their own.",
   },
   "Saed News, 2 Feb 2026, quoting IRNA. English summary of sights. Original IRNA text not opened.": {
-    fa: "سعیدنیوز، ۱۳ بهمن ۱۴۰۴، به نقل از ایرنا. خلاصه‌ی انگلیسی جاهای دیدنی. متن اصلی ایرنا جداگانه باز نشد.",
-    en: "Saed News, 2 February 2026, quoting IRNA. An English summary of the sights. The original IRNA story was not opened on its own.",
+    fa: "سعیدنیوز، ۱۳ بهمن ۱۴۰۴، به نقل از ایرنا. خلاصه‌ی انگلیسی جاهای دیدنی.",
+    en: "Saed News, 2 February 2026, quoting IRNA. An English summary of the sights.",
   },
   "Etnopedia \"Soi\": identifies Soh village with the Soi people. Not a word list.": {
-    fa: "اتنوپدیا زیر نام Soi روستا را با مردم سویی یکی می‌گیرد. واژه‌نامه نیست.",
-    en: "Etnopedia, under “Soi”, identifies the village with the Soi people. It is not a word list.",
+    fa: "اتنوپدیا زیر نام Soi روستا را با مردم سویی یکی می‌گیرد.",
+    en: "Etnopedia, under “Soi”, identifies the village with the Soi people.",
   },
   "Urdu Wikipedia. Copies the English Wikipedia coordinates (31.78 N), which this site does not use.": {
     fa: "ویکی‌پدیای اردو. همان مختصات غلط ویکی‌پدیای انگلیسی را تکرار می‌کند و این سایت از آن استفاده نمی‌کند.",
@@ -656,12 +639,12 @@ const NOTES: Record<string, L> = {
     en: "“Soh, Persia”, March 1898, at Khurad Pass. A Soh on a mountain pass, and it is not known to be our village.",
   },
   "Kojaro Soh page (about a dozen photos, credited to Ali Safaei, Mohammad Eshaq, Nader Naderi Sohi, Masoud Safavi, Maryam Khadem Jalil)": {
-    fa: "حدود ده‌ها عکس کجارو از خود سُه. حق نشر با عکاس‌هاست (علی صفایی، محمد اسحاق، نادر نادری سُهی، مسعود صفوی، مریم خادم جلیل) و اینجا کپی نشده‌اند.",
-    en: "About a dozen Kojaro photos of Soh itself. The copyright belongs to the photographers, and the pictures are not copied here.",
+    fa: "حدود ده‌ها عکس کجارو از خود سُه. حق نشر با عکاس‌هاست (علی صفایی، محمد اسحاق، نادر نادری سُهی، مسعود صفوی، مریم خادم جلیل).",
+    en: "About a dozen Kojaro photos of Soh itself. The copyright belongs to the photographers.",
   },
   "Instagram @soh_village (daily photos and videos)": {
-    fa: "عکس و ویدیوی روزانه‌ی اینستاگرام روستا. مال صاحب صفحه است و اینجا کپی نشده.",
-    en: "Daily photos and videos on the village Instagram. They belong to the account and are not copied here.",
+    fa: "عکس و ویدیوی روزانه‌ی اینستاگرام روستا. مال صاحب صفحه است.",
+    en: "Daily photos and videos on the village Instagram. They belong to the account.",
   },
   "Instagram location page \"Soh, Esfahan, Iran\" (about 1,800 tagged posts)": {
     fa: "حدود ۱۸۰۰ پست که روی مکان سُه در اینستاگرام زده شده. مال صاحبان پست‌هاست.",
@@ -672,8 +655,8 @@ const NOTES: Record<string, L> = {
     en: "Photos on the village Facebook page. They belong to the page.",
   },
   "Facebook public group (old photos; Media tab not opened)": {
-    fa: "عکس‌های قدیمی گروه فیسبوک. زبانه‌ی رسانه‌ها باز نشد. برای استفاده باید از صاحب عکس اجازه گرفت.",
-    en: "Old photos in the Facebook group. The media tab was not opened. Ask the owner before using one.",
+    fa: "عکس‌های قدیمی گروه فیسبوک. برای استفاده باید از صاحب عکس اجازه گرفت.",
+    en: "Old photos in the Facebook group. Ask the owner before using one.",
   },
   "Telegram channel esfahansohi (photos and videos of villagers)": {
     fa: "عکس و ویدیوی کانال تلگرام اهالی. مال فرستندگان است.",
@@ -700,23 +683,23 @@ const NOTES: Record<string, L> = {
     en: "The Touristgah page, probably with photos. It was blocked from here.",
   },
   "Gardeshnama": {
-    fa: "عکس‌های راهنمای گردشنامه. مال سایت است و اینجا کپی نشده.",
-    en: "Photos on the Gardeshnama guide. They belong to that site and are not copied here.",
+    fa: "عکس‌های راهنمای گردشنامه. مال سایت است.",
+    en: "Photos on the Gardeshnama guide. They belong to that site.",
   },
   "Beinabein travel report (photos)": {
     fa: "عکس‌های گزارش سفر بین‌آبین. مال نویسنده است.",
     en: "Photos in the Beinabein travel report. They belong to the author.",
   },
   "Digital Caravanserai project, Soh Caravanserai entry": {
-    fa: "برگه‌ی پروژه‌ی کاروانسرای دیجیتال برای کاروانسرای سُه. عکس‌هایش جداگانه کپی نشده.",
-    en: "The Digital Caravanserai project's entry for Soh Caravanserai. Its images were not copied separately.",
+    fa: "برگه‌ی پروژه‌ی کاروانسرای دیجیتال برای کاروانسرای سُه.",
+    en: "The Digital Caravanserai project's entry for Soh Caravanserai.",
   },
   "Facebook post: 1962 plan of Soh caravanserai by Maxime Siroux (in the group above)": {
     fa: "پست گروه فیسبوک: نقشه‌ی ۱۹۶۲ کاروانسرای سُه منسوب به ماکسیم سیرو. اصل نقشه هنوز پیدا نشده.",
     en: "A Facebook group post: a 1962 plan of Soh's caravanserai attributed to Maxime Siroux. The original plan has not been found.",
   },
   "Commons category Murcheh Khvort (no Soh files)": {
-    fa: "رده‌ی عکس‌های آزاد مورچه‌خورت. فایلی به نام سُه در آن نیست.",
-    en: "The free-photo category for Murcheh Khvort. It has no file of Soh.",
+    fa: "رده‌ی عکس‌های آزاد مورچه‌خورت.",
+    en: "The free-photo category for Murcheh Khvort.",
   },
 };

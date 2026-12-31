@@ -7,7 +7,7 @@
 //   { action: "delete", id }                            -> { ok }  a shipped place is hidden (row hidden=true); an admin-made one is deleted
 //   { action: "restore", id }                           -> { ok }  shipped ids only: drop the row, so the shipped place returns as it was
 // Errors: bad_fields 400 · not_found 404 · the shared admin errors.
-import { MAP_PLACES, PLACE_CATS, PLACE_STATUS, type MapPlace, type PlaceCat, type PlaceStatus } from "./map-places";
+import { MAP_PLACES, PLACE_CATS, PLACE_STATUSES, type MapPlace, type PlaceCat, type PlaceStatus } from "./map-places";
 
 export const MAP_LIMITS = { name: 80, note: 500, points: 500, features: 2000 } as const;
 export type PlaceFields = { nameFa: string; nameEn: string; cat: PlaceCat; status: PlaceStatus; noteFa: string; noteEn: string; lat: number; lon: number };
@@ -26,7 +26,7 @@ export const isLon = (v: unknown): v is number => num(v, 180);
 export const isPath = (v: unknown): v is [number, number][] =>
   Array.isArray(v) && v.length >= 2 && v.length <= MAP_LIMITS.points && v.every((p) => Array.isArray(p) && p.length === 2 && isLat(p[0]) && isLon(p[1]));
 export const isCat = (v: unknown): v is PlaceCat => typeof v === "string" && Object.hasOwn(PLACE_CATS, v);
-export const isStatus = (v: unknown): v is PlaceStatus => typeof v === "string" && Object.hasOwn(PLACE_STATUS, v);
+export const isStatus = (v: unknown): v is PlaceStatus => typeof v === "string" && (PLACE_STATUSES as readonly string[]).includes(v);
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 /** Row of map_features (or of the public view) -> MapFeature. */
