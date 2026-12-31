@@ -9,7 +9,6 @@ const FA: Record<string, string> = {
 };
 
 // Attribution line shown with every photo: author, licence (linked), source (linked).
-// Region photos always carry the "Region photo, not Soh" label (outside the isolated credit text).
 // light = white text for use on dark photos or panels.
 export function Credit({ p, lang, light }: { p: Photo; lang: Locale; light?: boolean }) {
   const fa = lang === "fa";
@@ -21,7 +20,6 @@ export function Credit({ p, lang, light }: { p: Photo; lang: Locale; light?: boo
   const part = translated ? "rtl" : "ltr";
   return (
     <span className={`photo-credit pg-credit ${light ? "pg-credit--light" : "muted"}`}>
-      {p.scope === "region" && <b className="pg-credit__region">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</b>}
       <span className="pg-credit__text" dir={textDir}>
         <bdi dir={part}>© {credit}</bdi>
         {" · "}

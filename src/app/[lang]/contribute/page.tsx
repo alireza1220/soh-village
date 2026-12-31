@@ -17,7 +17,7 @@ export default async function Contribute({ params }: PageProps<"/[lang]/contribu
   const ch = contact.channel;
   return (
     <article className="ms-page">
-      <MsBanner lang={lang} file="opening.jpg" title={fa ? "مشارکت" : "Contribute"} intro={contact.note[lang]} />
+      <MsBanner lang={lang} file="soh-caravanserai.jpg" title={fa ? "مشارکت" : "Contribute"} intro={contact.note[lang]} />
       <div className="wrap ms-body">
         <div className="notice ms-read ms-channel" role="note">
           <p>{contact.pending[lang]}</p>

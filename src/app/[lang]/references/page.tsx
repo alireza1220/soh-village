@@ -21,7 +21,6 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/references
 const steps = [
   { fa: "راه رسیدن در بخش گردشگری است؛ نقشه صفحه‌ی خودش را دارد.", en: "The road is in Tourism; the map has its own page." },
   { fa: "هر مطلب منبع دارد. «گزارش‌شده»: دست‌کم یک منبع. «تأییدنشده»: منبع کم یا ناهمخوان. «از خانواده»: از خانواده‌ی گرداننده‌ی سایت.", en: "Every fact has a source. “Reported”: at least one. “Unverified”: thin or conflicting sources. “From family”: told by the site owner's family." },
-  { fa: "«عکس منطقه، نه سُه» یعنی عکس از خود روستا نیست.", en: "“Region photo, not Soh” means not the village itself." },
   { fa: "آگهی را بدون حساب بفرستید. ورود، اگر فعال باشد، اختیاری است و فقط آگهی‌های خودتان را نشان می‌دهد.", en: "Post without an account. Login, if on, is optional and only shows your own listings." },
   { fa: "چیزی دارید؟ از مشارکت بفرستید؛ پیش از انتشار بررسی می‌شود.", en: "Something to add? Send it via Contribute; it is checked first." },
 ];
@@ -68,7 +67,7 @@ export default async function ReferencesPage({ params }: PageProps<"/[lang]/refe
     <article className="ms-page">
       <MsBanner
         lang={lang}
-        file="opening.jpg"
+        file="soh-caravanserai.jpg"
         title={fa ? "راهنما و منابع" : "Guide and sources"}
         intro={fa ? "روش خواندن سایت، و همه‌ی پیوندهای تحقیق." : "How to read this site, and every research link."}
       />

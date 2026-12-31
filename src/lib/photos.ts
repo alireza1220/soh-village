@@ -22,13 +22,13 @@ export type Photo = {
 const CCSA3 = "https://creativecommons.org/licenses/by-sa/3.0/";
 const commons = (name: string) => `https://commons.wikimedia.org/wiki/File:${name.replace(/ /g, "_")}`;
 
-// The opening photo was supplied for this site. The panorama is one of the site's own History uploads, credited Soh_Village, used with permission. The rest are free-licence photos from Wikimedia Commons. Those are the area around Soh, not the village, and stay labelled.
+// Only photos of Soh that were supplied for this site or are used with permission.
 export const photos: Photo[] = [
   {
-    file: "opening.jpg", width: 1024, height: 601, section: "village", scope: "soh",
-    alt: { fa: "بنای آجری با طاق‌های تیزه‌دار و یک برج گوشه", en: "A brick building with pointed arches and a corner tower" },
-    caption: { fa: "بنای آجری با طاق‌های تیزه‌دار و یک برج گوشه. این عکس برای صفحه‌ی اول فرستاده شده است.", en: "A brick building with pointed arches and a corner tower. This photo was supplied for the opening page." },
-    credit: "Supplied for this site", license: "Used with permission",
+    file: "soh-caravanserai.jpg", width: 1280, height: 811, section: "village", scope: "soh",
+    alt: { fa: "کاروانسرای سُه با دیوار بلند، برج گرد گوشه و طاق‌های تیزه‌دار", en: "Soh caravanserai with its high wall, round corner tower and pointed arches" },
+    caption: { fa: "کاروانسرای سُه.", en: "Soh caravanserai." },
+    credit: "@Soh_village", license: "Used with permission",
   },
   {
     file: "soh-panorama.jpg", width: 1280, height: 960, section: "village", scope: "soh",
@@ -37,16 +37,10 @@ export const photos: Photo[] = [
     credit: "Soh_Village", license: "Used with permission",
   },
   {
-    file: "opening.jpg", width: 1024, height: 601, section: "history", scope: "soh",
-    alt: { fa: "بنای آجری با طاق‌های تیزه‌دار و یک برج گوشه", en: "A brick building with pointed arches and a corner tower" },
-    caption: { fa: "بنای آجری با طاق‌های تیزه‌دار و یک برج گوشه. این عکس برای سایت فرستاده شده است.", en: "A brick building with pointed arches and a corner tower. This photo was supplied for the site." },
-    credit: "Supplied for this site", license: "Used with permission",
-  },
-  {
-    file: "karkas-peak.jpg", width: 1920, height: 1440, section: "traditions", scope: "region",
-    alt: { fa: "قله‌ی کوه کرکس در آسمانی آبی", en: "The Karkas peak against a blue sky" },
-    caption: { fa: "قله‌ی کرکس", en: "The Karkas peak" },
-    credit: "Orijentolog", license: "CC BY-SA 3.0", licenseUrl: CCSA3, sourceUrl: commons("Kuh-e Karkas 2.JPG"),
+    file: "soh-caravanserai.jpg", width: 1280, height: 811, section: "history", scope: "soh",
+    alt: { fa: "کاروانسرای سُه با دیوار بلند، برج گرد گوشه و طاق‌های تیزه‌دار", en: "Soh caravanserai with its high wall, round corner tower and pointed arches" },
+    caption: { fa: "کاروانسرای سُه.", en: "Soh caravanserai." },
+    credit: "@Soh_village", license: "Used with permission",
   },
 ];
 

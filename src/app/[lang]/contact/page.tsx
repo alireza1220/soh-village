@@ -24,7 +24,7 @@ export default async function Contact({ params }: PageProps<"/[lang]/contact">) 
     <article className="ms-page">
       <MsBanner
         lang={lang}
-        file="opening.jpg"
+        file="soh-caravanserai.jpg"
         title={fa ? "تماس با ما" : "Contact us"}
         intro={fa ? "پرسش، پیشنهاد یا گزارش مشکل دارید؟ برای ما بنویسید." : "A question, a suggestion or a problem to report? Write to us."}
       />

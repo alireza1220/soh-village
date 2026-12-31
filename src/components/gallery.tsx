@@ -120,7 +120,6 @@ export function Gallery({ groups: base, lang, titles = {}, blocks = NO_BLOCKS, c
                 <li key={`${p.section}-${p.file}`} className="ms-tile" hidden={cappedPhotos && i >= PHOTO_CAP}>
                   <button type="button" onClick={() => setOpen(p)} className="ms-tile__btn" aria-label={(fa ? "بزرگ‌نمایی: " : "Enlarge: ") + p.alt[lang]}>
                     <PhotoFrame src={p.url ?? `/photos/${p.file}`} optimize={!p.url} alt={p.alt[lang]} className="ms-tile__img" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px" />
-                    {p.scope === "region" && <span className="region-badge">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
                   </button>
                   <div className="ms-tile__body">
                     {repeated[i] ? null : p.url ? <LongText text={p.caption[lang]} lang={lang} /> : <p>{p.caption[lang]}</p>}
@@ -155,7 +154,6 @@ export function Gallery({ groups: base, lang, titles = {}, blocks = NO_BLOCKS, c
           <figure className="ms-lightbox__fig">
             <PhotoFrame key={open.url ?? open.file} src={open.url ?? `/photos/${open.file}`} optimize={!open.url} alt={open.alt[lang]} className="ms-lightbox__img" sizes="96vw" lazy={false} />
             <figcaption className="ms-lightbox__cap">
-              {open.scope === "region" && <span className="chip">{fa ? "عکس منطقه، نه سُه" : "Region photo, not Soh"}</span>}
               {open.url ? <Markdown text={open.caption[lang]} lang={mainLang(open.caption[lang])} className="md--caption" /> : <span>{open.caption[lang]}</span>}
               <Credit p={open} lang={lang} />
               <button type="button" ref={closeRef} className="btn btn--dark" onClick={() => ref.current?.close()}>{fa ? "بستن" : "Close"}</button>

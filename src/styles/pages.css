@@ -6,10 +6,6 @@
 .pg-credit__nb { white-space: nowrap; }
 .pg-credit--light { color: var(--on-panel); }
 .pg-credit--light a { color: inherit; }
-.pg-credit__region {
-  display: inline-block; margin-inline-end: 8px; padding: 0 8px; background: var(--panel); color: var(--on-panel);
-  border: 1px solid var(--turq); font-weight: 600; line-height: 1.6;
-}
 
 /* ---------- Banner tweaks ---------- */
 .pg-banner__inner { padding-block-start: 112px; display: flex; flex-direction: column; align-items: flex-start; }

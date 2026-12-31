@@ -2,14 +2,6 @@
 
 None of the free-licence photos shows Soh itself. Section A is on the site; B are free-licence photos of the area; C are possibly Soh; D are real photos of Soh that belong to their owners (ask permission before use).
 
-## A. On the site (free licence, labelled "Region photo, not Soh")
-| File | Shows | Author | Licence |
-|---|---|---|---|
-| https://commons.wikimedia.org/wiki/File:Madar_Shah_Caravanserai-_Murchehkhort_Iran_(cropped).jpg | Madar Shah caravanserai, Murcheh Khvort | EbrahimFaryabi | CC BY-SA 4.0 |
-| https://commons.wikimedia.org/wiki/File:Village_of_Abyaneh,_Iran.jpg | Abyaneh | Bernard Gagnon | CC BY-SA 4.0 |
-| https://commons.wikimedia.org/wiki/File:Masjed_meymeh.jpg | Jame Mosque of Meymeh | Wikicommuni | CC BY-SA 4.0 |
-| https://commons.wikimedia.org/wiki/File:Nakhl_Gardani_-_Mehriz_-_Ashura_Muharram.jpg | Nakhl-gardani, Mehriz (Yazd) | amir mohammad zare zadeh | CC BY-SA 4.0 |
-
 ## B. Free-licence photos of the area (not used)
 | File | Shows | Author | Licence |
 |---|---|---|---|

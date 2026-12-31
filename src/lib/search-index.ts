@@ -164,8 +164,8 @@ const guidePages: { path: string; title: L; text: L }[] = [
     path: "credits",
     title: { fa: "منبع عکس‌ها", en: "Photo credits" },
     text: {
-      fa: "عکاس، مجوز و منبع هر عکس. عکس‌های منطقه برچسب «عکس منطقه، نه سُه» دارند.",
-      en: "Photographer, licence and source of each photo. Region photos say “Region photo, not Soh”.",
+      fa: "عکاس، مجوز و منبع هر عکس.",
+      en: "Photographer, licence and source of each photo.",
     },
   },
   {
@@ -252,8 +252,7 @@ function buildDrafts(features: readonly MapFeature[], layout: Layout): Draft[] {
     const key = `${p.file}|${p.caption.en}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const label: L = p.scope === "region" ? { fa: "عکس منطقه، نه سُه", en: "Region photo, not Soh" } : { fa: "", en: "" };
-    d.push({ group: "sections", path: "photos", kind: kinds.photo, parent: { fa: "عکس‌ها و ویدیوها", en: "Photos and videos" }, title: p.alt, text: join([label, p.caption, p.credit]) });
+    d.push({ group: "sections", path: "photos", kind: kinds.photo, parent: { fa: "عکس‌ها و ویدیوها", en: "Photos and videos" }, title: p.alt, text: join([p.caption, p.credit]) });
   }
 
   const gallery: L = { fa: "عکس‌ها و ویدیوها", en: "Photos and videos" };

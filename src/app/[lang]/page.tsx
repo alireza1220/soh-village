@@ -58,7 +58,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const quick = QUICK.flatMap((slug) => navItems.find((i) => i.slug === slug) ?? []);
 
   // Only photos registered in photos.ts, so credit and licence are always known.
-  const opening = photoOf("opening.jpg");
+  const opening = photoOf("soh-caravanserai.jpg");
 
   // Discover cards: History, Sights, Traditions. History and Traditions use illustrations, so the hero photo is not repeated.
   const exploreCards = [
