@@ -10,13 +10,19 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { LongText } from "@/components/long-text";
 import { errorText } from "@/lib/api-errors";
 import type { Locale } from "@/lib/i18n";
-import { placeKeyOf } from "@/lib/place-keys";
+import { personKey } from "@/lib/people-cards";
+import { sourceLabel } from "@/lib/source-label";
+import { SitePhotoUpload } from "./site-photo-upload";
 import { placeText, placeTitle, SITE_PLACE_LIMITS, type SitePlace } from "@/lib/site-places";
 import { reloadSitePhotos } from "@/lib/use-site-photos";
 import { reloadSitePlaces } from "@/lib/use-site-places";
 import { CardPhotos } from "./card-photos";
 
 const T = {
+  person: { fa: "افزودن چهره (مدیر)", en: "Add a person (admin)" },
+  biography: { fa: "ویرایش نام و زندگی‌نامه", en: "Edit name and biography" },
+  portrait: { fa: "افزودن عکس و توضیح", en: "Add photos and captions" },
+  bioHint: { fa: "می‌توانید زندگی‌نامه را با بندها، فهرست و پیوند بنویسید. برای افزودن عکس، نخست کارت را ذخیره کنید.", en: "Use paragraphs, lists and links in the biography. Save a new card before adding photos." },
   add: { fa: "افزودن جای تازه (مدیر)", en: "Add a place (admin)" },
   edit: { fa: "ویرایش (مدیر)", en: "Edit (admin)" },
   del: { fa: "حذف کل این جا (همه‌ی متن و عکس‌ها)", en: "Delete the WHOLE place (text and all photos)" },
@@ -39,11 +45,14 @@ const T = {
 
 function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: string; place?: SitePlace; onDone?: () => void }) {
   const uid = useId();
-  const [titleFa, setTitleFa] = useState(place?.titleFa ?? "");
-  const [titleEn, setTitleEn] = useState(place?.titleEn ?? "");
-  const [textFa, setTextFa] = useState(place?.textFa ?? "");
-  const [textEn, setTextEn] = useState(place?.textEn ?? "");
-  const [source, setSource] = useState(place?.source ?? "");
+  // An updated public snapshot may arrive after the first HTML. Keep untouched
+  // fields tied to the latest record, without overwriting work in progress.
+  const [draft, setDraft] = useState<Partial<Pick<SitePlace, "titleFa" | "titleEn" | "textFa" | "textEn" | "source">>>({});
+  const titleFa = draft.titleFa ?? place?.titleFa ?? "";
+  const titleEn = draft.titleEn ?? place?.titleEn ?? "";
+  const textFa = draft.textFa ?? place?.textFa ?? "";
+  const textEn = draft.textEn ?? place?.textEn ?? "";
+  const source = draft.source ?? place?.source ?? "";
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
@@ -55,11 +64,12 @@ function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: st
     if (!titleFa.trim() && !titleEn.trim()) { setErr(T.titleNeeded[lang]); return; }
     setBusy(true);
     const fields = { titleFa, titleEn, textFa, textEn, source };
-    const r = await adminCall("site-places", place ? { action: "update", id: place.id, fields } : { action: "create", section, fields });
+    const key = place && personKey(place.id);
+    const r = await adminCall("site-places", key ? { action: "save-person", key, fields } : place ? { action: "update", id: place.id, fields } : { action: "create", section, fields });
     setBusy(false);
     if (!r.ok) { setErr(errorText(r.error, lang)); return; }
     setOk(T.saved[lang]);
-    if (!place) { setTitleFa(""); setTitleEn(""); setTextFa(""); setTextEn(""); setSource(""); }
+    if (!place) setDraft({});
     reloadSitePlaces();
     router.refresh();
     onDone?.();
@@ -69,24 +79,24 @@ function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: st
     <form className="pg-add__form adm" onSubmit={submit} noValidate>
       <div className="field">
         <label className="label" htmlFor={`${uid}-tf`}>{T.titleFa[lang]}</label>
-        <input id={`${uid}-tf`} className="input" type="text" lang="fa" dir="rtl" maxLength={SITE_PLACE_LIMITS.title} value={titleFa} onChange={(e) => setTitleFa(e.target.value)} disabled={busy} />
+        <input id={`${uid}-tf`} className="input" type="text" lang="fa" dir="rtl" maxLength={SITE_PLACE_LIMITS.title} value={titleFa} onChange={(e) => setDraft({ ...draft, titleFa: e.target.value })} disabled={busy} />
       </div>
       <div className="field">
         <label className="label" htmlFor={`${uid}-te`}>{T.titleEn[lang]}</label>
-        <input id={`${uid}-te`} className="input" type="text" lang="en" dir="ltr" maxLength={SITE_PLACE_LIMITS.title} value={titleEn} onChange={(e) => setTitleEn(e.target.value)} disabled={busy} />
+        <input id={`${uid}-te`} className="input" type="text" lang="en" dir="ltr" maxLength={SITE_PLACE_LIMITS.title} value={titleEn} onChange={(e) => setDraft({ ...draft, titleEn: e.target.value })} disabled={busy} />
       </div>
       <div className="field">
         <label className="label" htmlFor={`${uid}-xf`}>{T.textFa[lang]}</label>
-        <textarea id={`${uid}-xf`} className="textarea" rows={5} lang="fa" dir="rtl" maxLength={SITE_PLACE_LIMITS.text} aria-describedby={`${uid}-md`} value={textFa} onChange={(e) => setTextFa(e.target.value)} disabled={busy} />
+        <textarea id={`${uid}-xf`} className="textarea" rows={5} lang="fa" dir="rtl" maxLength={SITE_PLACE_LIMITS.text} aria-describedby={`${uid}-md`} value={textFa} onChange={(e) => setDraft({ ...draft, textFa: e.target.value })} disabled={busy} />
       </div>
       <div className="field">
         <label className="label" htmlFor={`${uid}-xe`}>{T.textEn[lang]}</label>
-        <textarea id={`${uid}-xe`} className="textarea" rows={5} lang="en" dir="ltr" maxLength={SITE_PLACE_LIMITS.text} aria-describedby={`${uid}-md`} value={textEn} onChange={(e) => setTextEn(e.target.value)} disabled={busy} />
+        <textarea id={`${uid}-xe`} className="textarea" rows={5} lang="en" dir="ltr" maxLength={SITE_PLACE_LIMITS.text} aria-describedby={`${uid}-md`} value={textEn} onChange={(e) => setDraft({ ...draft, textEn: e.target.value })} disabled={busy} />
       </div>
-      <p id={`${uid}-md`} className="field-hint">{T.mdHint[lang]}</p>
+      <p id={`${uid}-md`} className="field-hint">{(section === "people" ? T.bioHint : T.mdHint)[lang]}</p>
       <div className="field">
         <label className="label" htmlFor={`${uid}-so`}>{T.source[lang]}</label>
-        <input id={`${uid}-so`} className="input" type="text" dir="auto" maxLength={SITE_PLACE_LIMITS.source} value={source} onChange={(e) => setSource(e.target.value)} disabled={busy} />
+        <input id={`${uid}-so`} className="input" type="text" dir="auto" maxLength={SITE_PLACE_LIMITS.source} value={source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} disabled={busy} />
       </div>
       <button type="submit" className="btn btn--primary" disabled={busy}>{busy ? T.saving[lang] : place ? T.save[lang] : T.create[lang]}</button>
       {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
@@ -96,19 +106,35 @@ function PlaceForm({ lang, section, place, onDone }: { lang: Locale; section: st
 }
 
 /** The content of an admin place inside its card. */
-export function PlaceBody({ place, lang }: { place: SitePlace; lang: Locale }) {
+export function PlaceBody({ place, lang, cardKey }: { place: SitePlace; lang: Locale; cardKey: string }) {
   const text = placeText(place, lang);
   return (
     <>
-      <h3 className="pg-card__title" dir="auto">{placeTitle(place, lang)}</h3>
+      <h3 className="pg-card__title" dir="auto">{placeTitle(place, lang)}
+        {place.section === "people" && lang === "en" && place.titleFa && place.titleEn &&
+          <span className="pg-card__fa" dir="rtl" lang="fa">{place.titleFa}</span>}
+      </h3>
       {text && <div className="pg-card__text"><LongText text={text} lang={lang} /></div>}
       {place.source && (
         <p className="pg-card__foot">
-          {place.source}
+          {personKey(place.id) ? sourceLabel(place.source, lang) : place.source}
         </p>
       )}
-      <CardPhotos section={place.section} placeKey={placeKeyOf(place.id)} lang={lang} />
+      <CardPhotos section={place.section} placeKey={cardKey} upload={place.section !== "people"} lang={lang} />
     </>
+  );
+}
+
+/** Direct actions on the card, including the four biographies that predate the editor. */
+export function PeopleTools({ place, lang, cardKey }: { place: SitePlace; lang: Locale; cardKey: string }) {
+  return (
+    <div className="pg-person-tools" role="group" aria-label={placeTitle(place, lang)}>
+      <details className="pg-add">
+        <summary>{T.biography[lang]}<span className="sr-only"> {placeTitle(place, lang)}</span></summary>
+        <PlaceForm lang={lang} section="people" place={place} />
+      </details>
+      <SitePhotoUpload lang={lang} section="people" placeKey={cardKey} label={T.portrait[lang]} />
+    </div>
   );
 }
 
@@ -126,10 +152,10 @@ export function PlaceAdmin({ place, lang }: { place: SitePlace; lang: Locale }) 
   };
   return (
     <>
-      <details className="pg-add">
+      {place.section !== "people" && <details className="pg-add">
         <summary>{T.edit[lang]}</summary>
         <PlaceForm lang={lang} section={place.section} place={place} />
-      </details>
+      </details>}
       <div className="pg-danger">
         <span className="pg-danger__label">{T.danger[lang]}</span>
         <button type="button" className="btn btn--quiet-danger" onClick={() => setAsk(true)}>{T.del[lang]}</button>
@@ -144,7 +170,7 @@ export function PlaceAdmin({ place, lang }: { place: SitePlace; lang: Locale }) 
 export function AddPlace({ section, lang }: { section: string; lang: Locale }) {
   return (
     <details className="pg-add pg-add--place">
-      <summary>{T.add[lang]}</summary>
+      <summary>{(section === "people" ? T.person : T.add)[lang]}</summary>
       <PlaceForm lang={lang} section={section} />
     </details>
   );

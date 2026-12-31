@@ -11,6 +11,7 @@ const FA: Record<string, string> = {
   "Facebook group post (Feb 2025)": "پست گروه فیسبوکی (فوریه ۲۰۲۵)",
   "Facebook group post (Sep 2014)": "پست گروه فیسبوکی (سپتامبر ۲۰۱۴)",
   "FA Wikipedia": "ویکی‌پدیای فارسی",
+  "Contributed biography, Persian Wikipedia and Khabar Online": "زندگی‌نامهٔ ارسالی، ویکی‌پدیای فارسی و خبرآنلاین",
   "FA Wikipedia, Khabar Foori (Mar 2021)": "ویکی‌پدیای فارسی، خبر فوری (مارس ۲۰۲۱)",
   "Gardeshnama": "گردشنامه",
   "Mehr News (2023), Kojaro": "خبرگزاری مهر (۲۰۲۳)، کجارو",

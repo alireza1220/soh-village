@@ -14,7 +14,7 @@ import { SitePhotoUpload } from "./site-photo-upload";
 
 const T = { add: { fa: "افزودن عکس و توضیح (مدیر)", en: "Add photos with an explanation (admin)" }, photo: { fa: "عکس", en: "Photo" } };
 
-export function CardPhotos({ section, placeKey, lang }: { section: string; placeKey: string; lang: Locale }) {
+export function CardPhotos({ section, placeKey, lang, upload = true }: { section: string; placeKey: string; lang: Locale; upload?: boolean }) {
   const admin = useProfile().profile?.role === "admin";
   // The page the card is on (its own section, another one it was ticked for, or the home page).
   const scope = useCardScope();
@@ -27,7 +27,7 @@ export function CardPhotos({ section, placeKey, lang }: { section: string; place
   const here = all.filter((p) => p.placeKey === placeKey && !categorised.has(groupKey(p)) && (admin || showsOnCard(p, page)));
   const sets = applyOrder(groupSitePhotos(here), (s) => groupKey(s[0]), save.layout.orders[list]);
   const move = (i: number, j: number) => (j < 0 || j >= sets.length ? null : () => void save.order({ [list]: reordered(save.layout.orders[list], swapped(sets.map((s) => groupKey(s[0])), i, j)) }));
-  if (sets.length === 0 && !admin) return null;
+  if (sets.length === 0 && (!admin || !upload)) return null;
   return (
     <div className="pg-card__photos">
       {sets.map((set, i) => (
@@ -37,7 +37,7 @@ export function CardPhotos({ section, placeKey, lang }: { section: string; place
         </div>
       ))}
       {save.err && <p className="adm-msg adm-msg--bad" role="alert">{save.err}</p>}
-      {admin && <div className="pg-card-admin"><SitePhotoUpload lang={lang} section={section} placeKey={placeKey} label={T.add[lang]} /></div>}
+      {admin && upload && <div className="pg-card-admin"><SitePhotoUpload lang={lang} section={section} placeKey={placeKey} label={T.add[lang]} /></div>}
     </div>
   );
 }

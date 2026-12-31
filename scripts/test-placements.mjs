@@ -159,6 +159,59 @@ async function upload(boss, sec, extra = {}) {
   return S({ action: "create", section: sec, fields, ...extra }, boss);
 }
 
+async function peopleCards() {
+  section("People: edits keep the original photo and layout keys");
+  await mock("reset");
+  const boss = await mkUser("boss", { role: "admin" });
+  const { sectionBySlug } = await import("../src/lib/site.ts");
+  const { codeCards } = await import("../src/lib/site-layout.ts");
+  const { personId, personKey } = await import("../src/lib/people-cards.ts");
+  const cards = codeCards("people", sectionBySlug("people").blocks);
+  const { key, unit } = cards[0];
+  const id = personId(key);
+  const alias = `p:${id}`;
+  const place = (body, user) => adm("/api/admin/site-places", body, user);
+  const layout = (body) => adm("/api/admin/layout", body, boss);
+  const save = { action: "save-person", key, fields: { titleEn: "First name", textFa: "زندگی‌نامه", source: "Family" } };
+  check("signed out", (await place(save)).status === 401);
+  check("regular member", (await place(save, await mkUser("member"))).status === 403);
+  for (const bad of ["people/unknown", "history/age", alias, undefined])
+    check(`rejects key ${bad}`, is(await place({ ...save, key: bad }, boss), 400, "bad_fields"));
+  check("a title is required", is(await place({ ...save, fields: { textEn: "No title" } }, boss), 400, "title_required"));
+  check("length limit", is(await place({ ...save, fields: { titleEn: "x".repeat(121) } }, boss), 400, "too_long"));
+  check("no rejected write persisted", (await dump()).site_places.length === 0);
+
+  const photo = await upload(boss, "people", { placeKey: key });
+  check("photo attached before editing", photo.status === 200 && photo.data.photo.placeKey === key);
+  check("share original card", (await layout({ action: "show", key, changes: { history: true } })).status === 200);
+  const list = `cards|${unit.key}`;
+  check("order original cards", (await layout({ action: "order", lists: { [list]: cards.map((c) => c.key).reverse() } })).status === 200);
+  for (const card of cards) {
+    const r = await place({ ...save, key: card.key }, boss);
+    const p = r.data.place;
+    check(`original key round trip: ${card.key}`, r.status === 200 && p.section === "people" && p.id === personId(card.key) && personKey(p.id) === card.key && p.textFa === save.fields.textFa);
+  }
+  const again = await place({ ...save, fields: { titleFa: "نام تازه", textEn: "New biography" } }, boss);
+  check("full replacement at the same id", again.status === 200 && again.data.place.id === id && again.data.place.titleEn === "" && again.data.place.source === null);
+  check("original cannot be deleted", is(await place({ action: "delete", id }, boss), 400, "bad_fields"));
+  check("alias cannot receive photos", is(await upload(boss, "people", { placeKey: alias }), 400, "bad_fields"));
+  check("alias cannot be hidden", is(await layout({ action: "show", key: alias, changes: { people: false } }), 400, "bad_fields"));
+  for (const lists of [{ [list]: [alias] }, { [`photos|${alias}`]: [] }])
+    check("alias cannot be ordered", is(await layout({ action: "order", lists }), 400, "bad_fields"));
+  const db = await dump();
+  check("one row per original card", db.site_places.length === cards.length && db.site_places.find((p) => p.id === id)?.text_en === "New biography");
+  check("same photo, sharing and order", db.site_photos.length === 1 && db.site_photos[0].place_key === key && db.site_placements[0].item_key === key && db.site_orders[0].keys.at(-1) === key);
+  const { SITE_PLACE_LIMITS } = await import("../src/lib/site-places.ts");
+  const fixtures = Array.from({ length: SITE_PLACE_LIMITS.perSection - 1 }, (_, i) => ({ section: "people", title_en: `Person ${i}` }));
+  await fetch(`${MOCK}/rest/v1/site_places`, { method: "POST", headers: { apikey: SVC, "Content-Type": "application/json" }, body: JSON.stringify(fixtures) });
+  const create = { action: "create", section: "people", fields: { titleEn: "New person" } };
+  const added = await place(create, boss);
+  check("original edits leave all slots for new people", added.status === 200 && is(await place(create, boss), 400, "too_many_places"));
+  check("can still edit an original at the limit", (await place(save, boss)).status === 200);
+  const extra = added.data.place.id;
+  check("additional people can still have photos and be deleted", !personKey(extra) && (await upload(boss, "people", { placeKey: `p:${extra}` })).status === 200 && (await place({ action: "delete", id: extra }, boss)).status === 200);
+}
+
 async function scenarios() {
   section("admin API: places");
   await mock("reset");
@@ -225,6 +278,7 @@ async function main() {
   const dev = start("npx", ["next", "dev", "-p", String(DEV_PORT)], ENV, "next-dev", makeClone("placements"));
   try {
     await waitFor(`${APP}/api/admin/site-photos`, 180000, dev);
+    await peopleCards();
     await scenarios();
     const log = dev.getLog();
     check("dev server log: no unhandled server errors", !/⨯|Unhandled|TypeError|ReferenceError/.test(log), log.split("\n").filter((l) => /⨯|Unhandled|TypeError|ReferenceError/.test(l)).slice(0, 4).join(" | "));

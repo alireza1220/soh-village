@@ -4,6 +4,9 @@ import Link from "next/link";
 import { sectionBySlug, type Block } from "@/lib/site";
 import { sourceLabel } from "@/lib/source-label";
 import type { Locale } from "@/lib/i18n";
+import type { CodeCard } from "./arrange/page";
+import { personId } from "@/lib/people-cards";
+import type { codeCards } from "@/lib/site-layout";
 import { staticCardKey } from "@/lib/place-keys";
 import { CARD_PLACES } from "@/lib/map-links";
 import { hostOf } from "@/lib/site-layout";
@@ -24,6 +27,21 @@ function ExternalGlyph() {
       <path d="M8 16 17 7M9 7h8v8" />
     </svg>
   );
+}
+
+/** A built-in biography uses the same editor and photo set as new People cards.
+ * The original English title determines its key only once, before any edits. */
+export function pageCard(home: string, page: string, { key, unit, card }: ReturnType<typeof codeCards>[number], lang: Locale): CodeCard {
+  const title = card.label ?? card.title;
+  const base = { key, home, native: home === page ? unit.key : null, title };
+  const id = personId(key);
+  if (id) {
+    return { ...base, plain: false, node: null, person: {
+      id, section: home, titleFa: title.fa, titleEn: title.en, textFa: card.text.fa, textEn: card.text.en,
+      source: card.source ?? null, status: null, createdAt: "",
+    } };
+  }
+  return { ...base, plain: unit.source.t === "cards" && isPlainList(unit.source), node: <CardBody section={home} card={card} lang={lang} /> };
 }
 
 /** `section`: the card's own section; its photos (with explanations) are attached there, wherever the card is shown. */

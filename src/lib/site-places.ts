@@ -15,6 +15,7 @@ export type SitePlace = {
 
 // POST /api/admin/site-places  (admins only; login or ADMIN_API_KEY)
 //   { action: "create", section, fields: { titleFa?, titleEn?, textFa?, textEn?, status?, source? } } -> { ok, place }   (at least one title)
+//   { action: "save-person", key, fields: {...} } -> { ok, place }   (full edit under an original People card key)
 //   { action: "update", id, fields: {...} }  -> { ok, place }
 //   { action: "delete", id }                 -> { ok }   (also deletes the photos attached to the place)
 // section is "village" or a section slug; at most SITE_PLACE_LIMITS.perSection places per section.

@@ -8,6 +8,7 @@ import type { MapFeature } from "@/lib/map-features";
 import type { PublicPost } from "@/lib/posts";
 import { publicSupabase } from "@/lib/supabase";
 import { useSiteLayout } from "@/lib/use-site-layout";
+import { useSitePlaces } from "@/lib/use-site-places";
 import { fetchChaptersForSearch, fetchPosts } from "@/lib/use-live-posts";
 
 // Header search: icon button + modal dialog. The index (built from site.ts, photos.ts, the contribute and map data)
@@ -59,6 +60,7 @@ export function SiteSearch({ lang }: { lang: Locale }) {
   const [posts, setPosts] = useState<PublicPost[]>();
   const [postsPending, setPostsPending] = useState(false);
   const [mapChanges, setMapChanges] = useState<MapFeature[]>();
+  const places = useSitePlaces(undefined, open);
   const postsAsked = useRef(0);
   const layout = useSiteLayout(); // hidden cards and blocks are not found
   const [query, setQuery] = useState("");
@@ -135,8 +137,8 @@ export function SiteSearch({ lang }: { lang: Locale }) {
 
   const results = useMemo(() => {
     if (!mod || !query.trim()) return null;
-    return mod.search(mod.buildIndex(posts, mapChanges, layout), query, lang);
-  }, [mod, posts, mapChanges, layout, query, lang]);
+    return mod.search(mod.buildIndex(posts, mapChanges, layout, places), query, lang);
+  }, [mod, posts, mapChanges, layout, places, query, lang]);
 
   const flat = useMemo(() => (results ? [...results.sections, ...results.guide] : []), [results]);
   const total = flat.length;
@@ -182,7 +184,7 @@ export function SiteSearch({ lang }: { lang: Locale }) {
             const i = counter;
             const e = h.entry;
             const l = h.lang;
-            const href = e.external ? e.path : `/${lang}${e.path ? `/${e.path}` : ""}`;
+            const href = e.external ? e.path : `/${lang}${e.path && !e.path.startsWith("#") ? "/" : ""}${e.path}`;
             const title = mod.highlight(e.title[l], results!.tokens);
             const ex = mod.excerpt(e.text[l], results!.tokens);
             const body = ex ? mod.highlight(ex, results!.tokens) : [];
@@ -209,7 +211,7 @@ export function SiteSearch({ lang }: { lang: Locale }) {
                     ev.currentTarget.blur();
                     dialogRef.current?.close();
                     // The same post chosen again leaves the address as it is, so announce it by hand.
-                    if (again) {
+                    if (again && !document.getElementById(ev.currentTarget.hash.slice(1))) {
                       ev.preventDefault();
                       setTimeout(() => window.dispatchEvent(new HashChangeEvent("hashchange")), 0);
                     }

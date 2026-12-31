@@ -21,9 +21,10 @@ function fetchPlaces(sb: { url: string; anon: string }): Promise<SitePlace[]> {
 export const reloadSitePlaces = () => { inflight = null; try { window.dispatchEvent(new Event(EVENT)); } catch { /* ignore */ } };
 
 /** Places added by admins, oldest first. Until loaded (and on error): `initial`, the server's snapshot. */
-export function useSitePlaces(initial: SitePlace[] = NONE): SitePlace[] {
+export function useSitePlaces(initial: SitePlace[] = NONE, enabled = true): SitePlace[] {
   const [rows, setRows] = useState<SitePlace[] | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     const sb = publicSupabase();
     if (!sb) return;
     let alive = true;
@@ -31,6 +32,6 @@ export function useSitePlaces(initial: SitePlace[] = NONE): SitePlace[] {
     run();
     window.addEventListener(EVENT, run);
     return () => { alive = false; window.removeEventListener(EVENT, run); };
-  }, []);
+  }, [enabled]);
   return rows ?? initial;
 }

@@ -1,8 +1,9 @@
+import { personKey } from "@/lib/people-cards";
 import "@/styles/pages.css";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { BlockBody, CardBody, isPlainList } from "@/components/blocks";
+import { BlockBody, pageCard } from "@/components/blocks";
 import { PageBlock, PageProvider, PageToc, UnitList, type CodeCard, type UnitItem } from "@/components/arrange/page";
 import { PageBanner, bannerPhoto } from "@/components/page-banner";
 import { PhotoStrip } from "@/components/photo-strip";
@@ -43,11 +44,7 @@ const PART = {
 function pageCards(s: Section, layout: Layout, lang: "fa" | "en"): CodeCard[] {
   return sections.flatMap((from) => codeCards(from.slug, from.blocks)
     .filter((c) => from.slug === s.slug || layout.placements[c.key]?.alsoIn.includes(s.slug))
-    .map(({ key, unit, card }) => ({
-      key, home: from.slug, native: from.slug === s.slug ? unit.key : null, title: card.label ?? card.title,
-      plain: unit.source.t === "cards" && isPlainList(unit.source),
-      node: <CardBody section={from.slug} card={card} lang={lang} />,
-    })));
+    .map(c => pageCard(from.slug, s.slug, c, lang)));
 }
 
 export function generateStaticParams() {
@@ -77,14 +74,14 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
   const examples = s.slug === "needs" ? s.blocks.find((b) => b.t === "tags") : undefined;
   const categories = categoriesOf(s.slug, s.blocks).map((c) => c.key);
   const toItem = (u: Unit): UnitItem => u.block.t === "cards"
-    ? { key: u.key, name: u.name, kind: "cards", heading: u.heading, tocLabel: u.source.t === "cards" ? u.source.tocLabel : undefined }
+    ? { key: u.key, name: s.slug === "people" ? s.title : u.name, kind: "cards", heading: u.heading, tocLabel: u.source.t === "cards" ? u.source.tocLabel : undefined }
     : u.block.t === "links" && categories.includes(u.key)
       // the heading is drawn by UnitList, so the category's photos can sit under it
       ? { key: u.key, name: u.name, kind: "node", heading: u.heading, empty: u.block.items.length === 0, node: u.block.items.length > 0 && <BlockBody block={u.block} lang={lang} /> }
       : { key: u.key, name: u.name, kind: "node", node: <BlockBody block={u.block} heading={u.heading} lang={lang} /> };
   const main: UnitItem[] = [
     ...units.filter((u) => !lead.includes(u) && u.source !== examples).map(toItem),
-    { key: `${s.slug}/_places`, name: PART.places, kind: "places" },
+    { key: `${s.slug}/_places`, name: s.slug === "people" ? { fa: "چهره‌های دیگر", en: "More people" } : PART.places, kind: "places" },
     ...(media.length > 0 ? [{ key: `${s.slug}/_media`, name: PART.media, kind: "media" as const, node: <MediaBlock section={s.slug} lang={lang} items={media} /> }] : []),
   ];
   const data = {
@@ -93,7 +90,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
     containers: main.filter((u) => u.kind === "cards").map((u) => u.key),
     cards: pageCards(s, layout, lang),
     blocks: cardBlocks(sections),
-    places: places.filter((p) => p.section === s.slug || layout.placements[`p:${p.id}`]?.alsoIn.includes(s.slug)),
+    places: places.filter((p) => p.section === s.slug || layout.placements[personKey(p.id) ?? `p:${p.id}`]?.alsoIn.includes(s.slug)),
     noOwnPlaces: !!board,
   };
   const compact = COMPACT.has(s.slug);
