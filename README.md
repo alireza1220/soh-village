@@ -10,6 +10,12 @@ Village of Soh (سه), Murcheh Khvort Rural District, Shahin Shahr and Meymeh Co
 
 Rules: name the source of a fact where there is one (the site shows no status labels); no listings, prices, names, phone numbers or photos of people in the repo unless the owner sent them (the people on the mock server are fake); nothing deployed without Al's go.
 
+## Support Soh · همیاری با سُه
+
+**Disabled by default.** Leave `SOH_DONATIONS_ENABLED` and `SOH_SMS_ENABLED` unset or set both to `0`. No new environment variables or migrations are needed while paused. The server flag hides navigation, search results, contribution links and the notification bell. Donation pages and POST handlers return 404, and SMS processing stays off.
+
+The [donation guide](docs/DONATIONS.md) covers the opt-in local demo, member reports, donor notifications, coordinator access and Vercel setup. This version records pledges and in-person receipts. It has no online checkout or bank connection. See the [Persian ZarinPal eligibility checklist](docs/ZARINPAL-FA.md) before considering a gateway.
+
 ## Four boards, one table
 `market` (بازارچه), `careers` (فرصت‌های شغلی), `needs` (نیازمندی‌ها) and `property` (خرید و فروش ملک) are the four **boards**. Each page shows the live approved ads of its board (read from the public view `public_listings`, filter `board=eq.<board>`) above the static text from `site.ts`, plus a posting form. Everything lives in ONE `listings` table with a `board` column; what each board calls its types, categories and fields is data in `src/lib/boards.ts` (the forms, validation, lists and detail view all read it). Careers keeps its work arrangement as a code in `quantity`; property keeps size in `quantity` and the deed type in `available`.
 

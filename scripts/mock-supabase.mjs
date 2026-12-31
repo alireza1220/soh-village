@@ -4,7 +4,7 @@
 // What it emulates (it is NOT the real database; review the SQL files by hand and try them once in the real SQL Editor):
 //   Auth     signup (Confirm email switchable), token grant_type=password and refresh_token, otp (magic link), recover, user GET/PUT.
 //            Tokens are "tok-<email>" and refresh tokens "ref-<email>", so test code can mint a session for any email without signing up.
-//   REST     tables listings, profiles (with role), posts, dialect_entries (+ view public_dialect_entries), user_places, map_features (+ view public_map_features), rate_events (service key only; the anon key gets 401) and the views public_listings + public_posts (anon allowed).
+//   REST     tables listings, donation_pledges, profiles (with role), posts, dialect_entries (+ view public_dialect_entries), user_places, map_features (+ view public_map_features), rate_events (service key only; the anon key gets 401) and the views public_listings + public_posts (anon allowed).
 //            Filters: eq neq gt gte lt lte in is like ilike and or=(...); order, limit, offset, Range, Prefer count=exact / return=representation.
 //            Unknown columns are refused like PostgREST does. Check constraints and the owner_id insert trigger are emulated.
 //   Storage  buckets "listing-images" and "post-images" (600 KB, webp/jpeg) and "avatars" (20 KB, webp/jpeg): signed upload, public GET, list, remove.
@@ -38,7 +38,7 @@ const SVC = "svc-key";
 const ANON = "anon-key";
 const DAY = 86_400_000;
 
-const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [], forum_threads: [], forum_comments: [], forum_votes: [], dialect_entries: [], user_places: [], map_features: [], site_placements: [], site_orders: [] };
+const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [], donation_pledges: [], notification_settings: [], donation_notifications: [], donation_sms_verifications: [], forum_threads: [], forum_comments: [], forum_votes: [], dialect_entries: [], user_places: [], map_features: [], site_placements: [], site_orders: [] };
 let layoutMissing = false; // true = the layout part of migration 021 has not been run
 let layoutDown = false; // true = reading the public layout views fails with 500
 let mapMissing = false; // true = migration 019 has not been run
@@ -61,6 +61,10 @@ const COLUMNS = {
   playground_pages: ["id", "title", "body", "lang", "author_id", "author_name", "created_at", "updated_at"],
   site_photos: ["id", "section", "shot_id", "file", "width", "height", "caption_fa", "caption_en", "credit", "license", "author_id", "created_at", "group_id", "place_key", "also_in", "hidden_in"],
   contact_requests: ["id", "topic", "name", "email", "phone", "message", "lang", "user_id", "ip_hash", "status", "admin_note", "emailed", "email_error", "created_at", "updated_at"],
+  donation_pledges: ["id", "cause", "amount_toman", "phone", "status", "created_at", "resolved_at", "resolved_by", "donor_id", "coordinator_id"],
+  notification_settings: ["user_id", "phone", "sms_enabled", "cause_updates", "updated_at"],
+  donation_notifications: ["id", "user_id", "created_at", "kind", "cause", "amount_toman", "purpose", "pledge_id", "read_at", "sms_status", "sms_attempted_at", "sms_sent_at"],
+  donation_sms_verifications: ["user_id", "phone", "code_hash", "expires_at", "attempts", "created_at"],
   forum_threads: ["id", "author_id", "category", "title", "body", "status", "pinned", "locked", "created_at", "updated_at", "last_activity_at"],
   forum_comments: ["id", "thread_id", "author_id", "body", "status", "created_at"],
   forum_votes: ["user_id", "target_type", "target_id", "value", "created_at"],
@@ -316,6 +320,15 @@ const validContact = (r) => {
   if (typeof r.emailed !== "boolean") return "emailed";
   return null;
 };
+const validPledge = (r) => { // migration 022, a private table with no public view
+  if (!UUID_RE.test(r.id)) return "id";
+  if (!["families", "village"].includes(r.cause)) return "cause";
+  if (!Number.isSafeInteger(r.amount_toman) || r.amount_toman < 1 || r.amount_toman > 9999999999) return "amount_toman";
+  if (!/^09\d{9}$/.test(r.phone)) return "phone";
+  if (!["pledged", "received", "closed"].includes(r.status)) return "status";
+  if (r.status === "pledged" ? r.resolved_by != null || r.resolved_at != null : !UUID_RE.test(r.resolved_by) || !Date.parse(r.resolved_at)) return "resolution";
+  return null;
+};
 const validForumThread = (r) => {
   if (!["question", "discussion", "suggestion", "village", "other"].includes(r.category)) return "category";
   if (typeof r.title !== "string" || r.title.length < 1 || r.title.length > 150) return "title";
@@ -391,22 +404,128 @@ function touchOnUpdate(table, oldRow, newRow) {
   newRow.updated_at = new Date().toISOString(); // listing_touch / profile_touch triggers
 }
 
+// Migration 023: in-app updates and disposable, fake SMS verification. No mail
+// or actual text messages ever leave this server.
+const settingsFor = (id) => db.notification_settings.find((s) => s.user_id === id);
+function saveSettings(input) {
+  let s = settingsFor(input.user_id);
+  if (!s) {
+    s = { user_id: input.user_id, phone: null, sms_enabled: false, cause_updates: true };
+    db.notification_settings.push(s);
+  }
+  const oldPhone = s.phone;
+  Object.assign(s, input, { updated_at: new Date().toISOString() });
+  for (const n of db.donation_notifications) {
+    if (n.user_id === s.user_id && n.sms_status === "queued" &&
+        (!s.sms_enabled || s.phone !== oldPhone || (!s.cause_updates && n.kind === "distribution"))) n.sms_status = "skipped";
+  }
+  return s;
+}
+const smsRequests = [];
+function requestCode(b) {
+  if (!b || !UUID_RE.test(b.p_user_id) || !/^09\d{9}$/.test(b.p_phone) || !/^[a-f0-9]{64}$/.test(b.p_hash)) return false;
+  const now = Date.now();
+  if (smsRequests.some((r) => r.at > now - 60000 && (r.user === b.p_user_id || r.phone === b.p_phone))) return false;
+  if (smsRequests.filter((r) => r.at > now - 3600000 && r.phone === b.p_phone).length >= 5) return false;
+  smsRequests.push({ at: now, user: b.p_user_id, phone: b.p_phone });
+  const rows = db.donation_sms_verifications;
+  const prev = rows.find((v) => v.user_id === b.p_user_id);
+  const record = {
+    user_id: b.p_user_id, phone: b.p_phone, code_hash: b.p_hash, attempts: 0,
+    created_at: new Date(now).toISOString(), expires_at: new Date(now + 300000).toISOString(),
+  };
+  if (prev) Object.assign(prev, record);
+  else rows.push(record);
+  return true;
+}
+function verifyCode(body) {
+  const rows = db.donation_sms_verifications;
+  const row = rows.find((v) => v.user_id === body?.p_user_id);
+  if (!row || row.attempts >= 5 || Date.parse(row.expires_at) <= Date.now()) return false;
+  if (row.code_hash !== body.p_hash) { row.attempts++; return false; }
+  saveSettings({ user_id: row.user_id, phone: row.phone, sms_enabled: true });
+  rows.splice(rows.indexOf(row), 1);
+  return true;
+}
+function notifyDonation(user_id, kind, row) {
+  if (!user_id) return;
+  const settings = settingsFor(user_id);
+  if (kind === "distribution" && settings?.cause_updates === false) return;
+  db.donation_notifications.push({
+    id: randomUUID(), user_id, kind, cause: row.cause, amount_toman: row.amount_toman,
+    purpose: row.purpose ?? null, pledge_id: kind === "distribution" ? null : row.id,
+    created_at: new Date().toISOString(), read_at: null, sms_status: settings?.sms_enabled ? "queued" : "off",
+    sms_attempted_at: null, sms_sent_at: null,
+  });
+}
+
+// Service-only RPCs. Evaluate the balance check and insertion together, without
+// yielding, so parallel requests cannot spend the same receipts in the mock.
+const distributions = new Map();
+const purposes = { families: ["food", "health", "education", "essentials"], village: ["water", "repairs", "public_spaces", "heritage"] };
+function recordDistribution(res, b) {
+  if (!b || !UUID_RE.test(b.p_id) || !UUID_RE.test(b.p_recorded_by)
+      || !Object.hasOwn(purposes, b.p_cause) || !purposes[b.p_cause].includes(b.p_purpose)
+      || !Number.isSafeInteger(b.p_amount_toman) || b.p_amount_toman < 1 || b.p_amount_toman > 9999999999) {
+    return send(res, 400, { code: "23514", message: "invalid distribution" });
+  }
+  const prev = distributions.get(b.p_id);
+  if (prev) {
+    const same = prev.cause === b.p_cause && prev.amount_toman === b.p_amount_toman && prev.purpose === b.p_purpose && prev.recorded_by === b.p_recorded_by;
+    return send(res, 200, same ? "ok" : "conflict");
+  }
+  let balance = 0;
+  for (const p of db.donation_pledges) if (p.status === "received" && p.cause === b.p_cause) balance += p.amount_toman;
+  for (const d of distributions.values()) if (d.cause === b.p_cause) balance -= d.amount_toman;
+  if (balance < b.p_amount_toman) return send(res, 200, "insufficient_funds");
+  distributions.set(b.p_id, {
+    id: b.p_id, cause: b.p_cause, purpose: b.p_purpose, amount_toman: b.p_amount_toman,
+    recorded_by: b.p_recorded_by, created_at: new Date().toISOString(),
+  });
+  const donors = new Set(db.donation_pledges.filter((p) => p.status === "received" && p.cause === b.p_cause).map((p) => p.donor_id));
+  for (const id of donors) notifyDonation(id, "distribution", distributions.get(b.p_id));
+  return send(res, 200, "ok");
+}
+const tehranMonth = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: "Asia/Tehran" });
+function donationReport() {
+  const groups = new Map();
+  const add = (row, when, purpose) => {
+    const month = tehranMonth.format(new Date(when));
+    const key = [month, row.cause, purpose].join("/");
+    if (!groups.has(key)) groups.set(key, { month, cause: row.cause, purpose, amount_toman: 0 });
+    groups.get(key).amount_toman += row.amount_toman;
+  };
+  for (const p of db.donation_pledges) if (p.status === "received") add(p, p.resolved_at, "received");
+  for (const d of distributions.values()) add(d, d.created_at, d.purpose);
+  return [...groups.values()].sort((a, b) => b.month.localeCompare(a.month) || a.cause.localeCompare(b.cause) || a.purpose.localeCompare(b.purpose));
+}
+
 const plain = (c) => /^[a-z_]+$/.test(c);
 async function rest(req, res, url) {
   const table = url.pathname.replace("/rest/v1/", "");
   const key = req.headers["apikey"];
   const bearer = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
   const isView = table in VIEWS;
+  if (table === "donation_distributions" || table === "donation_sms_requests") return send(res, 403, { code: "42501", message: "permission denied" });
   if (mapMissing && ["user_places", "map_features", "public_map_features"].includes(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` });
   if (layoutDown && /^public_site_(placements|orders|places)$/.test(table)) return send(res, 500, { message: "down" });
   if (layoutMissing && /^(public_)?site_(placements|orders)$/.test(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` });
-  if (!isView && !LAYOUT_PK[table] && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos", "site_places", "contact_requests", "forum_threads", "forum_comments", "forum_votes", "dialect_entries", "user_places", "map_features"].includes(table)) return send(res, 404, { message: "no such table" });
+  const isDonationRpc = ["rpc/record_soh_distribution", "rpc/soh_donation_report", "rpc/request_donation_sms", "rpc/verify_donation_sms"].includes(table);
+  if (!isView && !isDonationRpc && !Object.hasOwn(db, table)) return send(res, 404, { message: "no such table" });
   if (isView) {
     if (![SVC, ANON].includes(key)) return send(res, 401, { message: "Invalid API key" });
   } else if (key !== SVC || (bearer !== "" && bearer !== SVC)) {
     // New-style keys (not JWTs) arrive in the apikey header only; legacy keys also send a matching bearer.
     // Base tables are locked for anon: behave like RLS + revoke (42501), which is what PostgREST answers.
     return send(res, 401, { code: "42501", message: "permission denied for table " + table });
+  }
+  if (isDonationRpc) {
+    if (req.method !== "POST") return send(res, 405, { message: "POST required" });
+    const body = await readBody(req);
+    if (table === "rpc/record_soh_distribution") return recordDistribution(res, body);
+    if (table === "rpc/request_donation_sms") return send(res, 200, requestCode(body));
+    if (table === "rpc/verify_donation_sms") return send(res, 200, verifyCode(body));
+    return send(res, 200, donationReport());
   }
   const prefer = String(req.headers["prefer"] || "");
   const sp = url.searchParams;
@@ -418,6 +537,8 @@ async function rest(req, res, url) {
   if (req.method === "GET") {
     if (isView && url.searchParams.get("select") === null) return send(res, 400, { message: "select required" });
     const sel = sp.get("select");
+    if (table === "donation_sms_verifications" && (!sel || sel.split(",").some((k) => !["user_id", "code_hash"].includes(k))))
+      return send(res, 403, { code: "42501", message: "permission denied for verification column" });
     const bad = unknown([...(sel && sel !== "*" ? sel.split(",").map((s) => s.trim()) : []), ...filters.map(([k]) => k).filter((k) => !["or", "and", "not"].includes(k)), ...(sp.get("order") ? sp.get("order").split(",").map((o) => o.split(".")[0]) : [])]);
     if (bad) return badCol(bad);
     let rows = (isView ? VIEWS[table]() : db[table]).filter((r) => matches(r, filters));
@@ -493,6 +614,22 @@ async function rest(req, res, url) {
         const row = { shot_id: null, group_id: null, place_key: null, ...(placementsMissing ? {} : { also_in: [], hidden_in: [] }), caption_fa: null, caption_en: null, license: "Used with permission", author_id: null, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now };
         const bad = validSitePhoto(row);
         if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
+        out.push(row);
+      } else if (table === "notification_settings") {
+        if (!UUID_RE.test(it.user_id)) return send(res, 400, { message: "invalid user_id" });
+        if (it.sms_enabled && !it.phone) return send(res, 400, { code: "23514", message: "phone required" });
+        if (settingsFor(it.user_id) && !prefer.includes("resolution=merge-duplicates")) return send(res, 409, { code: "23505", message: "duplicate user" });
+        out.push(saveSettings(it));
+      } else if (table === "donation_notifications" || table === "donation_sms_verifications") {
+        return send(res, 403, { code: "42501", message: "permission denied" });
+      } else if (table === "donation_pledges") {
+        if (Object.keys(it).some((k) => !["id", "cause", "amount_toman", "phone", "coordinator_id", "donor_id"].includes(k)))
+          return send(res, 403, { code: "42501", message: "permission denied for donation column" });
+        const row = { status: "pledged", created_at: now, donor_id: null, coordinator_id: null, resolved_at: null, resolved_by: null, ...it };
+        const bad = validPledge(row);
+        if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
+        if (db[table].some((r) => r.id === row.id) || out.some((r) => r.id === row.id))
+          return send(res, 409, { code: "23505", message: "duplicate donation_pledges primary key" });
         out.push(row);
       } else if (table === "forum_threads") {
         const row = { author_id: null, status: "open", pinned: false, locked: false, ...Object.fromEntries(Object.entries(it).filter(([k]) => k !== "id")), id: randomUUID(), created_at: now, updated_at: now, last_activity_at: now };
@@ -581,6 +718,7 @@ async function rest(req, res, url) {
       }
     }
     for (const r of out) if (!db[table].includes(r)) db[table].push(r);
+    if (table === "donation_pledges") for (const row of out) notifyDonation(row.coordinator_id, "pledge", row);
     if (prefer.includes("return=representation")) return send(res, 201, out);
     res.writeHead(201, cors);
     return res.end();
@@ -589,27 +727,36 @@ async function rest(req, res, url) {
   if (req.method === "PATCH") {
     const body = await readBody(req);
     if (!body || typeof body !== "object") return send(res, 400, { message: "bad json" });
+    if (table === "donation_pledges" && Object.keys(body).some((k) => !["status", "resolved_by", "resolved_at"].includes(k)))
+      return send(res, 403, { code: "42501", message: "permission denied for donation column" });
+    if (table === "donation_sms_verifications" || (table === "donation_notifications" &&
+        Object.keys(body).some((k) => !["read_at", "sms_status", "sms_attempted_at", "sms_sent_at"].includes(k))))
+      return send(res, 403, { code: "42501", message: "permission denied for notification column" });
     const stray = Object.keys(body).find((k) => !has(k));
     if (stray) return send(res, 400, { code: "PGRST204", message: `Could not find the '${stray}' column of '${table}' in the schema cache` });
     const bad0 = unknown(filters.map(([k]) => k).filter((k) => !["or", "and", "not"].includes(k)));
     if (bad0) return badCol(bad0);
     const hit = db[table].filter((r) => matches(r, filters));
     for (const r of hit) {
+      if (table === "donation_pledges" && r.status !== "pledged") return send(res, 400, { code: "23514", message: "already resolved" });
       const merged = { ...r, ...body };
-      const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : table === "site_photos" ? validSitePhoto(merged) : table === "site_places" ? validSitePlace(merged) : table === "contact_requests" ? validContact(merged) : table === "forum_threads" ? validForumThread(merged) : table === "forum_comments" ? validForumComment(merged) : table === "dialect_entries" ? validDialect(merged) : table === "user_places" ? validUserPlace(merged) : table === "map_features" ? validMapFeature(merged) : null;
+      const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : table === "site_photos" ? validSitePhoto(merged) : table === "site_places" ? validSitePlace(merged) : table === "contact_requests" ? validContact(merged) : table === "donation_pledges" ? validPledge(merged) : table === "forum_threads" ? validForumThread(merged) : table === "forum_comments" ? validForumComment(merged) : table === "dialect_entries" ? validDialect(merged) : table === "user_places" ? validUserPlace(merged) : table === "map_features" ? validMapFeature(merged) : null;
       if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
     }
     for (const r of hit) {
       const old = { ...r };
-      Object.assign(r, body);
-      if (!LAYOUT_PK[table] && table !== "rate_events" && table !== "playground_comments" && table !== "site_photos" && table !== "forum_comments" && table !== "forum_votes") touchOnUpdate(table, old, r);
+      if (table === "notification_settings") saveSettings({ ...r, ...body });
+      else Object.assign(r, body);
+      if (table === "donation_pledges" && r.status === "received") notifyDonation(r.donor_id, "receipt", r);
+      if (!LAYOUT_PK[table] && table !== "rate_events" && table !== "playground_comments" && table !== "site_photos" && table !== "forum_comments" && table !== "forum_votes" && table !== "donation_pledges" && table !== "donation_notifications") touchOnUpdate(table, old, r);
     }
-    if (prefer.includes("return=representation")) return send(res, 200, hit);
+    if (prefer.includes("return=representation")) return send(res, 200, table.startsWith("donation_") ? project(hit, sp.get("select")) : hit);
     res.writeHead(204, cors);
     return res.end();
   }
 
   if (req.method === "DELETE") {
+    if (["donation_pledges", "notification_settings", "donation_notifications"].includes(table)) return send(res, 403, { code: "42501", message: "permission denied" });
     const hit = db[table].filter((r) => matches(r, filters));
     db[table] = db[table].filter((r) => !hit.includes(r));
     if (table === "forum_threads") db.forum_comments = db.forum_comments.filter((c) => !hit.some((t) => t.id === c.thread_id)); // on delete cascade
@@ -948,7 +1095,10 @@ function admin(req, res, url) {
   const flag = (v) => v === "1" || v === "true";
   if (p === "/__admin/dump") {
     return send(res, 200, {
-      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places, site_placements: db.site_placements, site_orders: db.site_orders, contact_requests: db.contact_requests, resend_mail: resendMail, forum_threads: db.forum_threads, forum_comments: db.forum_comments, forum_votes: db.forum_votes, dialect_entries: db.dialect_entries, user_places: db.user_places, map_features: db.map_features,
+      donation_distributions: [...distributions.values()],
+      donation_notifications: db.donation_notifications, notification_settings: db.notification_settings,
+      donation_sms_verifications: db.donation_sms_verifications,
+      listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places, site_placements: db.site_placements, site_orders: db.site_orders, contact_requests: db.contact_requests, donation_pledges: db.donation_pledges, resend_mail: resendMail, forum_threads: db.forum_threads, forum_comments: db.forum_comments, forum_votes: db.forum_votes, dialect_entries: db.dialect_entries, user_places: db.user_places, map_features: db.map_features,
       users: [...users.values()].map((u) => ({ id: u.id, email: u.email, has_password: !!u.password, confirmed: u.confirmed })),
       otp: otpLog, mails, confirm_email: authState.confirm,
       storage: [...BUCKETS["listing-images"].store.keys()], avatars: [...BUCKETS.avatars.store.keys()], post_images: [...BUCKETS["post-images"].store.keys()], playground_images: [...BUCKETS["playground-images"].store.keys()], site_photos_files: [...BUCKETS["site-photos"].store.keys()],
@@ -962,7 +1112,10 @@ function admin(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === "/__admin/reset") {
-    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; db.forum_threads.length = 0; db.forum_comments.length = 0; db.forum_votes.length = 0; db.dialect_entries.length = 0; db.user_places.length = 0; db.map_features.length = 0; mapMissing = false; bookMissing = false; placementsMissing = false; layoutMissing = false; layoutDown = false; db.site_placements.length = 0; db.site_orders.length = 0; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
+    distributions.clear();
+    smsRequests.length = 0;
+    db.donation_notifications.length = 0; db.notification_settings.length = 0; db.donation_sms_verifications.length = 0;
+    db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; db.donation_pledges.length = 0; db.forum_threads.length = 0; db.forum_comments.length = 0; db.forum_votes.length = 0; db.dialect_entries.length = 0; db.user_places.length = 0; db.map_features.length = 0; mapMissing = false; bookMissing = false; placementsMissing = false; layoutMissing = false; layoutDown = false; db.site_placements.length = 0; db.site_orders.length = 0; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
     for (const b of Object.values(BUCKETS)) b.store.clear();
     authState.fail = null;
     return send(res, 200, { ok: true });
@@ -1048,4 +1201,4 @@ http
       return send(res, 500, { message: String(e) });
     }
   })
-  .listen(PORT, () => console.log(`mock supabase on :${PORT}${process.env.MOCK_SEED ? `  (seeded; demo logins: *.demo@example.com / ${DEMO_PASSWORD})` : ""}`));
+  .listen(PORT, process.env.MOCK_HOST, () => console.log(`mock supabase on :${PORT}${process.env.MOCK_SEED ? `  (seeded; demo logins: *.demo@example.com / ${DEMO_PASSWORD})` : ""}`));

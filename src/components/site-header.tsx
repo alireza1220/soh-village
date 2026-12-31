@@ -1,10 +1,12 @@
 import "@/styles/chrome.css";
 import Link from "next/link";
+import { donationsEnabled } from "@/lib/donation-feature";
 import { dirOf, type Locale } from "@/lib/i18n";
 import { resolveNav, ui } from "@/lib/nav";
 import { siteName } from "@/lib/site";
 import { AccountControl } from "@/components/account-control";
 import { CreateMenu } from "@/components/create-menu";
+import { DonationBell } from "@/components/donation-notifications";
 import { SocialLinks } from "@/components/social-links";
 import { LangSwitch } from "@/components/lang-switch";
 import { LogoBlock } from "@/components/logo-block";
@@ -15,6 +17,7 @@ import { SiteSearch } from "@/components/site-search";
 /** Utility bar + header. Server component; interactive parts are client components. */
 export function SiteHeader({ lang }: { lang: Locale }) {
   const groups = resolveNav(lang);
+  const showDonations = donationsEnabled();
   return (
     <>
       <div className="ut-bar">
@@ -25,6 +28,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
               <SocialLinks lang={lang} size={18} />
             </span>
             <CreateMenu lang={lang} />
+            {showDonations && process.env.SOH_DONATION_COORDINATOR_ID && <DonationBell lang={lang} />}
             <AccountControl lang={lang} className="ut-link" />
           </div>
         </div>
@@ -35,7 +39,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
           <Link href={`/${lang}`} className="site-title">{siteName[lang]}</Link>
           <NavMenu groups={groups} label={ui.mainNav[lang]} dir={dirOf(lang)} />
           <div className="site-header__actions">
-            <SiteSearch lang={lang} />
+            <SiteSearch lang={lang} showDonations={showDonations} />
             <Link href={`/${lang}/contribute`} className="btn btn--primary hdr-contribute">{ui.contribute[lang]}</Link>
             <MobileDrawer
               lang={lang}
