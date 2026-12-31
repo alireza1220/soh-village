@@ -10,8 +10,6 @@ export type YtVideo = {
   note: L;
 };
 
-export const youtubeSearched = { fa: "۳ آذر ۱۴۰۵", en: "24 Nov 2026" };
-
 export const youtubeVideos: YtVideo[] = [
   {
     id: "UAoKM_LclYw",
@@ -39,7 +37,7 @@ export const youtubeVideos: YtVideo[] = [
     title: { fa: "چشمه‌ای که جاری شد، روستای سُه", en: "A spring that began to flow, Soh village" },
     channel: "INSOHGRAM",
     sections: ["tourism"],
-    note: { fa: "۵۸ دقیقه. عنوان، روستا و یک چشمه را نام می‌برد و نام چشمه را با چشمه‌های فهرست گردشگری یکی نمی‌کند.", en: "58 minutes. The title names the village and a spring. It is not matched to a named spring on the tourism list." },
+    note: { fa: "۵۸ دقیقه.", en: "58 minutes." },
   },
   {
     id: "2K5q27l0mGI",
@@ -88,7 +86,7 @@ export const youtubeVideos: YtVideo[] = [
     title: { fa: "عکس‌های طبیعت، مرغزار سرمرق", en: "Nature photos, the Sarmargh meadow" },
     channel: "SohiranTube",
     sections: ["tourism"],
-    note: { fa: "۱ دقیقه. سرمرق همان نامی است که کجارو در فهرست طبیعت آورده است.", en: "1 minute. Sarmargh is the meadow name Kojaro lists." },
+    note: { fa: "۱ دقیقه.", en: "1 minute." },
   },
   {
     id: "9GKlSCMKLzc",
@@ -102,7 +100,7 @@ export const youtubeVideos: YtVideo[] = [
     title: { fa: "قلعه‌ی تاریخی", en: "Historical castle" },
     channel: "SohiranTube",
     sections: ["history"],
-    note: { fa: "۵۴ ثانیه. کانال SohiranTube است. عنوان نمی‌گوید کدام قلعه، پس با قلعه‌ی نچفت یکی گرفته نشده است.", en: "54 seconds. On the SohiranTube channel. The title does not say which castle, so it is not treated as the Nachaft castle." },
+    note: { fa: "۵۴ ثانیه. کانال SohiranTube.", en: "54 seconds. On the SohiranTube channel." },
   },
   {
     id: "4A_wF-lsBLU",
@@ -151,7 +149,7 @@ export const youtubeVideos: YtVideo[] = [
     title: { fa: "صدای جوی آب", en: "The sound of a stream" },
     channel: "SohiranTube",
     sections: ["tourism"],
-    note: { fa: "۳۸ ثانیه. عنوان، نام رود را نمی‌گوید، پس با رود لب‌چر یکی گرفته نشده است.", en: "38 seconds. The title does not name the river, so it is not treated as the Lab Char river." },
+    note: { fa: "۳۸ ثانیه.", en: "38 seconds." },
   },
   {
     id: "mZWUmhpKLL0",

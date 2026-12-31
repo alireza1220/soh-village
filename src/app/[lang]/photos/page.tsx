@@ -108,7 +108,7 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
             <div className="ms-head">
               <p className="eyebrow">Wikimedia Commons</p>
               <h2 id="free">{fa ? "عکس‌های آزاد اطراف سُه" : "Free-licence photos of the region"}</h2>
-              <p>{fa ? "مجوز آزاد؛ هیچ‌کدام سُه نیست." : "Free licence; none shows Soh."}</p>
+              <p>{fa ? "مجوز آزاد." : "Free licence."}</p>
             </div>
             <details className="ms-details">
               <summary>{fa ? `نمایش ${freeAreaPhotoLinks.length} پیوند` : `Show ${freeAreaPhotoLinks.length} links`}</summary>

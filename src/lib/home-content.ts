@@ -50,8 +50,8 @@ export const hc = {
   yearEyebrow: { fa: "سال در روستا", en: "The village year" },
   yearTitle: { fa: "آیین‌ها و فصل‌ها", en: "Traditions and seasons" },
   yearIntro: {
-    fa: "تاریخ دقیق نیست؛ هر ردیف را منبعش می‌گوید.",
-    en: "Not exact dates. Each row follows its source.",
+    fa: "زمان‌ها تقریبی‌اند.",
+    en: "Dates are approximate.",
   },
   filterLabel: { fa: "فیلتر ردیف‌ها", en: "Filter rows" },
   fAll: { fa: "همه", en: "All" },
@@ -67,7 +67,7 @@ export const hc = {
   marketEyebrow: { fa: "از بازارچه‌ی روستا", en: "From the village market" },
   marketTitle: { fa: "تازه‌ترین آگهی‌ها", en: "Latest listings" },
   marketIntro: { fa: "آگهی‌ها بی‌درنگ و بدون بررسی مدیر منتشر می‌شوند. پرداخت بیرون از سایت است.", en: "Ads go live without an admin check. Payment happens off-site." },
-  marketEmpty: { fa: "هنوز آگهی‌ای نیست. اولین نفر باشید.", en: "No listings yet. Be the first." },
+  marketEmpty: { fa: "اولین آگهی را بگذارید.", en: "Post the first listing." },
   marketExample: { fa: "نمونه‌ی آگهی (واقعی نیست)", en: "Sample listing (not real)" },
   marketExampleTitle: { fa: "گیلاس تازه‌ی باغ", en: "Fresh orchard cherries" },
   marketExampleMeta: { fa: "سُه، تحویل در باغ", en: "Soh, pickup at the orchard" },
@@ -87,8 +87,8 @@ export const hc = {
   popTitle: { fa: "جمعیت", en: "Population" },
   households: { fa: "خانوار", en: "households" },
   popNote: {
-    fa: "مرکز آمار ایران، از ویکی‌پدیا. کجارو: حدود ۱۰۰۰ نفر در بهار و تابستان؛ گردشنامه: تا ۵۰۰۰ در اوج سفر. سرشماری نیستند و با هم نمی‌خوانند.",
-    en: "Statistical Centre of Iran, via Wikipedia. Visitors: Kojaro says about 1,000 in spring and summer, Gardeshnama up to 5,000 at peaks. Not census; they disagree.",
+    fa: "مرکز آمار ایران، از ویکی‌پدیا. برآورد فصلی: حدود ۱۰۰۰ نفر در بهار و تابستان (کجارو) و تا ۵۰۰۰ در اوج سفر (گردشنامه).",
+    en: "Statistical Centre of Iran, via Wikipedia. Kojaro estimates about 1,000 people in spring and summer; Gardeshnama up to 5,000 at peak times.",
   },
 
   ctaTitle: { fa: "به ساختن این سایت کمک کنید", en: "Help build this site" },
@@ -126,8 +126,8 @@ export const yearRows: YearRow[] = [
     id: "crowds", filters: ["seasons", "visit"], big: { fa: "نوروز", en: "Nowruz" }, small: { fa: "محرم و تابستان", en: "Muharram, summer" },
     title: { fa: "وقتی جمعیت بالا می‌رود", en: "When the village fills up" },
     text: {
-      fa: "کجارو: حدود ۱۰۰۰ در بهار و تابستان. گردشنامه: تا ۵۰۰۰ در نوروز، محرم و تابستان. سرشماری نیستند و با هم نمی‌خوانند.",
-      en: "Kojaro: about 1,000 in spring and summer. Gardeshnama: up to 5,000 at Nowruz, Muharram and summer. Not census; they disagree.",
+      fa: "کجارو: حدود ۱۰۰۰ در بهار و تابستان. گردشنامه: تا ۵۰۰۰ در نوروز، محرم و تابستان.",
+      en: "Kojaro: about 1,000 in spring and summer. Gardeshnama: up to 5,000 at Nowruz, Muharram and summer.",
     },
     source: { fa: "کجارو، گردشنامه", en: "Kojaro, Gardeshnama" }, section: "population", wordy: true,
   },

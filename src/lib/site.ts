@@ -46,8 +46,8 @@ export const sections: Section[] = [
           {
             title: { fa: "قدمت", en: "Age" },
             text: {
-              fa: "گفته می‌شود سُه بیش از ۲۰۰۰ سال قدمت دارد؛ نشانه‌ها: قلعه‌های گبری، قلعه‌ی نچفت، سنگ‌های آسیاب و ویرانه‌ی آتشکده. ویکی‌پدیای فارسی می‌گوید سندی نیست.",
-              en: "Said to be over 2,000 years old. Cited: Gabri-named castles, the Nachaft castle, millstones, a fire-temple ruin. Persian Wikipedia says no document supports this.",
+              fa: "به روایتی، قدمت سُه بیش از ۲۰۰۰ سال است. از قلعه‌های گبری، قلعه‌ی نچفت، سنگ‌های آسیاب و ویرانه‌ی آتشکده به‌عنوان نشانه یاد می‌شود.",
+              en: "Said to be over 2,000 years old. Accounts cite the Gabri-named castles, the Nachaft castle, millstones and a fire-temple ruin.",
             },
             source: "FA Wikipedia, EN Wikipedia, Kojaro",
           },
@@ -71,16 +71,16 @@ export const sections: Section[] = [
             title: { fa: "کاروانسرای سُه", en: "Soh Caravanserai" },
             fa: "کاروانسرای سُه",
             text: {
-              fa: "کتیبه‌ی سردر: ۱۲۲۳ هجری قمری (۱۸۰۸)، زمان فتحعلی‌شاه، بانی «ابوالقاسم اصفهانی». حدود ۳۰۰۰ مترمربع، چهار ایوان، ۲۰ اتاق. کجارو شماره‌ی ثبت ملی را ۷۶۴۱ می‌نویسد؛ ویکی‌پدیا همین شماره را برای اردبیل آورده. مرمت ۱۳۹۵ تا ۱۴۰۰.",
-              en: "Portal inscription: 1223 AH (1808 CE), Fath-Ali Shah's reign; builder Abolqasem Esfahani. About 3,000 m², four iwans, 20 rooms. Kojaro gives monument no. 7641; Persian Wikipedia files that number under Ardabil. Restored 1395 to 1400.",
+              fa: "کتیبه‌ی سردر: ۱۲۲۳ هجری قمری (۱۸۰۸)، زمان فتحعلی‌شاه، بانی «ابوالقاسم اصفهانی». حدود ۳۰۰۰ مترمربع، چهار ایوان، ۲۰ اتاق. مرمت ۱۳۹۵ تا ۱۴۰۰.",
+              en: "Portal inscription: 1223 AH (1808 CE), Fath-Ali Shah's reign; builder Abolqasem Esfahani. About 3,000 m², four iwans, 20 rooms. Restored 1395 to 1400.",
             },
             source: "Kojaro",
           },
           {
             title: { fa: "قلعه‌ها", en: "The forts" },
             text: {
-              fa: "چهار قلعه: بالا، پایین، میان و چال. «قلعه‌میان» بیش از بقیه نام برده می‌شود.",
-              en: "Four forts: Bala (upper), Pain (lower), Miyan (middle) and Chal. Miyan is named most.",
+              fa: "چهار قلعه: بالا، پایین، میان و چال.",
+              en: "Four forts: Bala (upper), Pain (lower), Miyan (middle) and Chal.",
             },
             source: "Kojaro",
           },
@@ -104,8 +104,8 @@ export const sections: Section[] = [
           {
             title: { fa: "محوطه‌های باستانی (ادعای تازه)", en: "Ancient sites (a recent claim)" },
             text: {
-              fa: "پست فیسبوکی (اسفند ۱۴۰۳): یک باستان‌شناس میراث فرهنگی اصفهان چند محوطه‌ی سُه را بررسی کرده و قدمت آن‌ها را دست‌کم ۵۰۰۰ سال دانسته. گزارش رسمی پیدا نشد؛ فقط گفته‌ی یک اهل روستاست.",
-              en: "A Feb 2025 Facebook group post says an Isfahan heritage archaeologist dated sites in Soh to at least 5,000 years. No official report found; one villager's claim.",
+              fa: "به روایت یکی از اهالی در فیسبوک (اسفند ۱۴۰۳)، یک باستان‌شناس میراث فرهنگی اصفهان قدمت چند محوطه‌ی سُه را دست‌کم ۵۰۰۰ سال دانسته است.",
+              en: "In a Feb 2025 Facebook group post, a villager says an Isfahan heritage archaeologist dated sites in Soh to at least 5,000 years.",
             },
             source: "Facebook group post (Feb 2025)",
             href: "https://www.facebook.com/groups/250924961607462/",
@@ -113,8 +113,8 @@ export const sections: Section[] = [
           {
             title: { fa: "نقشه‌ی کاروانسرا از سال ۱۳۴۱", en: "A 1962 plan of the caravanserai" },
             text: {
-              fa: "گروه فیسبوکی روستا نقشه‌ی کاروانسرا را دارد، ترسیم ماکسیم سیرو (ایران‌شناس فرانسوی)، نوامبر ۱۹۶۲. اصل نقشه پیدا نشد.",
-              en: "The village Facebook group shows a caravanserai plan drawn by French Iranologist Maxime Siroux, November 1962. Original not found.",
+              fa: "گروه فیسبوکی روستا نقشه‌ای از کاروانسرا را به ماکسیم سیرو، ایران‌شناس فرانسوی، نسبت می‌دهد (نوامبر ۱۹۶۲).",
+              en: "The village Facebook group attributes a November 1962 caravanserai plan to French Iranologist Maxime Siroux.",
             },
             source: "Facebook group post (Sep 2014)",
             href: "https://www.facebook.com/groups/250924961607462/",
@@ -122,8 +122,8 @@ export const sections: Section[] = [
           {
             title: { fa: "جدایی از نطنز", en: "Separation from Natanz" },
             text: {
-              fa: "تا ۱۳۷۵ (۱۹۹۶) سُه جزو نطنز بود. ویکی‌پدیا «نیازمند منبع» گذاشته.",
-              en: "Part of Natanz County until 1996 (1375). Persian Wikipedia marks this “needs citation”.",
+              fa: "به نوشته‌ی ویکی‌پدیای فارسی، سُه تا ۱۳۷۵ (۱۹۹۶) جزو نطنز بود.",
+              en: "According to Persian Wikipedia, Soh was part of Natanz County until 1996 (1375).",
             },
             source: "FA Wikipedia",
           },
@@ -147,7 +147,7 @@ export const sections: Section[] = [
       en: "Places to see and nature in Soh.",
     },
     blocks: [
-      { t: "p", text: { fa: "کجارو: سایت سفر ایرانی. صدا و سیما و ایرنا: رسانه‌ی دولتی.", en: "Kojaro: Iranian travel site. IRIB, IRNA: state media." } },
+      { t: "p", text: { fa: "کجارو راهنمای سفر است و صدا و سیما و ایرنا رسانه‌های دولتی‌اند.", en: "Kojaro is a travel guide. IRIB and IRNA are state media." } },
       {
         t: "dl",
         items: [
@@ -161,54 +161,49 @@ export const sections: Section[] = [
       {
         t: "cards",
         groups: [
-          { title: { fa: "بناهای تاریخی", en: "Landmarks" }, items: ["Soh Caravanserai", "The old bath", "Kadkhoda house", "Nav Bridge", "Imamzadeh mill", "Mirza Abolhasan mill", "Mirza Mohammad mill", "The telegraph house", "Dovecote tower", "Mirza Jafar's house", "Brick kiln", "The small zurkhaneh", "The Abbasi caravanserai", "The Farangi mansion", "The covered passage in the upper-castle alley", "Kandeh Baghestan"] },
+          { title: { fa: "بناهای تاریخی", en: "Landmarks" }, items: ["Soh Caravanserai", "The old bath", "Kadkhoda house", "Nav Bridge", "Imamzadeh mill", "Mirza Abolhasan mill", "Mirza Mohammad mill", "The telegraph house", "Dovecote tower", "Mirza Jafar's house", "The small zurkhaneh", "The Abbasi caravanserai", "The Farangi mansion", "The covered passage in the upper-castle alley", "Kandeh Baghestan"] },
           { title: { fa: "جاهای مذهبی", en: "Religious sites" }, items: ["Imamzadeh Yusuf", "Imamzadeh Golileh", "The mosque beside the bath", "The Friday mosque and how many mills"] },
         ],
         items: [
           { title: { fa: "کاروانسرای سُه", en: "Soh Caravanserai" }, text: { fa: "اثر ملی قاجاری با چهار ایوان. جزئیات در بخش تاریخ.", en: "A Qajar national monument with four iwans. Details under History." }, source: "Kojaro" },
           { title: { fa: "امامزاده یوسف", en: "Imamzadeh Yusuf" }, text: { fa: "بقعه‌ای در بالادست روستا، حدود ۴۰۰ سال قدمت، گنبد ۱۶ متری فیروزه‌ای. گفته می‌شود یوسف، فرزند امام هادی، آرمیده است.", en: "Upper-village shrine, about 400 years old, 16 m turquoise dome. Said to hold Yusuf, son of Imam Hadi." }, source: "Kojaro" },
           { title: { fa: "امامزاده گلیله", en: "Imamzadeh Golileh" }, text: { fa: "بقعه‌ی گنبد فیروزه‌ای در مرکز پایین روستا.", en: "Turquoise-domed shrine at the centre of the lower village." }, source: "Kojaro" },
-          { title: { fa: "حمام قدیمی", en: "The old bath" }, text: { fa: "حمام قاجاری، حدود ۲۰۰ سال قدمت. از دو حمام بالا و پایین یکی مانده و با کمک مردم مرمت شده.", en: "Qajar-era bath, about 200 years old. Of two baths, one survives, restored with local help." }, source: "Kojaro" },
+          { title: { fa: "حمام قدیمی", en: "The old bath" }, text: { fa: "به روایت کجارو، حمام قاجاری با حدود ۲۰۰ سال قدمت. از دو حمام بالا و پایین یکی مانده و با کمک مردم مرمت شده.", en: "Per Kojaro, a Qajar-era bath about 200 years old. Of two baths, one survives, restored with local help." }, source: "Kojaro" },
           { title: { fa: "خانه‌ی کدخدا", en: "Kadkhoda house" }, text: { fa: "خانه‌ی تاریخی کدخدا، میرزا بهرام صفوی.", en: "Historic home of the headman, Mirza Bahram Safavi." }, source: "Kojaro" },
           { title: { fa: "پل نواب", en: "Nav Bridge" }, text: { fa: "", en: "" }, source: "Kojaro" },
-          { title: { fa: "آسیاب امامزاده", en: "Imamzadeh mill" }, text: { fa: "یکی از سه آسیاب آبی کجارو؛ صدا و سیما (۱۳۹۷) هفت آسیاب می‌گوید. حماسه‌سازان آن‌ها را مخروبه می‌داند، ولی مختصاتش با مختصات این سایت نمی‌خواند. شرح جداگانه‌ای نیست.", en: "One of Kojaro's three water mills; IRIB News (2018) says seven. Hamaseh Sazan calls them ruined, but its coordinates do not match ours. No separate description found." }, source: "Kojaro; IRIB News, 14 Shahrivar 1397; Hamaseh Sazan" },
+          { title: { fa: "آسیاب امامزاده", en: "Imamzadeh mill" }, text: { fa: "یکی از سه آسیاب آبی کجارو؛ صدا و سیما (۱۳۹۷) هفت آسیاب می‌گوید.", en: "One of Kojaro's three water mills; IRIB News (2018) says seven." }, source: "Kojaro; IRIB News, 14 Shahrivar 1397" },
           { title: { fa: "آسیاب میرزا ابوالحسن", en: "Mirza Abolhasan mill" }, text: { fa: "دومین آسیاب فهرست کجارو.", en: "Second mill on Kojaro's list." }, source: "Kojaro" },
-          { title: { fa: "آسیاب میرزا محمد", en: "Mirza Mohammad mill" }, text: { fa: "سومین آسیاب فهرست کجارو. فقط نام آمده. سه آسیاب کجارو با «هفت آسیاب» صدا و سیما نمی‌خواند.", en: "Third mill on Kojaro's list. Only the name. Kojaro's three do not match IRIB's “seven mills”." }, source: "Kojaro; IRIB News, 14 Shahrivar 1397" },
-          { title: { fa: "خانه‌ی تلگراف", en: "The telegraph house" }, text: { fa: "کجارو «عمارت قدیمی معروف به خانه‌ی تلگراف» را از آثار صفوی و قاجاری می‌شمارد. حماسه‌سازان آن را همان عمارت فرنگی می‌داند؛ یک خلاصه‌ی انگلیسی ۲۰۲۶ آن‌ها را دو بنا می‌شمارد. یکی یا دو تا، معلوم نیست.", en: "Kojaro lists an old mansion called the telegraph house. Hamaseh Sazan says it is the Farangi mansion; a 2026 summary lists two. Unclear if one building or two." }, source: "Kojaro; Hamaseh Sazan; Saed News, Feb 2026" },
+          { title: { fa: "آسیاب میرزا محمد", en: "Mirza Mohammad mill" }, text: { fa: "سومین آسیاب فهرست کجارو.", en: "Third mill on Kojaro's list." }, source: "Kojaro" },
+          { title: { fa: "خانه‌ی تلگراف", en: "The telegraph house" }, text: { fa: "کجارو «عمارت قدیمی معروف به خانه‌ی تلگراف» را از آثار صفوی و قاجاری می‌شمارد. حماسه‌سازان آن را همان عمارت فرنگی می‌داند؛ یک خلاصه‌ی انگلیسی ۲۰۲۶ از دو بنا نام می‌برد.", en: "Kojaro lists an old mansion called the telegraph house. Hamaseh Sazan says it is the Farangi mansion; a 2026 summary lists two buildings." }, source: "Kojaro; Hamaseh Sazan; Saed News, Feb 2026" },
           { title: { fa: "برج کبوتر", en: "Dovecote tower" }, text: { fa: "کجارو یک برج کبوتر را در فهرست آثار آورده.", en: "Kojaro lists one dovecote tower." }, source: "Kojaro" },
           { title: { fa: "خانه‌ی میرزا جعفر", en: "Mirza Jafar's house" }, text: { fa: "", en: "" }, source: "Kojaro" },
-          { title: { fa: "کوره‌ی آجرپزی", en: "Brick kiln" }, text: { fa: "کجارو «کوره آجرپزی» را آورده، بی‌توضیح. معلوم نیست هنوز دیده می‌شود.", en: "Kojaro lists a brick kiln, no detail. Unknown if it can still be seen." }, source: "Kojaro" },
           { title: { fa: "زورخانه‌ی کوچک", en: "The small zurkhaneh" }, text: { fa: "کجارو می‌نویسد ورزش باستانی در سُه محبوب است و روستا زورخانه‌ی کوچکی دارد. در بخش آیین‌ها هم آمده.", en: "Kojaro says traditional gym sports are popular in Soh and the village has a small zurkhaneh. Also under Traditions." }, source: "Kojaro" },
-          { title: { fa: "مسجد کنار حمام", en: "The mosque beside the bath" }, text: { fa: "یادداشت‌های قبلی سایت از مسجدی ۲۰۰ ساله کنار حمام می‌گفت. کجارو چنین مسجدی را شرح نمی‌دهد؛ آن ۲۰۰ سال برای حمام است. صدا و سیما مسجد جامعی با سه امامزاده نام می‌برد؛ همان بنا بودنش معلوم نیست.", en: "Old notes had a 200-year-old mosque beside the bath. Kojaro says only the bath is 200 years old. IRIB names a Friday mosque with three shrines; may be the same building." }, source: "Site notes checked against Kojaro and IRIB News" },
-          { title: { fa: "کاروانسرای عباسی", en: "The Abbasi caravanserai" }, text: { fa: "کجارو: کاروانسرای عباسی روی جاده‌ی ورودی روستاست و با کاروانسرای قاجاری نشان می‌دهد سُه بر راه بازرگانی بوده. خلاصه‌ی انگلیسی ۲۰۲۶ (ایرنا) آن را «آقاکمال پایین» و «Abbasid» می‌نامد. داخل روستا نیست.", en: "On the road into the village; with the Qajar caravanserai it shows Soh was on a trade route (Kojaro). A 2026 summary (IRNA) calls it Agha Kamal Payin, “Abbasid”. Outside the village." }, source: "Kojaro; Saed News, Feb 2026" },
+          { title: { fa: "مسجد کنار حمام", en: "The mosque beside the bath" }, text: { fa: "یادداشت‌های پیشین سایت از مسجدی کنار حمام یاد می‌کنند. کجارو قدمت حمام را حدود ۲۰۰ سال می‌داند.", en: "Earlier site notes mention a mosque beside the bath. Kojaro dates the bath to about 200 years ago." }, source: "Site notes and Kojaro" },
+          { title: { fa: "کاروانسرای عباسی", en: "The Abbasi caravanserai" }, text: { fa: "کجارو کاروانسرای عباسی را در جاده‌ی ورودی، بیرون روستا، و همراه کاروانسرای قاجاری نشانه‌ی راه بازرگانی سُه می‌داند. خلاصه‌ی انگلیسی ۲۰۲۶ (ایرنا) آن را «آقاکمال پایین» و «Abbasid» می‌نامد.", en: "On the road into the village, outside it; with the Qajar caravanserai it shows Soh was on a trade route (Kojaro). A 2026 summary (IRNA) calls it Agha Kamal Payin, “Abbasid”." }, source: "Kojaro; Saed News, Feb 2026" },
           { title: { fa: "عمارت فرنگی", en: "The Farangi mansion" }, text: { fa: "کجارو جدا نیاورده. حماسه‌سازان می‌گوید تلگراف‌خانه بوده؛ خلاصه‌ی انگلیسی ۲۰۲۶ (ایرنا) آن‌ها را دو بنا می‌شمارد.", en: "Not listed separately by Kojaro. Hamaseh Sazan says it was the telegraph office; a 2026 English summary (IRNA) counts two buildings." }, source: "Hamaseh Sazan; Saed News, Feb 2026" },
           { title: { fa: "ساباط کوچه‌ی قلعه‌ی بالا", en: "The covered passage in the upper-castle alley" }, text: { fa: "ساباط یعنی کوچه‌ی سرپوشیده. خلاصه‌ی انگلیسی ۲۰۲۶ آن را در محله‌ی قلعه‌ی بالا می‌گذارد.", en: "A sabat is a covered lane. A 2026 English summary places it in the upper-castle quarter." }, source: "Saed News, Feb 2026, quoting IRNA" },
           { title: { fa: "کنده‌ی باغستان", en: "Kandeh Baghestan" }, text: { fa: "خلاصه‌ی انگلیسی ۲۰۲۶ «باغ کنده» را آورده.", en: "A 2026 English summary mentions a “Kandeh garden”." }, source: "Saed News, Feb 2026, quoting IRNA" },
-          { title: { fa: "مسجد جامع و شمار آسیاب‌ها", en: "The Friday mosque and how many mills" }, text: { fa: "صدا و سیما (۱۴ شهریور ۱۳۹۷): مسجد جامعی با مقبره‌ی شاهزاده سعید، اسدالله و سلیمان، و هفت آسیاب. کجارو سه آسیاب می‌گوید؛ هیچ‌کدام قطعی نیست. فاصله تا اصفهان: ۹۴ کیلومتر.", en: "IRIB (2018): a Friday mosque with the tombs of Shahzadeh Saeed, Asadollah and Soleiman, and seven mills. Kojaro names three. Isfahan is 94 km away." }, source: "IRIB News, 14 Shahrivar 1397", href: "https://www.irib-news.ir/fa/news/2220982/%D8%B1%D9%88%D8%B3%D8%AA%D8%A7%DB%8C-%D9%87%D8%AF%D9%81-%DA%AF%D8%B1%D8%AF%D8%B4%DA%AF%D8%B1%DB%8C-%D8%B3%D9%8F%D9%87-%D8%AF%D8%B1-%D8%B4%D8%A7%D9%87%DB%8C%D9%86-%D8%B4%D9%87%D8%B1" },
+          { title: { fa: "مسجد جامع و شمار آسیاب‌ها", en: "The Friday mosque and how many mills" }, text: { fa: "صدا و سیما (۱۴ شهریور ۱۳۹۷): مسجد جامعی با مقبره‌ی شاهزاده سعید، اسدالله و سلیمان، و هفت آسیاب. کجارو سه آسیاب می‌گوید. فاصله تا اصفهان: ۹۴ کیلومتر.", en: "IRIB (2018): a Friday mosque with the tombs of Shahzadeh Saeed, Asadollah and Soleiman, and seven mills. Kojaro names three. Isfahan is 94 km away." }, source: "IRIB News, 14 Shahrivar 1397", href: "https://www.irib-news.ir/fa/news/2220982/%D8%B1%D9%88%D8%B3%D8%AA%D8%A7%DB%8C-%D9%87%D8%AF%D9%81-%DA%AF%D8%B1%D8%AF%D8%B4%DA%AF%D8%B1%DB%8C-%D8%B3%D9%8F%D9%87-%D8%AF%D8%B1-%D8%B4%D8%A7%D9%87%DB%8C%D9%86-%D8%B4%D9%87%D8%B1" },
         ],
       },
       { t: "p", text: { fa: "آیین‌های سُه، مانند نخل‌گردانی تاسوعا، در بخش «آیین‌ها و سنت‌ها» است.", en: "Soh's traditions, like the Tasua palm carrying, are under Traditions." } },
       { t: "h", text: { fa: "طبیعت و گردش", en: "Nature and walks" } },
-      { t: "p", text: { fa: "کجارو این‌ها را جاذبه‌ی طبیعی می‌داند؛ حریم باغ و کشتزار را نگه دارید.", en: "Kojaro counts these as natural sights; keep clear of gardens and fields." } },
+      { t: "p", text: { fa: "کجارو این‌ها را جاذبه‌ی طبیعی می‌داند؛ حریم باغ و کشتزار را نگه دارید. نام‌های دیگر در فهرست‌های کجارو و ویکی‌پدیای فارسی: کوره‌ی آجرپزی، مرغزار گزی، آبشار، هل حرامزاده، زیرپل.", en: "Kojaro counts these as natural sights; keep clear of gardens and fields. Other names listed by Kojaro and Persian Wikipedia: brick kiln, Gazi meadow, the waterfall, Hol Haramzadeh, Zir-Pol." } },
       {
         t: "cards",
         tocLabel: { fa: "طبیعت و گردش", en: "Nature and walks" },
         items: [
-          { title: { fa: "کوه چر", en: "Kuh-e Char" }, text: { fa: "کجارو «کوه چر» نوشته، کنار بغل سیاه (پیش‌تر «چار» آمده بود). بلندی و مسیر نیامده. ۲٬۳۵۰ متر ارتفاع خود روستاست، نه قله.", en: "Kojaro writes کوه چر, beside Baghal Siyah (the site had Char, چار). Height and path not given. The 2,350 m is the village, not the peak." }, source: "Kojaro" },
+          { title: { fa: "کوه چر", en: "Kuh-e Char" }, text: { fa: "کجارو کوه چر را کنار بغل سیاه نام می‌برد. ۲٬۳۵۰ متر ارتفاع خود روستاست.", en: "Kojaro writes کوه چر, beside Baghal Siyah. The elevation of 2,350 m is the village's." }, source: "Kojaro" },
           { title: { fa: "کوه بغل سیاه", en: "Kuh-e Baghal Siyah" }, text: { fa: "کجارو بغل سیاه و کوه چر را از کوه‌های روستا می‌شمارد.", en: "Kojaro lists Baghal Siyah and Kuh-e Char among the village mountains." }, source: "Kojaro" },
-          { title: { fa: "رودخانه‌ی لب‌چر", en: "Lab Char river" }, text: { fa: "کجارو «رودخانه‌ی لب چر» را جاذبه‌ی طبیعی می‌داند و جدا از رودخانه‌ای فصلی در غرب روستا می‌گوید؛ یکی نگرفته‌ایم. ویکی‌پدیا: آب کشاورزی بیشتر از جریان‌های سطحی است.", en: "Kojaro lists the Lab Char river, and separately a seasonal river west of the village; not assumed to be the same. Persian Wikipedia: farm water is mostly surface streams." }, source: "Kojaro; Persian Wikipedia" },
+          { title: { fa: "رودخانه‌ی لب‌چر", en: "Lab Char river" }, text: { fa: "کجارو «رودخانه‌ی لب چر» را جاذبه‌ی طبیعی می‌داند و جدا از رودخانه‌ای فصلی در غرب روستا می‌گوید. ویکی‌پدیا: آب کشاورزی بیشتر از جریان‌های سطحی است.", en: "Kojaro lists the Lab Char river, and separately a seasonal river west of the village. Persian Wikipedia: farm water is mostly surface streams." }, source: "Kojaro; Persian Wikipedia" },
           { title: { fa: "قاش سرخه", en: "Qash Sorkheh" }, text: { fa: "", en: "" }, source: "Kojaro" },
           { title: { fa: "مارگله", en: "Margaleh" }, text: { fa: "کجارو و ویکی‌پدیای فارسی آن را در فهرست گردش آورده‌اند.", en: "Kojaro and Persian Wikipedia both list it for walks." }, source: "Kojaro; Persian Wikipedia" },
           { title: { fa: "مزرعه‌ی سرمرق", en: "Sar-Marq meadow" }, text: { fa: "کجارو «مزرعه‌ی سرمرق» را با توضیح «مرغه‌زار»، به معنی مرغزار، آورده است.", en: "Kojaro lists Sar-Marq farm with the gloss «مرغه‌زار» (meadow)." }, source: "Kojaro" },
-          { title: { fa: "مرغزار گزی", en: "Gazi meadow" }, text: { fa: "فقط ویکی‌پدیای فارسی آن را آورده، بی‌منبع. کجارو ندارد. با گویش گزی یکی گرفته نشده.", en: "Only Persian Wikipedia lists it, no source. Not in Kojaro. Not linked to the Gazi dialect." }, source: "Persian Wikipedia" },
-          { title: { fa: "چشمه‌ی هاز", en: "Haz spring" }, text: { fa: "کجارو «چشمه‌ی هاز» را نام می‌برد. ویکی‌پدیا «گل پرده هاز» را جدا دارد و یکی بودنشان را نگفته. آب‌دهی و جا نیامده.", en: "Kojaro names the Haz spring. Persian Wikipedia lists Gol Pardeh Haz separately, not as the same. Flow and place not given." }, source: "Kojaro; Persian Wikipedia" },
+          { title: { fa: "چشمه‌ی هاز", en: "Haz spring" }, text: { fa: "کجارو از «چشمه‌ی هاز» و ویکی‌پدیای فارسی از «گل پرده هاز» نام می‌برند.", en: "Kojaro names the Haz spring. Persian Wikipedia lists Gol Pardeh Haz." }, source: "Kojaro; Persian Wikipedia" },
           { title: { fa: "دشت پایمیل", en: "Paymil plain" }, text: { fa: "کجارو دشت پایمیل را نام می‌برد و بهار و اوایل تابستان را برای دشت‌گردی پیشنهاد می‌کند.", en: "Kojaro lists Paymil plain and recommends spring and early summer for walks on the plains." }, source: "Kojaro" },
-          { title: { fa: "آبشار", en: "The waterfall" }, text: { fa: "ویکی‌پدیای فارسی فقط کلمه‌ی «آبشار» را دارد، بی‌بلندی، مسیر و منبع. کجارو آبشاری نام نبرده.", en: "Persian Wikipedia has only the word “waterfall”: no height, path or citation. Kojaro names none." }, source: "Persian Wikipedia" },
           { title: { fa: "سرکریز", en: "Sarkarriz" }, text: { fa: "", en: "" }, source: "Persian Wikipedia" },
-          { title: { fa: "گل پرده هاز", en: "Gol Pardeh Haz" }, text: { fa: "ویکی‌پدیا آن را جدا از «چشمه‌ی هاز» کجارو آورده و یکی بودنشان را نگفته. جا و معنی نیامده.", en: "Persian Wikipedia lists it apart from Kojaro's Haz spring, not as the same. Place and meaning not given." }, source: "Persian Wikipedia" },
-          { title: { fa: "هل حرامزاده", en: "Hol Haramzadeh" }, text: { fa: "فقط نامش در سطر گردشگری ویکی‌پدیاست. نمی‌دانیم شخص است یا مکان. کجارو ندارد.", en: "Only the name appears on Persian Wikipedia's tourism line. Person or place unknown. Not in Kojaro." }, source: "Persian Wikipedia" },
-          { title: { fa: "نچفت", en: "Nachaft" }, text: { fa: "ویکی‌پدیا «نچفت» را میان جاهای گردشگری نام می‌برد، بی‌شرح. «قلعه‌ی نچفت» در بخش تاریخ هم هست؛ یکی بودنشان گفته نشده. سایت پیش‌تر «ناچفت» داشت.", en: "Persian Wikipedia names Nachaft among places to visit, no description. A Nachaft castle appears under History; no source says they are the same. The site had ناچفت." }, source: "Persian Wikipedia; Kojaro" },
-          { title: { fa: "زیرپل", en: "Zir-Pol" }, text: { fa: "ویکی‌پدیا «زیرپل» را آورده، بی‌گفتن کدام پل، یا این‌که پایین پل نواب است یا نه. کجارو ندارد.", en: "Persian Wikipedia lists Zir-Pol without saying which bridge, or whether it is below Nav Bridge. Not in Kojaro." }, source: "Persian Wikipedia" },
+          { title: { fa: "گل پرده هاز", en: "Gol Pardeh Haz" }, text: { fa: "ویکی‌پدیای فارسی «گل پرده هاز» را نام می‌برد.", en: "Persian Wikipedia lists Gol Pardeh Haz." }, source: "Persian Wikipedia" },
+          { title: { fa: "نچفت", en: "Nachaft" }, text: { fa: "ویکی‌پدیای فارسی «نچفت» را از جاهای گردشگری می‌شمارد.", en: "Persian Wikipedia lists Nachaft as a place to visit." }, source: "Persian Wikipedia" },
         ],
       },
     ],
@@ -228,8 +223,8 @@ export const sections: Section[] = [
             title: { fa: "سید علی صفوی سُهی", en: "Seyed Ali Safavi Sohi" },
             fa: "سید علی صفوی سُهی",
             text: {
-              fa: "متولد ۷ مرداد ۱۳۱۹، فرمانده گردان تانک ۲۹۳ در آغاز جنگ ایران و عراق. ۱۱ مرداد ۱۳۶۲ بر اثر ترکش کشته شد. پدر: سید موسی صفوی. پلی در تهران نام او را دارد. محل شهادت در دو منبع فرق دارد (فکه یا جنگل عمق).",
-              en: "Born 29 July 1940. Commanded the 293rd tank battalion at the start of the Iran-Iraq war. Killed by shrapnel 2 August 1983. Father: Seyed Musa Safavi. A Tehran bridge bears his name. Sources differ on where he died (Fakkeh or Jangal-e Amqar).",
+              fa: "متولد ۷ مرداد ۱۳۱۹، فرمانده گردان تانک ۲۹۳ در آغاز جنگ ایران و عراق. ۱۱ مرداد ۱۳۶۲ بر اثر ترکش کشته شد. پدر: سید موسی صفوی. پلی در تهران نام او را دارد. محل شهادت: فکه یا جنگل عمق.",
+              en: "Born 29 July 1940. Commanded the 293rd tank battalion at the start of the Iran-Iraq war. Killed by shrapnel 2 August 1983. Father: Seyed Musa Safavi. A Tehran bridge bears his name. Place of death: Fakkeh or Jangal-e Amqar.",
             },
             source: "FA Wikipedia, Khabar Foori (Mar 2021)",
           },
@@ -430,11 +425,11 @@ export const sections: Section[] = [
       {
         t: "cards",
         items: [
-          { title: { fa: "در خود روستا", en: "In the village" }, text: { fa: "کجارو: در سُه بوم‌گردی یا مهمان‌پذیر نیست؛ چادر بزنید یا در شهرهای نزدیک بمانید. ما هم چیزی نیافتیم (آذر ۱۴۰۵).", en: "Kojaro: no eco-lodge or guest house in Soh; camp or stay nearby. We found none either (Nov 2026)." }, source: "Kojaro" },
-          { title: { fa: "آمار گردشگری شهرستان", en: "County tourism count" }, text: { fa: "فهرست آذر ۱۴۰۱ شهرستان: ۴ بوم‌گردی، ۱ مسافرخانه، ۱ هتل، ۲ مهمان‌پذیر، ۳ کمپ. سُه و کله‌رود روستاهای هدف گردشگری‌اند. نام و تماس نیامده؛ شاید قدیمی باشد.", en: "County inventory, Dec 2022: 4 eco-lodges, 1 traveller's house, 1 hotel, 2 guest houses, 3 camping sites. Soh and Kalahrud are target villages. No names or numbers; may be dated." }, source: "Kojaro news, 7 Dec 2022", href: "https://www.kojaro.com/news/194447-tourist-attractions-shahinshahr-revived/" },
+          { title: { fa: "در خود روستا", en: "In the village" }, text: { fa: "کجارو برای اقامت در سُه چادر زدن یا ماندن در شهرهای نزدیک را پیشنهاد می‌کند.", en: "Kojaro suggests camping or staying in nearby towns." }, source: "Kojaro" },
+          { title: { fa: "آمار گردشگری شهرستان", en: "County tourism count" }, text: { fa: "فهرست آذر ۱۴۰۱ شهرستان: ۴ بوم‌گردی، ۱ مسافرخانه، ۱ هتل، ۲ مهمان‌پذیر، ۳ کمپ. سُه و کله‌رود روستاهای هدف گردشگری‌اند.", en: "County inventory, Dec 2022: 4 eco-lodges, 1 traveller's house, 1 hotel, 2 guest houses, 3 camping sites. Soh and Kalahrud are target villages." }, source: "Kojaro news, 7 Dec 2022", href: "https://www.kojaro.com/news/194447-tourist-attractions-shahinshahr-revived/" },
           { title: { fa: "ابیانه (همسایه‌ی شمالی)", en: "Abyaneh (northern neighbour)" }, text: { fa: "چند ویلا و اقامتگاه سنتی در جاجیگا و اسنپ‌تریپ، و بوم‌گردی «درافشان».", en: "Villas and traditional lodgings on Jajiga and Snapptrip, plus Dorafshan eco-lodge." }, href: "https://ioverlander.com/places/196946-dorafshan-ecolodge", source: "iOverlander" },
           { title: { fa: "نطنز", en: "Natanz" }, text: { fa: "«خانه‌ی توسلیان» و «کمپ اکو متین‌آباد».", en: "Tavasolian House and Matin Abad Eco Camp." }, href: "https://www.visitouriran.com/en/hotel/Natanz/5002993", source: "visitouriran.com" },
-          { title: { fa: "سرای معلم کوه کرکس (طرق‌رود)", en: "Saray-e Moallem Karkas (Tarq Rud)" }, text: { fa: "بوم‌گردی نزدیک دریاچه‌ی طرق‌رود، نطنز؛ نه در سُه. ممکن است بسته باشد.", en: "Eco-lodge near Tarq Rud lake, Natanz County; not near Soh. May be closed." }, href: "https://www.balad.ir/p/%D8%A7%D9%82%D8%A7%D9%85%D8%AA%DA%AF%D8%A7%D9%87-%D8%B3%D8%B1%D8%A7%D9%89-%D9%85%D8%B9%D9%84%D9%85_hotel-2ibeYQS0ucocsj", source: "Balad" },
+          { title: { fa: "سرای معلم کوه کرکس (طرق‌رود)", en: "Saray-e Moallem Karkas (Tarq Rud)" }, text: { fa: "بوم‌گردی نزدیک دریاچه‌ی طرق‌رود، نطنز.", en: "Eco-lodge near Tarq Rud lake, Natanz County." }, href: "https://www.balad.ir/p/%D8%A7%D9%82%D8%A7%D9%85%D8%AA%DA%AF%D8%A7%D9%87-%D8%B3%D8%B1%D8%A7%D9%89-%D9%85%D8%B9%D9%84%D9%85_hotel-2ibeYQS0ucocsj", source: "Balad" },
           { title: { fa: "شهرهای نزدیک", en: "Nearby towns" }, text: { fa: "میمه و شاهین‌شهر (حدود ۷۵ کیلومتر) و اصفهان (۹۴ تا ۱۰۰ کیلومتر) اقامتگاه بیشتری دارند.", en: "Meymeh and Shahin Shahr (about 75 km) and Isfahan (94 to 100 km) have more." } },
         ],
       },
@@ -457,7 +452,7 @@ export const sections: Section[] = [
         t: "cards",
         items: [
           { title: { fa: "مستقیم از روستا", en: "Directly from the village" }, text: { fa: "راه مطمئن، پرسیدن از اهالی یا خانواده است. اگر می‌فروشید و می‌خواهید در این صفحه بیایید، بگویید.", en: "Ask residents or family. If you sell a Soh product and want to be listed, tell us." } },
-          { title: { fa: "بازار آنلاین باسلام", en: "Basalam online marketplace" }, text: { fa: "بازار آنلاین ایرانی برای محصولات خانگی و روستایی. فروشنده‌ی سُه‌ای نیافتیم.", en: "Iranian online marketplace for home and village products. No Soh seller found." }, href: "https://basalam.com", source: "basalam.com" },
+          { title: { fa: "بازار آنلاین باسلام", en: "Basalam online marketplace" }, text: { fa: "بازار آنلاین ایرانی برای محصولات خانگی و روستایی.", en: "Iranian online marketplace for home and village products." }, href: "https://basalam.com", source: "basalam.com" },
         ],
       },
     ],
@@ -500,12 +495,6 @@ export const sections: Section[] = [
     blocks: [
       { t: "p", text: { fa: "برای کار فوری با اورژانس ۱۱۵ تماس بگیرید. این صفحه جای توصیه‌ی پزشکی نیست.", en: "For an emergency, call 115. This page is not medical advice." } },
       {
-        t: "cards",
-        items: [
-          { title: { fa: "در خود روستا", en: "In the village" }, text: { fa: "در منابع عمومی، بیمارستان، درمانگاه یا خانه‌ی بهداشت در سُه پیدا نشد (آذر ۱۴۰۵).", en: "No hospital, clinic or health house in Soh found in public sources (Nov 2026)." }, source: "Site search, 24 Nov 2026" },
-        ],
-      },
-      {
         t: "notice",
         title: { fa: "برای تکمیل این صفحه بفرستید", en: "To fill in this page, send" },
         action: { fa: "فرستادن اطلاعات", en: "Send information" },
@@ -529,8 +518,8 @@ export const sections: Section[] = [
       { t: "links", items: [
         { name: { fa: "ایرانیکا: گویش میمه", en: "Iranica: Meyma dialect" }, url: "https://www.iranicaonline.org/articles/meyma-ii-dialect/", note: { fa: "نزدیک‌ترین گویش مستند", en: "The closest documented dialect" } },
         { name: { fa: "ایرانیکا: گویش‌های مادی کاشان", en: "Iranica: The Median dialects of Kashan" }, url: "https://www.iranicaonline.org/articles/kashan-ix-the-median-dialects-of-kashan", note: { fa: "سُه را مرکزی می‌داند؛ داده از آندریاس و مان و هدانک", en: "Lists Soh as Central; data from Andreas and Mann and Hadank" } },
-        { name: { fa: "ثبت ملی سه گویش محلی اصفهان (شهر خبر)", en: "National registration of three Isfahan dialects (Shahr-e Khabar)" }, url: "https://www.shahrekhabar.com/analysis/148837020005114", note: { fa: "گزی و میمه‌ای نام برده شده؛ سُه نه", en: "Names Gazi and Meymeh; not Soh" } },
-        { name: { fa: "گویش میمه‌ای (وبلاگ)", en: "The Meymeh dialect (blog)" }, url: "http://vatankhah.blogfa.com/post/261", note: { fa: "فهرست واژه‌های میمه‌ای؛ سُه نیست", en: "Meymeh word list; not Soh" } },
+        { name: { fa: "ثبت ملی سه گویش محلی اصفهان (شهر خبر)", en: "National registration of three Isfahan dialects (Shahr-e Khabar)" }, url: "https://www.shahrekhabar.com/analysis/148837020005114", note: { fa: "گزی و میمه‌ای نام برده شده", en: "Names Gazi and Meymeh" } },
+        { name: { fa: "گویش میمه‌ای (وبلاگ)", en: "The Meymeh dialect (blog)" }, url: "http://vatankhah.blogfa.com/post/261", note: { fa: "فهرست واژه‌های میمه‌ای", en: "Meymeh word list" } },
         { name: { fa: "ایرانیکا: گویش‌های استان اصفهان", en: "Iranica: Isfahan provincial dialects" }, url: "https://www.iranicaonline.org/articles/isfahan-xxi-provincial-dialects", note: { fa: "پیشینه‌ی گویش‌های منطقه", en: "Background on the region's dialects" } },
       ] },
       { t: "p", text: { fa: "واژه‌ها و جمله‌های سُهی را با معنی فارسی یا انگلیسی بخوانید و جست‌وجو کنید. اعضا می‌توانند خودشان اضافه کنند. آنچه را در سُه گفته می‌شود بنویسید، نه گویش‌های همسایه.", en: "Read and search Sohi words and sentences with their Persian or English meaning. Members can add their own. Write what is said in Soh, not in neighbouring dialects." } },
@@ -544,7 +533,7 @@ export const sections: Section[] = [
       en: "What we found online about Soh.",
     },
     blocks: [
-      { t: "p", text: { fa: "فیسبوک روستا «soh.ir» را وب‌سایت خود نوشته، ولی در آذر ۱۴۰۵ باز نشد. وب‌سایت رسمی دیگری نیافتیم.", en: "The village Facebook page lists “soh.ir”, which did not load in Nov 2026. No other official site found." } },
+      { t: "p", text: { fa: "صفحه‌ی فیسبوک روستا «soh.ir» را وب‌سایت خود معرفی می‌کند.", en: "The village Facebook page lists “soh.ir” as its website." } },
       { t: "links", groups: [
         { title: { fa: "منابع مرجع", en: "Reference sources" }, hosts: ["wikipedia.org", "wikidata.org", "etnopedia.org"] },
         { title: { fa: "سفر، خبر و تاریخ", en: "Travel, news and history" }, hosts: [] },
@@ -567,14 +556,14 @@ export const sections: Section[] = [
         { name: { fa: "ویکی‌پدیا: مناطق نمونه‌ی گردشگری استان اصفهان", en: "Persian Wikipedia: model tourism areas of Isfahan province" }, url: "https://fa.wikipedia.org/wiki/%D9%81%D9%87%D8%B1%D8%B3%D8%AA_%D9%85%D9%86%D8%A7%D8%B7%D9%82_%D9%86%D9%85%D9%88%D9%86%D9%87_%DA%AF%D8%B1%D8%AF%D8%B4%DA%AF%D8%B1%DB%8C_%D8%A7%D8%B3%D8%AA%D8%A7%D9%86_%D8%A7%D8%B5%D9%81%D9%87%D8%A7%D9%86", note: { fa: "سُه و کله‌رود، روستاهای نمونه‌ی گردشگری", en: "Soh and Kalahrud as model tourism villages" } },
         { name: { fa: "ماکسیم سیرو (ویکی‌پدیا)", en: "Maxime Siroux (Wikipedia)" }, url: "https://en.wikipedia.org/wiki/Maxime_Siroux", note: { fa: "ایران‌شناس فرانسوی؛ کتاب ۱۹۴۹ و مقاله‌ی ۱۹۷۴ درباره‌ی کاروانسراهای صفوی", en: "French scholar; 1949 book and 1974 article on Safavid caravanserais" } },
         { name: { fa: "جاذبه‌های شاهین‌شهر: کجارو (خبر)", en: "Kojaro news: Shahin Shahr attractions" }, url: "https://www.kojaro.com/news/194447-tourist-attractions-shahinshahr-revived/", note: { fa: "سُه و کله‌رود روستاهای هدف گردشگری", en: "Soh and Kalahrud as tourism target villages" } },
-        { name: { fa: "صدا و سیما: روستای هدف گردشگری سُه (۱۳۹۷)", en: "IRIB News: Soh as a tourism target village (2018)" }, url: "https://www.irib-news.ir/fa/news/2220982/%D8%B1%D9%88%D8%B3%D8%AA%D8%A7%DB%8C-%D9%87%D8%AF%D9%81-%DA%AF%D8%B1%D8%AF%D8%B4%DA%AF%D8%B1%DB%8C-%D8%B3%D9%8F%D9%87-%D8%AF%D8%B1-%D8%B4%D8%A7%D9%87%DB%8C%D9%86-%D8%B4%D9%87%D8%B1", note: { fa: "۱۴ شهریور ۱۳۹۷. مسجد جامع، سه امامزاده، هفت آسیاب؛ شمار آسیاب با کجارو نمی‌خواند.", en: "5 Sep 2018. Friday mosque, three shrines, seven mills; mill count differs from Kojaro." } },
-        { name: { fa: "حماسه سازان: سه", en: "Hamaseh Sazan: Soh" }, url: "https://www.hamasesazan.ir/electorate/%d8%b3%d9%87", note: { fa: "فهرست جاها؛ مختصاتش با مختصات این‌جا نمی‌خواند", en: "Place list; its coordinates do not match ours" } },
+        { name: { fa: "صدا و سیما: روستای هدف گردشگری سُه (۱۳۹۷)", en: "IRIB News: Soh as a tourism target village (2018)" }, url: "https://www.irib-news.ir/fa/news/2220982/%D8%B1%D9%88%D8%B3%D8%AA%D8%A7%DB%8C-%D9%87%D8%AF%D9%81-%DA%AF%D8%B1%D8%AF%D8%B4%DA%AF%D8%B1%DB%8C-%D8%B3%D9%8F%D9%87-%D8%AF%D8%B1-%D8%B4%D8%A7%D9%87%DB%8C%D9%86-%D8%B4%D9%87%D8%B1", note: { fa: "۱۴ شهریور ۱۳۹۷. مسجد جامع، سه امامزاده، هفت آسیاب.", en: "5 Sep 2018. Friday mosque, three shrines, seven mills." } },
+        { name: { fa: "حماسه سازان: سه", en: "Hamaseh Sazan: Soh" }, url: "https://www.hamasesazan.ir/electorate/%d8%b3%d9%87", note: { fa: "فهرست جاها", en: "Place list" } },
         { name: { fa: "Saed News، به نقل از ایرنا (فوریه ۲۰۲۶)", en: "Saed News, quoting IRNA (February 2026)" }, url: "https://en.saednews.com/cn/7/15875", note: { fa: "گزارش انگلیسی به نقل از ایرنا", en: "English report citing IRNA" } },
         { name: { fa: "اتنوپدیا: Soi", en: "Etnopedia: Soi" }, url: "https://en.etnopedia.org/Soi", note: { fa: "اتنوپدیا روستا را با گویش سویی یکی می‌گیرد.", en: "Etnopedia associates the village with the Soi dialect." } },
       ] },
       { t: "notice", title: { fa: "پرسش‌های باز", en: "Open questions" }, items: [
-        { fa: "ویکی‌پدیای انگلیسی ۳۱٫۷۸ شمالی دارد، منابع دیگر ۳۳٫۴۴؛ ۳۳٫۴۴ به‌کار رفته.", en: "English Wikipedia says 31.78 N, others 33.44 N; we use 33.44." },
-        { fa: "فاصله‌ی دقیق تا میمه؛ کجارو «۱۵ کیلومتر شرق میمه» و «مرز غربی با میمه» می‌نویسد.", en: "Exact distance to Meymeh; Kojaro says “15 km east” and “western border”." },
+        { fa: "عرض ۳۱٫۷۸ شمالی در ویکی‌پدیای انگلیسی نادرست است؛ نقشه‌ی سایت ۳۳٫۴۴ شمالی را دارد.", en: "English Wikipedia's latitude, 31.78 N, is wrong; the site map uses 33.44 N." },
+        { fa: "کجارو سُه را «۱۵ کیلومتر شرق میمه» و دارای «مرز غربی با میمه» می‌نویسد.", en: "Kojaro puts Soh “15 km east” of Meymeh, with a “western border” with it." },
       ] },
     ],
   },
@@ -586,10 +575,10 @@ export const sections: Section[] = [
       en: "Banks and ATMs near Soh.",
     },
     blocks: [
-      { t: "p", text: { fa: "در سُه شعبه یا خودپردازی پیدا نشد. پول نقد همراه داشته باشید.", en: "No branch or ATM found in Soh. Carry cash." } },
+      { t: "p", text: { fa: "پول نقد همراه داشته باشید.", en: "Carry cash." } },
       { t: "cards", items: [
         { title: { fa: "بانک صادرات، شهرک صنعتی مورچه‌خورت", en: "Bank Saderat, Murcheh Khvort industrial town" }, text: { fa: "بلد: شهرک صنعتی مورچه‌خورت، بلوار شیخ‌بهایی، خیابان زکریا، ابوریحان ۴؛ همان دهستان سُه. با ۱۴۸۸ تماس بگیرید.", en: "Balad: Murcheh Khvort industrial town, Sheikh Bahai Blvd, Zakaria St, Abu Rayhan 4; same rural district as Soh. Call 1488." }, source: "Balad" },
-        { title: { fa: "میمه و شاهین‌شهر", en: "Meymeh and Shahin Shahr" }, text: { fa: "فقط یک خودپرداز بانک دی در میدان فاطمیه‌ی شاهین‌شهر پیدا شد. شعبه‌ای در میمه، نطنز یا ابیانه و دفتر پستی نیافتیم.", en: "Only a Bank Day ATM on Fatemiyeh Square, Shahin Shahr, found. No branch in Meymeh, Natanz or Abyaneh, and no post office." } },
+        { title: { fa: "شاهین‌شهر", en: "Shahin Shahr" }, text: { fa: "خودپرداز بانک دی در میدان فاطمیه‌ی شاهین‌شهر.", en: "Bank Day ATM on Fatemiyeh Square, Shahin Shahr." } },
       ] },
       { t: "links", items: [
         { name: { fa: "نقشه‌ی بلد", en: "Balad map" }, url: "https://balad.ir", note: { fa: "جستجوی «بانک» و «خودپرداز» در میمه", en: "Search “bank” and “ATM” near Meymeh" } },
@@ -657,7 +646,7 @@ export const sections: Section[] = [
       { t: "cards", items: [
         { title: { fa: "باغ و کشاورزی", en: "Orchards and farming" }, text: { fa: "سیب، گردو، بادام و غلات؛ کار فصلی هرس، آبیاری و برداشت.", en: "Apples, walnuts, almonds, grain. Seasonal pruning, irrigation, harvest." }, source: "FA Wikipedia, Kojaro" },
         { title: { fa: "قالی‌بافی و صنایع دستی", en: "Carpets and crafts" }, text: { fa: "قالی جوشقانی، گیوه، چادرشب، گلدوزی و سبد بید؛ فروش در بازار اصفهان و تهران.", en: "Joshaqani carpets, giveh, chadorshab, embroidery, willow baskets; sold in Isfahan and Tehran bazaars." }, source: "Kojaro" },
-        { title: { fa: "گردشگری و راهنمایی", en: "Tourism and guiding" }, text: { fa: "سُه روستای هدف گردشگری است و اقامتگاه ندارد؛ بوم‌گردی و راهنمای محلی فرصت‌اند.", en: "A tourism target village with no lodging: eco-lodges and local guides are an opening." }, source: "Kojaro news (Dec 2022)", href: "https://www.kojaro.com/news/194447-tourist-attractions-shahinshahr-revived/" },
+        { title: { fa: "گردشگری و راهنمایی", en: "Tourism and guiding" }, text: { fa: "سُه روستای هدف گردشگری است؛ بوم‌گردی و راهنمای محلی فرصت‌اند.", en: "A tourism target village: eco-lodges and local guides are an opening." }, source: "Kojaro news (Dec 2022)", href: "https://www.kojaro.com/news/194447-tourist-attractions-shahinshahr-revived/" },
         { title: { fa: "مرمت و ساخت‌وساز", en: "Restoration and building" }, text: { fa: "کاروانسرا و حمام با کمک مردم مرمت شد. بنّای آشنا با معماری خشتی و سنگی لازم است.", en: "Caravanserai and bath restored with local help. Masons who know adobe and stone are needed." }, source: "Kojaro" },
         { title: { fa: "کار از راه دور", en: "Remote work" }, text: { fa: "کسانی که ریشه در سُه دارند و جای دیگری زندگی می‌کنند می‌توانند از راه دور کمک کنند، مثلاً ترجمه، طراحی یا اداره‌ی همین سایت.", en: "People with Soh roots can help remotely: translation, design, running this site." } },
       ] },
@@ -739,8 +728,8 @@ export const contribute: { title: L; send: L[]; tip?: L }[] = [
 export const mapRoad = {
   title: { fa: "راه رسیدن به سُه", en: "Getting to Soh" },
   lead: {
-    fa: "همان راه ورود، با شرح بیشتر. دو منبع یک‌جور ننوشته‌اند؛ هر دو آمده و هیچ‌کدام قطعی نیست.",
-    en: "The same road, in more detail. The two sources differ, so both are given and neither is settled.",
+    fa: "دو روایت از راه ورود به سُه، از کجارو و ویکی‌پدیای فارسی. فاصله‌ها تقریبی‌اند.",
+    en: "Directions from Kojaro and Persian Wikipedia. Distances are approximate.",
   },
   steps: [
     {
@@ -757,8 +746,8 @@ export const mapRoad = {
     },
   ],
   distances: {
-    fa: "تا اصفهان: ۹۴ کیلومتر (ویکی‌پدیا، صدا و سیما) یا حدود ۱۰۰ (کجارو). کجارو هم «۱۵ کیلومتر شرق میمه» می‌نویسد هم حدود ۷۵ کیلومتر تا میمه. عددها را یکی نکرده‌ایم.",
-    en: "To Isfahan: 94 km (Wikipedia, IRIB) or about 100 (Kojaro). Kojaro gives both “15 km east of Meymeh” and about 75 km from Meymeh. Figures left as is.",
+    fa: "تا اصفهان: ۹۴ کیلومتر (ویکی‌پدیا، صدا و سیما) یا حدود ۱۰۰ (کجارو). کجارو هم «۱۵ کیلومتر شرق میمه» می‌نویسد هم حدود ۷۵ کیلومتر تا میمه.",
+    en: "To Isfahan: 94 km (Wikipedia, IRIB) or about 100 (Kojaro). Kojaro gives both “15 km east of Meymeh” and about 75 km from Meymeh.",
   },
 } satisfies { title: L; lead: L; steps: L[]; distances: L };
 
@@ -767,8 +756,8 @@ export const mapApproaches = [
     id: "isfahan",
     title: { fa: "از اصفهان", en: "From Isfahan" },
     text: {
-      fa: "اصفهان جنوب سُه است. از شمال اصفهان بیایید و نزدیک میمه و مورچه‌خورت به راه دهلر و بیدشک بپیچید؛ سُه ته آن است. خط رانندگی نیست، چون خروجی در منابع مختصات ندارد.",
-      en: "Isfahan is south of Soh. Drive north, turn near Meymeh and Murcheh Khvort onto the Dehlor and Bidshak road; Soh is at its end. No driving line: sources give no exit coordinates.",
+      fa: "اصفهان جنوب سُه است. از شمال اصفهان بیایید و نزدیک میمه و مورچه‌خورت به راه دهلر و بیدشک بپیچید؛ سُه ته آن است.",
+      en: "Isfahan is south of Soh. Drive north, turn near Meymeh and Murcheh Khvort onto the Dehlor and Bidshak road; Soh is at its end.",
     },
     embed: "https://www.openstreetmap.org/export/embed.html?bbox=51.10%2C32.50%2C51.85%2C33.55&layer=mapnik&marker=33.439%2C51.452",
     href: "https://www.openstreetmap.org/?mlat=33.439&mlon=51.452#map=9/33.05/51.48",
@@ -777,8 +766,8 @@ export const mapApproaches = [
     id: "tehran",
     title: { fa: "از تهران", en: "From Tehran" },
     text: {
-      fa: "کیلومتر تهران تا سُه در منابع نیست. از جاده‌ی تهران–اصفهان بیایید، بین میمه و مورچه‌خورت بپیچید، بعد دهلر، بیدشک و سُه. نقشه کریدور شمالی را نشان می‌دهد، نه مسیر اندازه‌گیری‌شده.",
-      en: "No Tehran-to-Soh distance in the sources. Take the Tehran–Isfahan road, turn between Meymeh and Murcheh Khvort, then Dehlor, Bidshak, Soh. The map shows the corridor, not a measured route.",
+      fa: "از جاده‌ی تهران–اصفهان بیایید، بین میمه و مورچه‌خورت بپیچید، بعد دهلر، بیدشک و سُه. نقشه کریدور شمالی را نشان می‌دهد.",
+      en: "Take the Tehran–Isfahan road, turn between Meymeh and Murcheh Khvort, then Dehlor, Bidshak, Soh. The map shows the corridor.",
     },
     embed: "https://www.openstreetmap.org/export/embed.html?bbox=50.55%2C33.20%2C51.95%2C35.90&layer=mapnik&marker=33.439%2C51.452",
     href: "https://www.openstreetmap.org/?mlat=33.439&mlon=51.452#map=7/34.55/51.25",
@@ -798,24 +787,24 @@ export const mapServices = [
     slug: "hospital",
     title: { fa: "بیمارستان", en: "Hospital" },
     text: {
-      fa: "در شرایط اورژانسی با ۱۱۵ تماس بگیرید؛ توصیه‌ی پزشکی نیست. در سُه بیمارستان، درمانگاه یا خانه‌ی بهداشت پیدا نشد و بیمارستان معمول مردم هنوز ثبت نشده.",
-      en: "Emergency: call 115; not medical advice. No hospital, clinic or health house found in Soh; the usual hospital is not recorded yet.",
+      fa: "در شرایط اورژانسی با ۱۱۵ تماس بگیرید؛ توصیه‌ی پزشکی نیست.",
+      en: "Emergency: call 115; not medical advice.",
     },
   },
   {
     slug: "banks",
     title: { fa: "بانک‌ها", en: "Banks" },
     text: {
-      fa: "در سُه شعبه یا خودپردازی نیست؛ پول نقد ببرید. یک نشانی بانک صادرات در مورچه‌خورت در بلد هست. شهرهای نزدیک فهرست نشده‌اند.",
-      en: "No branch or ATM in Soh; carry cash. Balad lists a Bank Saderat address in Murcheh Khvort. Nearby towns not listed yet.",
+      fa: "پول نقد ببرید. بلد برای بانک صادرات در مورچه‌خورت نشانی آورده است.",
+      en: "Carry cash. Balad lists a Bank Saderat address in Murcheh Khvort.",
     },
   },
   {
     slug: "stay",
     title: { fa: "اقامت", en: "Where to stay" },
     text: {
-      fa: "کجارو: در سُه بوم‌گردی یا مهمان‌پذیر نیست؛ چادر بزنید یا در شهرهای نزدیک بمانید. میمه، شاهین‌شهر و اصفهان اقامتگاه بیشتری دارند؛ فهرستی بررسی‌شده نیست.",
-      en: "Kojaro: no eco-lodge or guest house in Soh; camp or stay nearby. Meymeh, Shahin Shahr and Isfahan have more; no checked list.",
+      fa: "کجارو چادر زدن یا اقامت در شهرهای نزدیک را پیشنهاد می‌کند. میمه، شاهین‌شهر و اصفهان اقامتگاه بیشتری دارند.",
+      en: "Kojaro suggests camping or staying nearby. Meymeh, Shahin Shahr and Isfahan have more.",
     },
   },
   {
@@ -835,8 +824,8 @@ export const mapInfo = {
   osm: "https://www.openstreetmap.org/?mlat=33.439&mlon=51.452#map=13/33.439/51.452",
   google: "https://goo.gl/maps/wDRqsHQ2uwYaXufJ9",
   note: {
-    fa: "نشانگر بر پایه‌ی ۳۳٫۴۴ شمالی و ۵۱٫۴۵ شرقی است (ویکی‌پدیای فارسی، کجارو). مختصات ویکی‌پدیای انگلیسی حدود ۲۰۰ کیلومتر دورتر و ظاهراً اشتباه است.",
-    en: "Marker: 33.44 N, 51.45 E (Persian Wikipedia, Kojaro). English Wikipedia's are about 200 km off and look wrong.",
+    fa: "نشانگر بر پایه‌ی ۳۳٫۴۴ شمالی و ۵۱٫۴۵ شرقی است (ویکی‌پدیای فارسی، کجارو).",
+    en: "Marker: 33.44 N, 51.45 E (Persian Wikipedia, Kojaro).",
   } satisfies L,
 };
 

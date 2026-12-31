@@ -13,7 +13,7 @@ const T = {
   title: { fa: "آگهی‌های روستا", en: "Village ads" },
   intro: { fa: "تازه‌ترین آگهی‌های بازارچه، نیازمندی‌ها، فرصت‌های شغلی و ملک. روی هر آگهی بزنید تا کامل ببینید.", en: "The newest ads from the market, needs, careers and property boards. Open one to see it in full." },
   loading: { fa: "در حال بارگذاری آگهی‌ها…", en: "Loading ads…" },
-  none: { fa: "هنوز آگهی‌ای نیست. اولین نفر باشید.", en: "No ads yet. Be the first to post." },
+  none: { fa: "اولین آگهی را بگذارید.", en: "Post the first ad." },
   all: { fa: "همه‌ی آگهی‌ها در", en: "See all in" },
   post: { fa: "آگهی بگذارید", en: "Post an ad" },
   strip: { fa: "تازه‌ترین آگهی‌های", en: "Newest ads in" },

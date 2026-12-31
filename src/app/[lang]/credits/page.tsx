@@ -52,17 +52,6 @@ export default async function Credits({ params }: PageProps<"/[lang]/credits">) 
             ))}
           </ul>
         </section>
-        <section className="ms-block ms-read" aria-labelledby="ill-credits">
-          <div className="ms-head">
-            <p className="eyebrow">{fa ? "تصویرسازی" : "Illustrations"}</p>
-            <h2 id="ill-credits">{fa ? "تصویرسازی‌ها" : "Illustrations"}</h2>
-          </div>
-          <p>
-            {fa
-              ? "تصویرسازی‌های این سایت در ۲۵ نوامبر ۲۰۲۶ با یک ابزار تصویرسازی هوش مصنوعی ساخته شده‌اند. عکس نیستند و جای واقعی یا آدم واقعی را نشان نمی‌دهند."
-              : "The illustrations on this site were made with an AI image tool on 25 Nov 2026. They are not photographs, and they do not show real places or people."}
-          </p>
-        </section>
       </div>
     </article>
   );

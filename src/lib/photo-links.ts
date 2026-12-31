@@ -111,8 +111,8 @@ export const ownedPhotoLinks: PhotoLink[] = [
   },
   {
     "label": {
-      "fa": "رده‌ی مورچه‌خورت در کامنز (بدون عکس سُه)",
-      "en": "Commons: Murcheh Khvort (no Soh files)"
+      "fa": "رده‌ی مورچه‌خورت در کامنز",
+      "en": "Commons: Murcheh Khvort"
     },
     "url": "https://commons.wikimedia.org/wiki/Category:Murcheh_Khvort"
   }
@@ -124,22 +124,14 @@ export const possiblySohLinks: PhotoLink[] = [
       "fa": "«نمای شهر سُه»، حدود ۱۸۸۰ تا ۱۹۱۰، منسوب به آنتوان سورووگین، موزه‌ی ریکس (CC0)",
       "en": "\"View of the town of Soh\", c.1880-1910, attributed Antoine Sevruguin, Rijksmuseum"
     },
-    "url": "https://commons.wikimedia.org/wiki/File:Gezicht_op_de_stad_Soh,_Iran,_RP-F-00-6141.jpg",
-    "note": {
-      "fa": "روشن نیست کدام «سُه» است",
-      "en": "may be a different Soh"
-    }
+    "url": "https://commons.wikimedia.org/wiki/File:Gezicht_op_de_stad_Soh,_Iran,_RP-F-00-6141.jpg"
   },
   {
     "label": {
       "fa": "«سُه، ایران»، مارس ۱۸۹۸، گذرگاه خوراد",
       "en": "\"Soh, Persia\", March 1898, Khurad Pass"
     },
-    "url": "https://commons.wikimedia.org/wiki/File:McIlriths_in_Soh,_Persia_while_crossing_the_Khurad_Pass_in_March_1898.jpg",
-    "note": {
-      "fa": "روشن نیست کدام «سُه» است",
-      "en": "a Soh on a pass; unknown if our village"
-    }
+    "url": "https://commons.wikimedia.org/wiki/File:McIlriths_in_Soh,_Persia_while_crossing_the_Khurad_Pass_in_March_1898.jpg"
   }
 ];
 
@@ -163,7 +155,7 @@ export const freeAreaPhotoLinks: { title: string; url: string; author: string; l
     "license": "CC BY-SA 3.0"
   },
   {
-    "title": "Mud village and Karkas Mountains (place not named)",
+    "title": "Mud village and Karkas Mountains",
     "url": "https://commons.wikimedia.org/wiki/File:Mud_Village_and_Karkas_Mountains,_Iran_(16202155706).jpg",
     "author": "Julia Maudlin",
     "license": "CC BY 2.0"
@@ -247,7 +239,7 @@ export const freeAreaPhotoLinks: { title: string; url: string; author: string; l
     "license": "CC BY 4.0"
   },
   {
-    "title": "Walnut harvest, location not stated",
+    "title": "Walnut harvest",
     "url": "https://commons.wikimedia.org/wiki/File:Harvesting_modified_walnuts_with_a_mechanized_machine_2_(2025)_Tasnim.jpg",
     "author": "Amir Badra Azimi",
     "license": "CC BY 4.0"

@@ -20,7 +20,7 @@ const FA: Record<string, string> = {
   "Kojaro; IRIB News, 14 Shahrivar 1397": "کجارو؛ خبر صدا و سیما، ۱۴ شهریور ۱۳۹۷",
   "IRIB News, 14 Shahrivar 1397": "خبر صدا و سیما، ۱۴ شهریور ۱۳۹۷",
   "Kojaro; Hamaseh Sazan; Saed News, Feb 2026": "کجارو؛ حماسه‌سازان؛ ساعدنیوز، فوریه ۲۰۲۶",
-  "Site notes checked against Kojaro and IRIB News": "یادداشت‌های سایت، سنجیده با کجارو و خبر صدا و سیما",
+  "Site notes and Kojaro": "یادداشت‌های سایت و کجارو",
   "Kojaro; Saed News, Feb 2026": "کجارو؛ ساعدنیوز، فوریه ۲۰۲۶",
   "Hamaseh Sazan; Saed News, Feb 2026": "حماسه‌سازان؛ ساعدنیوز، فوریه ۲۰۲۶",
   "Saed News, Feb 2026, quoting IRNA": "ساعدنیوز، فوریه ۲۰۲۶، به نقل از ایرنا",

@@ -31,7 +31,6 @@ export function MediaBlock({ section, lang, blocks, items }: { section: string; 
             ? "تصویر کوچک از یوتیوب می‌آید. ویدیو فقط با زدن «پخش» بارگذاری می‌شود و یوتیوب آن‌وقت کوکی می‌گذارد. "
             : "Thumbnails come from YouTube. The video loads only when you press play, and YouTube then sets its cookies. ")}
           {hasPost && (fa ? "پست‌ها فقط با زدن «نمایش پست» بارگذاری می‌شوند. " : "Posts load only when you press “Show the post”. ")}
-          {fa ? "شرح‌ها از روی عنوان است؛ ویدیوها را کامل ندیده‌ایم." : "Notes follow the titles; we have not watched these through."}
         </p>
       </div>
       {list(first)}

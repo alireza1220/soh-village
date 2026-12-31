@@ -6,7 +6,6 @@ import { MediaList } from "@/components/media-block";
 import { hasLocale, locales } from "@/lib/i18n";
 import { loadResearchLinks } from "@/lib/reference-list";
 import { allMedia } from "@/lib/media";
-import { youtubeSearched } from "@/lib/youtube";
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -84,8 +83,8 @@ export default async function ReferencesPage({ params }: PageProps<"/[lang]/refe
         {sec(
           "youtube", fa ? "ویدیو" : "Video", fa ? "یوتیوب" : "YouTube",
           fa
-            ? `جستجو در ${youtubeSearched.fa}. فقط فیلم‌های همین سُهِ میمه. SohiranTube همنام صفحه‌ی فیسبوک روستاست. شرح‌ها از روی عنوان است.`
-            : `Searched ${youtubeSearched.en}. Only this Soh, near Meymeh. SohiranTube shares the village Facebook page's name. Notes follow titles.`,
+            ? "فقط فیلم‌های همین سُهِ میمه. SohiranTube همنام صفحه‌ی فیسبوک روستاست."
+            : "Only this Soh, near Meymeh. SohiranTube shares the village Facebook page's name.",
           previews("youtube"),
         )}
         {sec(

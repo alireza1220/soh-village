@@ -115,7 +115,7 @@ export const socialPosts: SocialPost[] = [
     ...ig("De9o8LivWrL", true),
     tall: true,
     sections: ["history"],
-    note: { fa: "عنوان پست، ۴ آبان ۱۴۰۵، می‌گوید مرمت غیراصولی باعث شده این تصویرها را دیگر در بنا نبینید. این گفته‌ی صفحه است و بازدید این سایت نیست.", en: "The post of 26 Oct 2026 says careless repairs mean you will no longer see these pictures on the building. That is the account’s caption, not a visit by this site." },
+    note: { fa: "عنوان پست، ۴ آبان ۱۴۰۵، می‌گوید مرمت غیراصولی باعث شده این تصویرها را دیگر در بنا نبینید.", en: "The post of 26 Oct 2026 says careless repairs mean you will no longer see these pictures on the building." },
   },
   {
     id: "ig-DfuHMEDp7Ik",
@@ -125,7 +125,7 @@ export const socialPosts: SocialPost[] = [
     ...ig("DfuHMEDp7Ik", true),
     tall: true,
     sections: ["history"],
-    note: { fa: "عنوان پست، ۲۳ آبان ۱۴۰۵، و برچسب «ویدیوی هوش مصنوعی». پس عکس قدیمی کوچه‌ها دانسته نشده است.", en: "The post of 14 Nov 2026 carries an “AI video” tag, so it is not treated as an old photograph of the lanes." },
+    note: { fa: "پست ۲۳ آبان ۱۴۰۵ با برچسب «ویدیوی هوش مصنوعی».", en: "The post of 14 Nov 2026 carries an “AI video” tag." },
   },
   {
     id: "ig-Df2e_Nun3d",
@@ -135,7 +135,7 @@ export const socialPosts: SocialPost[] = [
     ...ig("Df2e_Nun3d-"),
     tall: true,
     sections: ["history"],
-    note: { fa: "عنوان پست، ۲۶ آبان ۱۴۰۵، خودش می‌گوید بازسازی تصویر است، با مظفرالدین‌شاه و سربازان روی بام. عکس آن زمان نیست.", en: "The post of 17 Nov 2026 calls itself a reconstructed picture, with Mozaffar al-Din Shah and soldiers on the roof. It is not a photograph from that time." },
+    note: { fa: "عنوان پست، ۲۶ آبان ۱۴۰۵، خودش می‌گوید بازسازی تصویر است، با مظفرالدین‌شاه و سربازان روی بام.", en: "The post of 17 Nov 2026 calls itself a reconstructed picture, with Mozaffar al-Din Shah and soldiers on the roof." },
   },
   {
     id: "ig-Df2oSOnzWn9",
