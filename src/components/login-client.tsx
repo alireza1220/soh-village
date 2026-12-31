@@ -10,7 +10,7 @@ import { publicSupabase } from "@/lib/supabase";
 import { useSession } from "@/components/use-session";
 import { errorText } from "@/lib/api-errors";
 import { looksLikeEmail, passwordProblem } from "@/lib/profile";
-import { rememberNext, safeNext } from "@/lib/return-to";
+import { isDialectContribution, peekNext, rememberNext, safeNext } from "@/lib/return-to";
 import { afterLoginHref, useNextParam, useProfile } from "@/lib/use-profile";
 import { PasswordField } from "@/components/password-field";
 
@@ -18,6 +18,7 @@ type View = "login" | "signup" | "link" | "forgot";
 
 const T = {
   intro: { fa: "برای گذاشتن آگهی باید وارد شوید. دیدن آگهی‌ها نیازی به ورود ندارد.", en: "To post an ad you need to log in. Looking at ads needs no login." },
+  dialectIntro: { fa: "برای افزودن واژه یا جملهٔ سُهی وارد شوید یا حساب بسازید. خواندن واژه‌نامه نیازی به ورود ندارد.", en: "Log in or create an account to add a Sohi word or sentence. You can read the dictionary without signing in." },
   na: { fa: "ورود هنوز فعال نشده است.", en: "Login is not available yet." },
   views: { fa: "روش ورود", en: "Log-in method" },
   login: { fa: "ورود", en: "Log in" },
@@ -85,11 +86,11 @@ export function LoginClient({ lang }: { lang: Locale }) {
     });
   }, [lang]);
 
-  // After any login: complete profile -> where they wanted to go; otherwise -> the profile step.
+  // Dictionary contributions can resume even while the marketplace profile is loading.
   useEffect(() => {
     if (routed.current || !session || !ready) return;
     if (!arrived && !nextParam) return;
-    if (prof.status === "loading" || prof.status === "off") return;
+    if ((prof.status === "loading" || prof.status === "off") && !isDialectContribution(nextParam ?? peekNext())) return;
     routed.current = true;
     router.replace(afterLoginHref(lang, prof.status === "ready", nextParam));
   }, [session, ready, arrived, nextParam, prof.status, lang, router]);
@@ -202,6 +203,9 @@ export function LoginClient({ lang }: { lang: Locale }) {
         {sent === "confirm" && mailLine(T.confirmA, T.confirmB)}
         {sent === "link" && mailLine(T.linkA, T.linkB)}
         {sent === "forgot" && <p>{T.forgotSent[lang]}</p>}
+        {isDialectContribution(nextParam) && (
+          <p>{lang === "fa" ? "اگر پیوند در برگهٔ دیگری باز شد، برای ادامهٔ پیش‌نویس به همین برگه برگردید." : "If the link opens in another tab, return to this tab to finish your draft."}</p>
+        )}
         <p className="acc-sub">{T.spam[lang]}</p>
         <div>
           <button type="button" className="btn btn--ghost" onClick={() => go("login")}>{T.back[lang]}</button>
@@ -265,7 +269,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
 
   return (
     <div className="mk-stack mk-narrow">
-      {!session && <p className="lede">{T.intro[lang]}</p>}
+      {ready && !session && <p className="lede">{(isDialectContribution(nextParam) ? T.dialectIntro : T.intro)[lang]}</p>}
       {body}
       <div aria-live="polite" role="status" className="mk-live">
         {msg && <p id="login-msg" className="mk-msg mk-msg--warn">{msg}</p>}

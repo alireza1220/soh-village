@@ -1,0 +1,75 @@
+/* The letter order is always right to left, in either UI language. */
+.dl-letters { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 5px; }
+.dl-letters button { font-size: 21px; font-weight: 600; cursor: pointer; min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--accent-text); }
+.dl-letters button:disabled { cursor: default; color: var(--muted); opacity: .52; background: transparent; border-color: transparent; }
+.dl-letters button:enabled:hover { border-color: var(--accent-text); }
+.dl-letters button[aria-pressed=true] { background: var(--action); color: var(--on-action); }
+.dl-letters button:last-child:nth-child(33) { font-size: 14px; grid-column: span 2; }
+.dl-alphabet { background: var(--mist); padding: 12px 20px 20px; font-size: 15px; }
+.dl-alphabet .dl-row { justify-content: space-between; margin-bottom: 5px; }
+@media (max-width: 860px) { .dl-letters { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .dl-alphabet { padding: 4px 8px 12px; } .dl-letters { gap: 2px; } }
+
+/* Full-window reading mode uses normal text, one scroll region, and a fixed set of controls. */
+html:has(.dr[open]) { overflow: hidden; }
+.dr {
+  --paper: color-mix(in srgb, var(--surface) 97%, var(--amber));
+  position: fixed; inset: 0; margin: 0; border: 0; width: 100%; max-width: none; height: 100dvh; max-height: none;
+  padding: 0; overflow: hidden; color: var(--text); background: var(--paper);
+}
+.dr[open] { display: grid; grid-template-rows: auto minmax(0,1fr); }
+.dr-bar { display: flex; align-items: center; gap: 24px; background: var(--panel); padding: max(env(safe-area-inset-top), 12px) max(var(--gutter), (100% - var(--container)) / 2) 12px; }
+.dr-bar h2, .dr-close, .dr-size { display: flex; align-items: center; gap: 10px; }
+.dr-bar h2 { margin-inline-end: auto; font-size: 24px; }
+.dr-bar h2 svg { color: var(--turq); width: 28px; height: 28px; flex: none; }
+.dr-bar button, .dr-index-toggle { font-weight: 600; min-height: 44px; min-width: 44px; cursor: pointer; justify-content: center; }
+.dr-bar button:hover:enabled { background: var(--panel-2); }
+.dr-bar button:disabled { opacity: .45; cursor: default; }
+.dr-size { border-inline: 1px solid color-mix(in srgb, var(--panel-muted) 40%, transparent); gap: 4px; direction: ltr; font-size: 17px; }
+.dr-size button { font-size: 22px; }
+.dr-close { font-size: 15px; padding-inline: 10px; }
+.dr-body { min-height: 0; display: grid; grid-template-columns: clamp(260px, 24vw, 330px) minmax(0,1fr); }
+.dr-side { min-height: 0; overflow-y: auto; background: var(--bg); border-inline-end: 1px solid var(--line); padding: 28px clamp(16px, 2vw, 28px); }
+.dr-nav { display: flex; gap: 12px; align-items: center; }
+.dr-side .dl-search { min-width: 0; min-height: 44px; gap: 8px; padding-inline-start: 10px; }
+.dr-index-toggle { display: none; flex: none; }
+.dr-index h3 { font: 600 15px/1.4 var(--font-body), sans-serif; margin: 26px 0 12px; }
+.dr-index h3:lang(fa) { font-family: var(--font-fa), sans-serif; font-size: 17px; }
+.dr-index .dl-letters { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.dr-side > p { font-size: 14px; color: var(--muted); margin-block-start: 20px; }
+.dr-pages { overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; position: relative; padding-inline: var(--gutter); border: 2px solid transparent; }
+.dr-pages:focus-visible { outline: none; border-color: var(--action); }
+.dr-chapter { max-width: 765px; margin-inline: auto; }
+/* Give even the last letter enough space to land at the top of the reader. */
+.dr-chapter:last-child { min-height: 100%; padding-block-end: max(48px, env(safe-area-inset-bottom)); }
+.dr-chapter:focus { outline: none; }
+.dr-chapter h3 { position: sticky; top: 0; background: var(--paper); color: var(--accent-text); font-size: 1.95em; line-height: 1.4; padding-block: 10px 6px; display: flex; gap: 20px; align-items: center; }
+.dr-chapter h3::before, .dr-chapter h3::after { content: ""; height: 1px; flex: 1; background: color-mix(in srgb, var(--amber) 38%, transparent); }
+.dr-word { overflow-wrap: anywhere; padding-block: 22px 28px; }
+.dr-word + .dr-word { border-block-start: 1px solid var(--line); }
+.dr-word h4 { font-size: 1.85em; line-height: 1.55; margin-block-end: 8px; }
+.dr-word p { line-height: 1.8; margin-block-start: 4px; }
+.dr-word[dir=rtl] p { text-align: right; }
+.dr-word[dir=ltr] p { text-align: left; }
+.dr-word p:lang(en) { font-family: var(--font-serif), Georgia, serif; }
+.dr-word .dr-note { white-space: pre-line; margin-block-start: 16px; padding-inline-start: 16px; border-inline-start: 2px solid var(--amber); font-size: .93em; color: var(--muted); }
+.dr-word .dr-source { color: var(--muted); font-size: .78em; margin-block-start: 10px; }
+.dr-pages .dl-empty { margin-block-start: 48px; }
+@media (max-width: 760px) {
+  .dr-bar { gap: 4px; padding-inline: var(--gutter) 6px; padding-block: max(env(safe-area-inset-top), 6px) 6px; }
+  .dr-bar h2 { font-size: 18px; gap: 7px; }
+  .dr-bar h2 svg { width: 22px; }
+  .dr-size { gap: 0; border-inline-start: 0; }
+  .dr-close span, .dr-index h3 { display: none; }
+  .dr-side > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+  .dr-body { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+  .dr-side { padding: 10px var(--gutter); max-height: 52dvh; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .dr-index-toggle { display: block; padding-inline: 13px; color: var(--accent-text); border: 1px solid var(--field-line); font-size: 14px; }
+  .dr-index-toggle[aria-expanded=true] { background: var(--action); color: var(--on-action); }
+  .dr-index[data-open=false] { display: none; }
+  .dr-index .dl-letters { grid-template-columns: repeat(8, minmax(0,1fr)); margin-block-start: 10px; }
+  .dr-word { padding-block: 14px 20px; }
+  .dr-word h4 { font-size: 1.55em; }
+  .dr-chapter h3 { padding-block: 6px; font-size: 1.6em; }
+}
+@media (max-width: 420px) { .dr-bar h2 svg, .dr-size span { display: none; } .dr-bar h2 { font-size: 16px; } }

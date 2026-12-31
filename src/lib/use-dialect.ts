@@ -1,7 +1,7 @@
 "use client";
 // Browser helpers for the dialect words and sentences. Reading: the public view with the anon key (no login). Writing: POST /api/dialect with the member's token.
 import { postJson } from "@/components/listing-api";
-import { authToken } from "@/lib/auth";
+import { authToken, getSession } from "@/lib/auth";
 import { DIALECT_COLUMNS, dialectFromRow, type DialectEntry } from "@/lib/dialect";
 import { keyHeaders, publicSupabase } from "@/lib/supabase";
 
@@ -41,17 +41,17 @@ export async function fetchDialect(): Promise<DialectList> {
 }
 
 export type DialectReply = { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
-export async function dialectPost(body: Record<string, unknown>): Promise<DialectReply> {
+export async function dialectPost(body: Record<string, unknown>, user: string): Promise<DialectReply> {
   const token = await authToken();
-  if (!token) return { ok: false, error: "unauthorized" };
+  if (!token || getSession()?.user.id !== user) return { ok: false, error: "unauthorized" };
   const r = await postJson("/api/dialect", body, token);
   if (r.ok) return { ok: true, data: r.data };
   return { ok: false, error: typeof r.data.error === "string" ? r.data.error : "store_failed" };
 }
 
 /** Ids of the logged-in member's own entries, so the page can offer edit and delete. null = the lookup failed (not "you have none"). */
-export async function myDialectIds(): Promise<string[] | null> {
-  const r = await dialectPost({ action: "mine" });
+export async function myDialectIds(user: string): Promise<string[] | null> {
+  const r = await dialectPost({ action: "mine" }, user);
   return r.ok && Array.isArray(r.data.ids) ? (r.data.ids as string[]) : null;
 }
 

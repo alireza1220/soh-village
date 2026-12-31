@@ -21,6 +21,10 @@ export function safeNext(raw: string | null | undefined): string | null {
 export const loginHref = (lang: Locale, next?: string) => `/${lang}/login${safeNext(next) ? `?next=${encodeURIComponent(next!)}` : ""}`;
 export const profileHref = (lang: Locale, next?: string) => `/${lang}/profile${safeNext(next) ? `?next=${encodeURIComponent(next!)}` : ""}`;
 
+/** Dictionary submissions require a login, but no marketplace profile. */
+export const isDialectContribution = (path: string | null) =>
+  path !== null && /^\/(fa|en)\/words#add-(word|sentence)$/.test(path);
+
 /** Remember a destination (browser only; silently does nothing when storage is blocked). */
 export function rememberNext(path: string | null | undefined): void {
   const p = safeNext(path);
@@ -28,11 +32,10 @@ export function rememberNext(path: string | null | undefined): void {
   try { localStorage.setItem(KEY, JSON.stringify({ p, t: Date.now() })); } catch { /* private mode */ }
 }
 
-/** Read and clear the remembered destination (null when none, expired or unsafe). */
-export function takeNext(): string | null {
+/** Check the email-link destination without losing it if profile setup must come first. */
+export function peekNext(): string | null {
   try {
     const raw = localStorage.getItem(KEY);
-    localStorage.removeItem(KEY);
     if (!raw) return null;
     const o = JSON.parse(raw) as { p?: unknown; t?: unknown };
     if (typeof o.t !== "number" || Date.now() - o.t > TTL_MS) return null;
@@ -40,4 +43,11 @@ export function takeNext(): string | null {
   } catch {
     return null;
   }
+}
+
+/** Read and clear the remembered destination (null when none, expired or unsafe). */
+export function takeNext(): string | null {
+  const next = peekNext();
+  try { localStorage.removeItem(KEY); } catch { /* private mode */ }
+  return next;
 }
