@@ -11,7 +11,7 @@ import { compareSohi, firstLetter } from "@/lib/dialect-alphabet";
 import type { DialectEntry, DialectKind } from "@/lib/dialect";
 import { dialectPost, fetchDialect, foldText, myDialectIds, type DialectList } from "@/lib/use-dialect";
 import { BookIcon, DictionaryReader, dictionaryLabel, LetterIndex, matchesEntry } from "./dictionary-reader";
-import { addHash, addLabel } from "./dialect-actions";
+import { addHash, addLabel, openPanel, replacePanel } from "./dialect-actions";
 import { EntryCard, type EntryText } from "./dialect-entry";
 import { DialectForm, dialectErrorText } from "./dialect-form";
 
@@ -28,15 +28,16 @@ const subscribe = (cb: () => void) => {
   return () => window.removeEventListener("hashchange", cb);
 };
 const getHash = () => window.location.hash;
-function replaceHash(hash: string) {
-  window.history.replaceState(null, "", window.location.pathname + window.location.search + hash);
-  window.dispatchEvent(new HashChangeEvent("hashchange"));
-}
 
 export function DialectClient({ lang }: { lang: Locale }) {
-  const fa = lang === "fa";
   const { session, ready } = useSession();
   const user = session?.user.id ?? "";
+  // A sign-out or new account in another tab must not inherit edits, drafts or ownership.
+  return <Collection key={user} lang={lang} user={user} ready={ready} />;
+}
+
+function Collection({ lang, user, ready }: { lang: Locale; user: string; ready: boolean }) {
+  const fa = lang === "fa";
   const hash = useSyncExternalStore(subscribe, getHash, () => "");
   const adding = hash === addHash("word") ? "word" : hash === addHash("sentence") ? "sentence" : null;
   const [list, setList] = useState<DialectList | null>(null);
@@ -49,7 +50,7 @@ export function DialectClient({ lang }: { lang: Locale }) {
   const [alphabetical, setAlphabetical] = useState(true);
   const [letter, setLetter] = useState("");
   const readerButton = useRef<HTMLButtonElement>(null);
-  const [shown, setShown] = useState(STEP);
+  const [limit, setLimit] = useState<number | { reveal: string; minimum: number }>(STEP);
   const [editing, setEditing] = useState<{ entry: DialectEntry; kind: DialectKind } | null>(null);
   const [ask, setAsk] = useState<DialectEntry | null>(null);
   const [delBusy, setDelBusy] = useState(false);
@@ -74,7 +75,7 @@ export function DialectClient({ lang }: { lang: Locale }) {
   useEffect(() => {
     if (!user) return;
     let live = true;
-    void myDialectIds().then(ids => {
+    void myDialectIds(user).then(ids => {
       if (!live) return;
       setMineFailed(ids ? "" : user);
       if (ids) addOwn(user, ids);
@@ -99,6 +100,8 @@ export function DialectClient({ lang }: { lang: Locale }) {
   };
   const results = groups[active];
   const found = byLetter && letter ? results.filter(e => firstLetter(e.soh) === letter) : results;
+  // A rename or type change can send the edited entry to another results page.
+  const shown = typeof limit === "number" ? limit : Math.max(limit.minimum, found.findIndex(e => e.id === limit.reveal) + 1);
   const num = (n: number) => n.toLocaleString(fa ? "fa-IR" : "en-US");
   const retry = fa ? "تلاش دوباره" : "Try again";
   const title = kind ? (edit ? (fa ? "ویرایش نوشته" : "Edit entry") : addLabel[kind][lang]) : (fa ? "نوشته‌های اهالی" : "Community entries");
@@ -120,7 +123,7 @@ export function DialectClient({ lang }: { lang: Locale }) {
   function close(id = "list") {
     returnId.current = id;
     setEditing(null);
-    if (adding) replaceHash("");
+    if (adding) replacePanel("");
   }
   function saved(id: string, fields: EntryText) {
     if (!edit) addOwn(user, [id]);
@@ -130,9 +133,13 @@ export function DialectClient({ lang }: { lang: Locale }) {
       const entry = { id, createdAt: new Date().toISOString(), authorName: null, ...edit?.entry, ...fields, confirmed: false };
       return { status: "ready", items: edit ? cur.items.map(e => e.id === id ? entry : e) : [entry, ...cur.items] };
     });
-    if (edit && letter && firstLetter(fields.soh) !== letter) setLetter("");
-    if (!edit) {
-      setQuery(""); setFilter("all"); setShown(STEP); setLetter("");
+    if (edit) {
+      if (active === "word" || active === "sentence") setFilter(fields.kind);
+      if (letter && (fields.kind !== "word" || firstLetter(fields.soh) !== letter)) setLetter("");
+      if (!matchesEntry(fields, q)) setQuery("");
+      setLimit({ reveal: id, minimum: shown });
+    } else {
+      setQuery(""); setFilter("all"); setLimit(STEP); setLetter("");
     }
     setMessage(edit ? { text: fa ? "تغییرات ذخیره شد." : "Changes saved." } : {
       text: fa ? "نوشتهٔ شما منتشر شد." : "Your entry is published.", again: fields.kind,
@@ -143,7 +150,8 @@ export function DialectClient({ lang }: { lang: Locale }) {
   async function remove() {
     if (!ask || delBusy || !mine.has(ask.id)) return;
     setDelBusy(true);
-    const result = await dialectPost({ action: "delete", id: ask.id });
+    const result = await dialectPost({ action: "delete", id: ask.id }, user);
+    if (!heading.current) return;
     setDelBusy(false);
     setAsk(null);
     if (!result.ok) {
@@ -163,7 +171,7 @@ export function DialectClient({ lang }: { lang: Locale }) {
         <h2 id="dl-title" ref={heading} tabIndex={-1}>{title}</h2>
         {!kind && list?.status === "ready" && (
           <button className="dl-read btn btn--primary" ref={readerButton} type="button" aria-haspopup="dialog"
-            onClick={() => { window.location.hash = "dictionary"; }}>
+            onClick={() => { openPanel("#dictionary"); }}>
             <BookIcon />{dictionaryLabel[lang]}
           </button>
         )}
@@ -173,27 +181,27 @@ export function DialectClient({ lang }: { lang: Locale }) {
             <input id="dl-q" ref={search} type="search" dir={query ? "auto" : undefined} autoComplete="off"
               aria-label={fa ? "جست‌وجو در سُهی، فارسی و انگلیسی" : "Search Sohi, Persian and English"}
               placeholder={fa ? "جست‌وجو به سُهی، فارسی یا انگلیسی" : "Search Sohi, Persian or English"}
-              value={query} onChange={e => { setQuery(e.target.value); setLetter(""); setShown(STEP); }} />
+              value={query} onChange={e => { setQuery(e.target.value); setLetter(""); setLimit(STEP); }} />
             {query && <button type="button" className="icon-btn" aria-label={fa ? "پاک کردن جست‌وجو" : "Clear search"}
-              onClick={() => { setQuery(""); setLetter(""); setShown(STEP); search.current?.focus(); }}><CloseIcon size={17}/></button>}
+              onClick={() => { setQuery(""); setLetter(""); setLimit(STEP); search.current?.focus(); }}><CloseIcon size={17}/></button>}
           </div>
         )}
       </div>
       {hash === "#dictionary" && list?.status === "ready" && (
         <DictionaryReader lang={lang} words={words} onClose={() => {
-          replaceHash("");
+          replacePanel("");
           requestAnimationFrame(() => readerButton.current?.focus({ preventScroll: true }));
         }} />
       )}
       {kind && ready ? (
-        <DialectForm key={edit?.entry.id ?? "add"} lang={lang} kind={kind} member={!!user} offline={list?.status === "off"}
-          entry={edit?.entry} items={items} onKind={k => edit ? setEditing({ ...edit, kind: k }) : replaceHash(addHash(k))}
+        <DialectForm key={edit?.entry.id ?? "add"} lang={lang} kind={kind} user={user} offline={list?.status === "off"}
+          entry={edit?.entry} items={items} onKind={k => edit ? setEditing({ ...edit, kind: k }) : replacePanel(addHash(k))}
           onSaved={saved} onCancel={() => { setMessage(null); close(edit?.entry.id); }} />
       ) : !list || kind ? <p role="status">{fa ? "در حال بارگذاری…" : "Loading…"}</p> : (
         <>
           {message && <div className={message.bad ? "dl-error" : "dl-success"} role={message.bad ? "alert" : "status"}>
             <p>{message.text}</p>
-            {message.again && <a href={addHash(message.again)} className="dl-link">{fa ? "یکی دیگر بنویسید" : "Add another"}</a>}
+            {message.again && <a href={addHash(message.again)} onClick={e => openPanel(e.currentTarget.hash, e)} className="dl-link">{fa ? "یکی دیگر بنویسید" : "Add another"}</a>}
           </div>}
           {list.status === "off" && <p className="notice" role="status">{fa ? "فهرست واژه‌ها فعلاً در دسترس نیست." : "The collection is currently unavailable."}</p>}
           {list.status === "error" && <div className="notice" role="alert">
@@ -208,14 +216,14 @@ export function DialectClient({ lang }: { lang: Locale }) {
             <div className="dl-tools">
               <div className="dl-filters" role="group" aria-label={fa ? "نمایش" : "Filter entries"}>
                 {(Object.keys(filters) as Filter[]).map(f => (f !== "mine" || !!user) && (
-                  <button key={f} type="button" aria-pressed={active === f} onClick={() => { setFilter(f); setLetter(""); setShown(STEP); setMessage(null); }}>
+                  <button key={f} type="button" aria-pressed={active === f} onClick={() => { setFilter(f); setLetter(""); setLimit(STEP); setMessage(null); }}>
                     {filters[f][lang]} <span>{num(groups[f].length)}</span>
                   </button>
                 ))}
               </div>
               {active === "word" && <label className="dl-sort">
                 <select aria-label={fa ? "ترتیب واژه‌ها" : "Sort words"} value={alphabetical ? "alpha" : "new"}
-                  onChange={e => { setAlphabetical(e.target.value === "alpha"); setLetter(""); setShown(STEP); }}>
+                  onChange={e => { setAlphabetical(e.target.value === "alpha"); setLetter(""); setLimit(STEP); }}>
                   <option value="alpha">{fa ? "الفبایی (ا تا ی)" : "Persian alphabet"}</option>
                   <option value="new">{fa ? "تازه‌ترین" : "Newest first"}</option>
                 </select>
@@ -225,13 +233,13 @@ export function DialectClient({ lang }: { lang: Locale }) {
             {byLetter && <div className="dl-alphabet">
               <div className="dl-row">
                 <strong>{fa ? "حرف اول واژه" : "First letter"}</strong>
-                <button type="button" className="dl-link" aria-pressed={!letter} onClick={() => { setLetter(""); setShown(STEP); }}>
+                <button type="button" className="dl-link" aria-pressed={!letter} onClick={() => { setLetter(""); setLimit(STEP); }}>
                   {fa ? "همهٔ حروف" : "All letters"}
                 </button>
               </div>
               <LetterIndex lang={lang} words={results} active={letter} onSelect={key => {
                 setLetter(letter === key ? "" : key);
-                setShown(STEP);
+                setLimit(STEP);
               }} />
             </div>}
             <p className="sr-only" role="status">{num(found.length)} {fa ? "مورد" : found.length === 1 ? "entry" : "entries"}</p>
@@ -240,10 +248,10 @@ export function DialectClient({ lang }: { lang: Locale }) {
             <h3>{!items.length ? (fa ? "اولین واژه یا جمله را شما بنویسید" : "Be the first to share a word or sentence")
               : active === "mine" && !q ? (fa ? "هنوز چیزی ننوشته‌اید." : "You haven’t added an entry yet.")
               : (fa ? "چیزی پیدا نشد." : "No matching entries")}</h3>
-            {!!items.length && <button type="button" className="dl-link" onClick={() => { setQuery(""); setFilter("all"); setLetter(""); focusList(); }}>
+            {!!items.length && <button type="button" className="dl-link" onClick={() => { setQuery(""); setFilter("all"); setLetter(""); setLimit(STEP); focusList(); }}>
               {fa ? "نمایش همه" : "Show all entries"}
             </button>}
-            <a className="dl-link" href={addHash(active === "sentence" ? "sentence" : "word")}>
+            <a className="dl-link" href={addHash(active === "sentence" ? "sentence" : "word")} onClick={e => openPanel(e.currentTarget.hash, e)}>
               {addLabel[active === "sentence" ? "sentence" : "word"][lang]}
             </a>
           </div>}
@@ -252,19 +260,19 @@ export function DialectClient({ lang }: { lang: Locale }) {
               <li key={e.id}>
                 <EntryCard entry={e} lang={lang}>
                   {mine.has(e.id) && <div className="dl-owner">
-                    <button type="button" className="dl-link" onClick={() => { setMessage(null); setEditing({ entry: e, kind: e.kind }); }}>{fa ? "ویرایش" : "Edit"}</button>
-                    <button type="button" className="dl-link" onClick={() => { setMessage(null); setAsk(e); }}>{fa ? "حذف" : "Delete"}</button>
+                    <button type="button" aria-describedby={`dl-term-${e.id}`} className="dl-link" onClick={() => { setMessage(null); setEditing({ entry: e, kind: e.kind }); }}>{fa ? "ویرایش" : "Edit"}</button>
+                    <button type="button" aria-describedby={`dl-term-${e.id}`} className="dl-link" onClick={() => { setMessage(null); setAsk(e); }}>{fa ? "حذف" : "Delete"}</button>
                   </div>}
                 </EntryCard>
               </li>
             ))}
           </ul>}
-          {found.length > shown && <button type="button" className="btn btn--ghost dl-more" onClick={() => setShown(n => n + STEP)}>
+          {found.length > shown && <button type="button" className="btn btn--ghost dl-more" onClick={() => setLimit(shown + STEP)}>
             {fa ? "نمایش بیشتر" : "Show more"} <Chevron />
           </button>}
         </>
       )}
-      <ConfirmDialog lang={lang} open={!!ask && mine.has(ask.id)} title={fa ? "این نوشته حذف شود؟" : "Delete this entry?"}
+      <ConfirmDialog lang={lang} open={!!ask && mine.has(ask.id)} title={fa ? `«${ask?.soh ?? ""}» حذف شود؟` : `Delete “${ask?.soh ?? ""}”?`}
         text={fa ? "نوشته از واژه‌نامه پنهان می‌شود. فقط مدیر می‌تواند آن را برگرداند." : "This hides the entry from everyone. Only an administrator can restore it."}
         confirmLabel={fa ? "حذف نوشته" : "Delete entry"} busy={delBusy} onConfirm={() => void remove()} onCancel={() => setAsk(null)} />
     </section>

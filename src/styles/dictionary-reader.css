@@ -60,7 +60,8 @@ html:has(.dr[open]) { overflow: hidden; }
   .dr-bar h2 { font-size: 18px; gap: 7px; }
   .dr-bar h2 svg { width: 22px; }
   .dr-size { gap: 0; border-inline-start: 0; }
-  .dr-close span, .dr-index h3, .dr-side > p { display: none; }
+  .dr-close span, .dr-index h3 { display: none; }
+  .dr-side > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
   .dr-body { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
   .dr-side { padding: 10px var(--gutter); max-height: 52dvh; border-inline-end: 0; border-bottom: 1px solid var(--line); }
   .dr-index-toggle { display: block; padding-inline: 13px; color: var(--accent-text); border: 1px solid var(--field-line); font-size: 14px; }

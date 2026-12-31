@@ -10,6 +10,8 @@
 .dl-page .pg-banner h1 { margin-block: 16px 0; font-size: clamp(40px, 4.2vw, 58px); max-width: none; }
 .dl-page .page-banner__intro { margin-top: 10px; max-width: min(500px, 47%); line-height: 1.6; }
 .dl-page .page-banner__intro:lang(fa) { line-height: 1.85; }
+.dl-page:has(.dl-editor) .dl-actions { visibility: hidden; }
+.dl .adm-dialog h3 { overflow-wrap: anywhere; }
 .dl-actions { display: flex; gap: 12px; margin-block-start: 24px; }
 .dl-actions .btn, .dl .btn { text-transform: none; letter-spacing: 0; font-size: 15px; padding: 13px 21px; }
 .dl-actions .btn:lang(fa), .dl .btn:lang(fa) { font-size: 16px; }

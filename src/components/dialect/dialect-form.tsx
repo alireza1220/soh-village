@@ -16,14 +16,14 @@ export const dialectErrorText = (code: string, lang: Locale) =>
   code === "not_found" ? { fa: "این مورد پیدا نشد. شاید برداشته شده است.", en: "This entry may have been removed." }[lang] : errorText(code, lang);
 
 // Only store a guest's draft when they choose to leave for login. Never publish on return.
-const draftKey = "soh.dialect.sign-in";
+const draftKey = (kind: DialectKind) => "soh.dialect.sign-in." + kind;
 function writeDraft(fields: EntryText) {
-  sessionStorage.setItem(draftKey, JSON.stringify({ ...fields, expires: Date.now() + 3600000 }));
+  sessionStorage.setItem(draftKey(fields.kind), JSON.stringify({ ...fields, expires: Date.now() + 3600000 }));
 }
 
 function readDraft(kind: DialectKind): EntryText | null {
   try {
-    const draft = JSON.parse(sessionStorage.getItem(draftKey) ?? "null");
+    const draft = JSON.parse(sessionStorage.getItem(draftKey(kind)) ?? "null");
     if (draft?.kind !== kind || !(draft.expires > Date.now())) return null;
     const parsed = parseDialectInput(draft);
     if (!parsed.ok) return null;
@@ -68,7 +68,7 @@ const ideas = {
 type Props = {
   lang: Locale;
   kind: DialectKind;
-  member: boolean;
+  user: string;
   offline: boolean;
   entry?: DialectEntry;
   items: DialectEntry[];
@@ -77,13 +77,15 @@ type Props = {
   onCancel: () => void;
 };
 
-export function DialectForm({ lang, kind, member, offline, entry, items, onKind, onSaved, onCancel }: Props) {
+export function DialectForm({ lang, kind, user, offline, entry, items, onKind, onSaved, onCancel }: Props) {
   const fa = lang === "fa";
+  const member = !!user;
   const word = kind === "word";
   const router = useRouter();
   const uid = useId();
   const form = useRef<HTMLFormElement>(null);
-  const [initial] = useState(() => entry ?? readDraft(kind));
+  const [initialKind] = useState(kind);
+  const [initial] = useState(() => entry ?? readDraft(initialKind));
   const [soh, setSoh] = useState(initial?.soh ?? "");
   const [showMarks, setShowMarks] = useState(false);
   const [markHint, setMarkHint] = useState("");
@@ -101,9 +103,9 @@ export function DialectForm({ lang, kind, member, offline, entry, items, onKind,
 
   useEffect(() => {
     if (!entry) {
-      try { sessionStorage.removeItem(draftKey); } catch { /* Storage is optional. */ }
+      try { sessionStorage.removeItem(draftKey(initialKind)); } catch { /* Storage is optional. */ }
     }
-  }, [entry]);
+  }, [entry, initialKind]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -129,7 +131,8 @@ export function DialectForm({ lang, kind, member, offline, entry, items, onKind,
     }
     setErr("");
     setBusy(true);
-    const result = await dialectPost(entry ? { action: "update", id: entry.id, ...fields } : { action: "create", ...fields });
+    const result = await dialectPost(entry ? { action: "update", id: entry.id, ...fields } : { action: "create", ...fields }, user);
+    if (!form.current) return;
     setBusy(false);
     if (!result.ok) { setErr(result.error); return; }
     const { soh: original, meaning_fa, meaning_en, note: usage, told_by } = parsed.value;

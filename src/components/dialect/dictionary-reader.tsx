@@ -17,7 +17,7 @@ export function BookIcon() {
   </svg>;
 }
 
-export function matchesEntry(entry: DialectEntry, query: string) {
+export function matchesEntry(entry: Pick<DialectEntry, "soh" | "meaningFa" | "meaningEn" | "note">, query: string) {
   return !query || [entry.soh, entry.meaningFa, entry.meaningEn, entry.note].some(t => foldText(t).includes(query));
 }
 

@@ -6,7 +6,7 @@ import { KindIcon } from "./dialect-actions";
 
 export type EntryText = Pick<DialectEntry, "kind" | "soh" | "meaningFa" | "meaningEn" | "note" | "toldBy">;
 
-function CopyEntry({ lang, entry }: { lang: Locale; entry: EntryText }) {
+function CopyEntry({ lang, entry }: { lang: Locale; entry: EntryText & { id?: string } }) {
   const fa = lang === "fa";
   const [result, setResult] = useState<"copied" | "failed" | null>(null);
   const label = fa ? "کپی واژه یا جمله و معنی" : "Copy entry and meanings";
@@ -17,7 +17,7 @@ function CopyEntry({ lang, entry }: { lang: Locale; entry: EntryText }) {
     } catch { setResult("failed"); }
   };
   return (
-    <button type="button" className="dl-copy" onClick={copy} onBlur={() => setResult(null)} title={label} aria-label={label}>
+    <button type="button" className="dl-copy" aria-describedby={entry.id ? `dl-term-${entry.id}` : undefined} onClick={copy} onBlur={() => setResult(null)} title={label} aria-label={label}>
       <span role="status">
         {result === "copied" && (fa ? "کپی شد" : "Copied")}
         {result === "failed" && (fa ? "متن را انتخاب و کپی کنید" : "Select text to copy")}
@@ -42,7 +42,7 @@ export function EntryCard({ lang, entry, preview, children }: {
         <span className="dl-type"><KindIcon kind={kind} size={16}/>{KIND_LABEL[kind][lang]}</span>
         {!preview && <CopyEntry lang={lang} entry={entry} />}
       </div>
-      <h3 className={`dl-soh${empty ? " dl-placeholder" : ""}`} lang={empty ? lang : textLang(soh)} dir="auto">
+      <h3 id={entry.id ? `dl-term-${entry.id}` : undefined} className={`dl-soh${empty ? " dl-placeholder" : ""}`} lang={empty ? lang : textLang(soh)} dir="auto">
         {empty ? (kind === "word" ? (fa ? "واژهٔ شما" : "Your Sohi word") : (fa ? "جملهٔ شما" : "Your Sohi sentence")) : soh}
       </h3>
       <dl className="dl-meanings">

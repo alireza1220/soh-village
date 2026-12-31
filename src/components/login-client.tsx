@@ -203,6 +203,9 @@ export function LoginClient({ lang }: { lang: Locale }) {
         {sent === "confirm" && mailLine(T.confirmA, T.confirmB)}
         {sent === "link" && mailLine(T.linkA, T.linkB)}
         {sent === "forgot" && <p>{T.forgotSent[lang]}</p>}
+        {isDialectContribution(nextParam) && (
+          <p>{lang === "fa" ? "اگر پیوند در برگهٔ دیگری باز شد، برای ادامهٔ پیش‌نویس به همین برگه برگردید." : "If the link opens in another tab, return to this tab to finish your draft."}</p>
+        )}
         <p className="acc-sub">{T.spam[lang]}</p>
         <div>
           <button type="button" className="btn btn--ghost" onClick={() => go("login")}>{T.back[lang]}</button>
