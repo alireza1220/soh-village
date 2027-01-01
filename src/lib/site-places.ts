@@ -2,7 +2,7 @@
 // Table public.site_places (server only), public view public.public_site_places. Pure TypeScript (browser + server).
 
 export const SITE_PLACE_COLUMNS = "id,section,title_fa,title_en,text_fa,text_en,status,source,created_at";
-export const SITE_PLACE_LIMITS = { title: 120, text: 50000, source: 200, perSection: 100 } as const;
+export const SITE_PLACE_LIMITS = { title: 120, text: 50000, source: 200, perSection: 500 } as const;
 // Stored with a place but not shown on the site.
 export const PLACE_STATUSES = ["reported", "unverified", "family"] as const;
 type Status = (typeof PLACE_STATUSES)[number];
@@ -75,7 +75,7 @@ export function sitePlaceFromRow(r: Record<string, unknown>): SitePlace {
   };
 }
 
-/** A section is capped at 100 additions but the combined public view can exceed a PostgREST page. */
+/** A section is capped at 500 additions but the combined public view can exceed a PostgREST page. */
 export async function readSitePlaces(read: (query: string) => Promise<Response>): Promise<SitePlace[]> {
   const places: SitePlace[] = [];
   const limit = 1000;
