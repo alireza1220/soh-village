@@ -10,9 +10,26 @@ Village of Soh (سه), Murcheh Khvort Rural District, Shahin Shahr and Meymeh Co
 
 Rules: name the source of a fact where there is one (the site shows no status labels); no listings, prices, names, phone numbers or photos of people in the repo unless the owner sent them (the people on the mock server are fake); nothing deployed without Al's go.
 
-## Connect your AI
+## AI assistants and MCP
 
-The public, read-only MCP server runs inside the app at `/api/mcp`. See `/fa/connect` or `/en/connect` for setup and [docs/mcp.md](docs/mcp.md) for the four tools, public views, limits and tests. Run `node scripts/test-mcp-client.mjs` to connect a real SDK client to a local copy of the app with mock data.
+There are two ways an AI assistant can learn about Soh.
+
+**1. Web search (no setup for the visitor).** The public pages are server-rendered, every dictionary entry has its own page in Persian and English, and `/sitemap.xml` and `/robots.txt` tell search engines where to look. Submitting the site to Google and Bing is described in [docs/search-setup.md](docs/search-setup.md). Indexing takes time, and no assistant is guaranteed to cite the site.
+
+**2. The MCP connector (added once).** A public, read-only MCP server runs inside the app:
+
+```
+https://www.soh-village.site/api/mcp
+```
+
+It needs no login or token and cannot change anything. It has four tools: `search_sohi` (words and sentences), `search_people`, `search_places` and `search_posts`.
+
+- **Claude (web and desktop):** add a custom connector with the address above.
+- **Claude Code:** `claude mcp add --transport http soh https://www.soh-village.site/api/mcp`
+- **Codex:** `codex mcp add soh --url https://www.soh-village.site/api/mcp`
+- **ChatGPT:** add a custom MCP server with no authentication. Availability depends on the plan.
+
+Visitors get the same steps at `/fa/connect` and `/en/connect`. See [docs/mcp.md](docs/mcp.md) for inputs, limits, security and tests. `node scripts/test-mcp-client.mjs` connects a real SDK client to a local copy of the app with mock data.
 
 ## Four boards, one table
 `market` (بازارچه), `careers` (فرصت‌های شغلی), `needs` (نیازمندی‌ها) and `property` (خرید و فروش ملک) are the four **boards**. Each page shows the live approved ads of its board (read from the public view `public_listings`, filter `board=eq.<board>`) above the static text from `site.ts`, plus a posting form. Everything lives in ONE `listings` table with a `board` column; what each board calls its types, categories and fields is data in `src/lib/boards.ts` (the forms, validation, lists and detail view all read it). Careers keeps its work arrangement as a code in `quantity`; property keeps size in `quantity` and the deed type in `available`.
