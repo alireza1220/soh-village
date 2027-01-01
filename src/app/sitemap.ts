@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     publicRows("public_forum_threads?select=id&order=id.asc"),
   ]);
   const paths = new Set([
-    "", "/book", "/contact", "/contribute", "/credits", "/forum", "/map", "/news", "/photos", "/references",
+    "", "/book", "/connect", "/contact", "/contribute", "/credits", "/forum", "/map", "/news", "/photos", "/references",
     ...sections.map(s => `/${s.slug}`),
     ...entries.map(e => `/words/${e.id}`),
     ...posts.map(p => `/${p.kind === "book" ? "book" : "news"}/${p.id}`),

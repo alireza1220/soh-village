@@ -45,6 +45,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
         <div className="wrap site-footer__bottom-inner">
           <p>{ui.draft[lang]} <span className="site-footer__by">{ui.builtBy[lang]} <span aria-hidden="true">💙</span></span></p>
           <ul>
+            <li><Link href={`/${lang}/connect`}>{lang === "fa" ? "اتصال دستیار هوش مصنوعی" : "Connect your AI"}</Link></li>
             <li><Link href={`/${lang}/profile`}>{ui.profile[lang]}</Link></li>
           </ul>
         </div>

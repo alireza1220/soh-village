@@ -3,7 +3,7 @@ const order = new Map(PERSIAN_LETTERS.map((letter, index) => [letter, index]));
 
 // Fold for indexing only. Decomposition puts آ, أ and إ under ا before
 // removing vowel marks, half-spaces, tatweel and surrounding punctuation.
-function dictionaryKey(word: string): string {
+export function dictionaryKey(word: string): string {
   return word.normalize("NFKD")
     .replace(/[\p{M}\p{Cf}\p{P}\p{S}\sـ]/gu, "")
     .replace(/[يى]/g, "ی")

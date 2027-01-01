@@ -9,14 +9,18 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
     "leaflet": "^1.9.4",
+    "mdast-util-from-markdown": "2.1.0",
     "next": "16.4.6",
     "nodemailer": "^10.6.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-markdown": "10.1.0"
+    "react-markdown": "10.1.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^20",
