@@ -5,6 +5,7 @@ import "../globals.css";
 import { dirOf, hasLocale, locales } from "@/lib/i18n";
 import { ui } from "@/lib/nav";
 import { siteName } from "@/lib/site";
+import { AiRibbon } from "@/components/ai-ribbon";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ToTop } from "@/components/to-top";
@@ -38,6 +39,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
     <html lang={lang} dir={dirOf(lang)} data-scroll-behavior="smooth" className={`${poppins.variable} ${fraunces.variable} ${vazir.variable}`}>
       <body lang={lang} className="min-h-screen flex flex-col">
         <a href="#main" className="skip-link">{ui.skip[lang]}</a>
+        <AiRibbon lang={lang} />
         <SiteHeader lang={lang} />
         <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
         <SiteFooter lang={lang} />

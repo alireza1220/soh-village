@@ -84,3 +84,9 @@
 html.scroll-lock .to-top, html:has(input:focus, textarea:focus, dialog[open], .sm--full) .to-top { display: none; }
 /* Very narrow phones: the header has no room for the word beside the menu icon */
 @media (max-width: 359px) { .menu-toggle.icon-btn > span { display: none; } }
+
+/* AI ribbon above the top bar */
+.ai-ribbon { display: flex; align-items: center; background: var(--turq); color: #06201f; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.ai-ribbon__link { flex: 1; min-width: 0; padding: 6px 44px; text-align: center; color: inherit; }
+.ai-ribbon__link:hover { text-decoration: underline; }
+.ai-ribbon__close { flex: none; inline-size: 44px; block-size: 36px; margin-inline-start: -44px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 20px; cursor: pointer; }
