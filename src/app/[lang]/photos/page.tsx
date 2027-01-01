@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/search-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Gallery, type GalleryGroup } from "@/components/gallery";
-import { cardBlocks } from "@/lib/site-layout";
-import { getSiteSnapshot } from "@/lib/site-layout-server";
+import { getPageSnapshot } from "@/lib/page-snapshot";
+import { GALLERY_PLACE } from "@/lib/site-photos";
 import { LayoutSeed } from "@/lib/use-site-layout";
 import { Arrow } from "@/components/icons";
 import { MissingShots } from "@/components/missing-shots";
@@ -18,18 +18,18 @@ export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/[lang]/photos">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[lang]/photos">) {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
-  return { title: lang === "fa" ? "عکس‌ها و ویدیوها · روستای سُه" : "Photos and videos · Soh Village" };
+  return pageMetadata(lang, "/photos", lang === "fa" ? "عکس‌ها و ویدیوها" : "Photos and videos",
+    lang === "fa" ? "عکس‌ها و ویدیوهای روستای سُه، از دیدنی‌ها و طبیعت تا آیین‌ها و زندگی روستا." : "Photos and videos of Soh village, its landmarks, landscapes, traditions and everyday life.");
 }
 
 export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const fa = lang === "fa";
-  const { layout } = await getSiteSnapshot();
-  const blocks = cardBlocks(sections);
+  const { layout, blocks, uploaded } = await getPageSnapshot(GALLERY_PLACE);
   const photoGroups = [...new Set(photos.map((p) => p.section))];
   const name = (slug: string) => (slug === "village" ? (fa ? "روستا" : "The village") : sectionBySlug(slug)?.title[lang] ?? mediaSectionTitle(slug)[lang]);
   // Each video or post joins the first of its sections that already has photos; if none has, a group named by its first section is added.
@@ -65,7 +65,7 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
       />
       <div className="wrap ms-body">
         {/* the sections below the gallery are its children, so its topic tags close the page */}
-        <LayoutSeed layout={layout}><Gallery blocks={blocks} groups={groups} lang={lang} titles={Object.fromEntries(["village", ...sections.map((x) => x.slug)].map((slug) => [slug, name(slug)]))}>
+        <LayoutSeed layout={layout} uploaded={uploaded}><Gallery blocks={blocks} groups={groups} lang={lang} titles={Object.fromEntries(["village", ...sections.map((x) => x.slug)].map((slug) => [slug, name(slug)]))}>
 
           <section className="ms-block" aria-labelledby="owned">
             <div className="ms-head">

@@ -31,54 +31,47 @@ const T = {
 
 const hashId = () => /^#chapter=([0-9a-f-]{36})$/i.exec(window.location.hash)?.[1].toLowerCase() ?? null;
 
-export function BookClient({ lang }: { lang: Locale }) {
-  const [chapters, setChapters] = useState<PublicPost[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+export function BookClient({ lang, contents, chapter }: {
+  lang: Locale;
+  contents: PublicPost[] | null;
+  chapter?: PublicPost;
+}) {
+  const needsChapters = !contents || (contents.length > 0 && !chapter);
+  const [chapters, setChapters] = useState<PublicPost[]>(contents ?? []);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(needsChapters ? "loading" : "ready");
   const [attempt, setAttempt] = useState(0);
-  // Which chapter the address asks for; `turn` counts address changes so the same one can be scrolled to again.
-  const [at, setAt] = useState<{ id: string | null; turn: number }>({ id: null, turn: 0 });
   const { session } = useSession();
   const { profile } = useProfile();
   const retry = useCallback(() => { setStatus("loading"); setAttempt((n) => n + 1); }, []);
 
   useEffect(() => {
+    if (!needsChapters) return;
     const sb = publicSupabase();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- env is only known in the browser
-    if (!sb) { setStatus("ready"); return; }
+    if (!sb) { setStatus(contents ? "error" : "ready"); return; }
     let live = true;
     fetchChapters(sb)
       .then((rows) => { if (live) { setChapters(rows); setStatus("ready"); } })
       // 400: the database has no chapters yet (before migration 020), which is simply an empty book.
-      .catch((e: Error) => { if (live) setStatus(e.message === "400" ? "ready" : "error"); });
+      .catch((e: Error) => { if (live) setStatus(!contents && e.message === "400" ? "ready" : "error"); });
     return () => { live = false; };
-  }, [attempt]);
+  }, [attempt, contents, needsChapters]);
 
+  const index = chapter ? chapters.findIndex((c) => c.id === chapter.id) : 0;
+  const shown = chapter ?? chapters[0];
+
+  // Keep old #chapter= links and site search results working.
   useEffect(() => {
     const read = () => {
       const id = hashId();
-      // Another anchor on the page ("Back to contents", the skip link) keeps the open chapter.
-      if (id || !window.location.hash) setAt((a) => ({ id, turn: a.turn + 1 }));
+      if (id && id !== shown?.id && chapters.some((c) => c.id === id)) {
+        window.location.replace(`/${lang}/book/${id}#chapter=${id}`);
+      }
     };
     read();
     window.addEventListener("hashchange", read);
-    window.addEventListener("popstate", read);
-    return () => {
-      window.removeEventListener("hashchange", read);
-      window.removeEventListener("popstate", read);
-    };
-  }, []);
-
-  const found = chapters.findIndex((c) => c.id === at.id);
-  const index = found < 0 ? 0 : found;
-  const shown = chapters[index];
-  const shownId = shown?.id;
-
-  // A chapter named in the address is brought to the top (also on arrival, once it has loaded).
-  useEffect(() => {
-    if (status !== "ready" || !at.id || at.id !== shownId) return;
-    const raf = requestAnimationFrame(() => document.getElementById(`chapter=${shownId}`)?.scrollIntoView({ block: "start", behavior: "instant" }));
-    return () => cancelAnimationFrame(raf);
-  }, [status, at, shownId]);
+    return () => window.removeEventListener("hashchange", read);
+  }, [chapters, lang, shown?.id]);
 
   const num = (n: number | null) => (n === null ? "" : n.toLocaleString(lang === "fa" ? "fa-IR" : "en-US", { useGrouping: false }));
   const titleOf = (c: PublicPost) => {
@@ -92,13 +85,31 @@ export function BookClient({ lang }: { lang: Locale }) {
     </p>
   );
 
-  if (status === "loading") return <p className="nw-state" role="status">{T.loading[lang]}</p>;
+  const toc = chapters.length > 0 && (
+    <nav className="bk-toc" id="contents" aria-labelledby="bk-toc-title">
+      <h2 id="bk-toc-title" className="bk-toc__title">{T.contents[lang]}</h2>
+      <ol className="bk-toc__list">
+        {chapters.map((c) => (
+          <li key={c.id}>
+            <a href={`/${lang}/book/${c.id}#chapter=${c.id}`} aria-current={status === "ready" && c.id === shown?.id ? "true" : undefined}>
+              <span className="bk-toc__no">{num(c.chapterNo)}</span>
+              {titleOf(c)}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+  if (status === "loading") return <>{toc}<p className="nw-state" role="status">{T.loading[lang]}</p></>;
   if (status === "error") {
     return (
-      <div className="nw-state" role="alert">
-        <p>{T.error[lang]}</p>
-        <button type="button" className="btn btn--primary" onClick={retry}>{T.retry[lang]}</button>
-      </div>
+      <>
+        {toc}
+        <div className="nw-state" role="alert">
+          <p>{T.error[lang]}</p>
+          <button type="button" className="btn btn--primary" onClick={retry}>{T.retry[lang]}</button>
+        </div>
+      </>
     );
   }
   if (!shown) return <div className="bk-empty"><p className="nw-state">{T.empty[lang]}</p>{admin}</div>;
@@ -110,7 +121,7 @@ export function BookClient({ lang }: { lang: Locale }) {
   const prev = chapters[index - 1];
   const next = chapters[index + 1];
   const turnLink = (c: PublicPost, label: string, side: "prev" | "next") => (
-    <a className={`bk-turn__link bk-turn__link--${side}`} href={`#chapter=${c.id}`} rel={side}>
+    <a className={`bk-turn__link bk-turn__link--${side}`} href={`/${lang}/book/${c.id}#chapter=${c.id}`} rel={side}>
       <span className="bk-turn__label">{label}</span>
       <span className="bk-turn__title">{titleOf(c)}</span>
     </a>
@@ -119,20 +130,7 @@ export function BookClient({ lang }: { lang: Locale }) {
   return (
     <>
       {admin}
-      <nav className="bk-toc" id="contents" aria-labelledby="bk-toc-title">
-        <h2 id="bk-toc-title" className="bk-toc__title">{T.contents[lang]}</h2>
-        <ol className="bk-toc__list">
-          {chapters.map((c) => (
-            <li key={c.id}>
-              <a href={`#chapter=${c.id}`} aria-current={c.id === shown.id ? "true" : undefined}>
-                <span className="bk-toc__no">{num(c.chapterNo)}</span>
-                {titleOf(c)}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
+      {toc}
       <article key={shown.id} className="bk-chapter" id={`chapter=${shown.id}`} aria-labelledby="bk-chapter-title">
         {shown.chapterNo !== null && <p className="bk-chapter__no">{T.chapter[lang]} {num(shown.chapterNo)}</p>}
         <h2 id="bk-chapter-title" className="bk-chapter__title" lang={t.titleLang} dir={t.titleLang === "fa" ? "rtl" : "ltr"}>{t.title}</h2>

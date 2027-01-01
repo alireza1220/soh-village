@@ -3,13 +3,17 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { EMPTY_LAYOUT, isHiddenOn, layoutFromRows, ORDER_COLUMNS, PLACEMENT_COLUMNS, type Layout } from "@/lib/site-layout";
 import { keyHeaders, publicSupabase } from "@/lib/supabase";
+import type { SitePhoto } from "@/lib/site-photos";
+import { PhotoSeed } from "@/lib/use-site-photos";
 
 const EVENT = "soh-site-layout";
 let fresh: Layout | null = null;
 let asked = 0; // only the newest read counts, so an older answer never undoes a save
 let pending = false;
 const Seed = createContext<Layout | null>(null);
-export const LayoutSeed = ({ layout, children }: { layout: Layout; children: ReactNode }) => <Seed.Provider value={layout}>{children}</Seed.Provider>;
+export const LayoutSeed = ({ layout, uploaded, children }: { layout: Layout; uploaded: SitePhoto[]; children: ReactNode }) => (
+  <Seed.Provider value={layout}><PhotoSeed.Provider value={uploaded}>{children}</PhotoSeed.Provider></Seed.Provider>
+);
 
 const emit = () => window.dispatchEvent(new Event(EVENT));
 export async function reloadSiteLayout(): Promise<void> {

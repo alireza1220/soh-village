@@ -1,11 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
 import { Arrow } from "@/components/icons";
 import type { L, Locale } from "@/lib/i18n";
-import { isUpcoming, postText, type PublicPost } from "@/lib/posts";
-import { useLivePosts } from "@/lib/use-live-posts";
-import { dateBlock, fmtPostDate, fmtPostTime, sortUpcoming } from "./news-common";
+import { postText, type PublicPost } from "@/lib/posts";
+import { useHomePosts } from "./home-posts";
+import { dateBlock, fmtPostDate, fmtPostTime } from "./news-common";
 
 const T = {
   eyebrow: { fa: "تقویم", en: "Calendar" },
@@ -15,18 +14,10 @@ const T = {
 
 /** Home section: the next 2 events (the newest news and blog posts have their own section, HomeLatest, below the hero). Renders nothing when no event is coming. */
 export function HomeNews({ lang }: { lang: Locale }) {
-  const { posts } = useLivePosts();
-  const [now, setNow] = useState<number | null>(null);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock is only known in the browser
-  useEffect(() => { setNow(Date.now()); }, []);
-  const upcoming = useMemo(
-    () => (now === null ? [] : posts.filter((p) => isUpcoming(p, now)).sort(sortUpcoming).slice(0, 2)),
-    [posts, now],
-  );
-
+  const { upcoming } = useHomePosts();
   if (upcoming.length === 0) return null;
   const href = `/${lang}/news`;
-  const link = (p: PublicPost) => `${href}#post=${p.id}`;
+  const link = (p: PublicPost) => `${href}/${p.id}`;
   return (
     <section className="section section--mist" aria-labelledby="hm-news-title">
       <div className="wrap">

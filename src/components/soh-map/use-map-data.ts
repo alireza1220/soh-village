@@ -16,12 +16,16 @@ export async function fetchFeatures(): Promise<MapFeature[] | null> {
   const out: MapFeature[] = [];
   try {
     while (out.length < MAP_LIMITS.features) {
-      const r = await fetch(`${sb.url}/rest/v1/public_map_features?select=*&order=id&limit=${CHUNK}&offset=${out.length}`, { headers: keyHeaders(sb.anon), cache: "no-store" });
+      const r = await fetch(`${sb.url}/rest/v1/public_map_features?select=*&order=id&limit=${CHUNK}&offset=${out.length}`, {
+        headers: { ...keyHeaders(sb.anon), Prefer: "count=exact" }, cache: "no-store",
+      });
       if (!r.ok) return null; // e.g. migration 019 not run yet: the shipped places stay
       const rows: unknown = await r.json();
       if (!Array.isArray(rows)) return null;
       out.push(...(rows as Record<string, unknown>[]).map(featureFromRow));
-      if (rows.length < CHUNK) break;
+      // PostgREST can cap the batch below CHUNK. A partial refresh would drop features from the initial map.
+      const total = Number(r.headers.get("content-range")?.split("/")[1]);
+      if (!rows.length || (Number.isFinite(total) ? out.length >= total : rows.length < CHUNK)) break;
     }
   } catch {
     return null;
@@ -30,8 +34,8 @@ export async function fetchFeatures(): Promise<MapFeature[] | null> {
 }
 
 /** `settled`: the read has finished (well or not), so a deep link can be answered with the right position. */
-export function useFeatures() {
-  const [features, setFeatures] = useState<MapFeature[]>([]);
+export function useFeatures(initial: MapFeature[]) {
+  const [features, setFeatures] = useState<MapFeature[]>(initial);
   const [settled, setSettled] = useState(false);
   useEffect(() => {
     let alive = true;

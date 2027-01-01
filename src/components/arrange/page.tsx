@@ -10,6 +10,7 @@ import type { L, Locale } from "@/lib/i18n";
 import { placeKeyOf } from "@/lib/place-keys";
 import { anchorOf, applyOrder, arrangeCards, isHiddenOn, isOnPage, moveCard, swapped, type Layout } from "@/lib/site-layout";
 import { placeTitle, type SitePlace } from "@/lib/site-places";
+import type { SitePhoto } from "@/lib/site-photos";
 import { usePhotoPlaces } from "@/lib/use-photo-places";
 import { CardScope, LayoutSeed, useSiteLayout } from "@/lib/use-site-layout";
 import { useSitePlaces } from "@/lib/use-site-places";
@@ -37,9 +38,9 @@ export type PageData = {
 export type UnitItem = { key: string; name: L; node?: ReactNode; kind: "node" | "cards" | "places" | "media"; heading?: L; tocLabel?: L; /** a category of links with no link left to show */ empty?: boolean };
 
 const Page = createContext<PageData | null>(null);
-export function PageProvider({ lang, layout, data, children }: { lang: Locale; layout: Layout; data: PageData; children: ReactNode }) {
+export function PageProvider({ lang, layout, uploaded, data, children }: { lang: Locale; layout: Layout; uploaded: SitePhoto[]; data: PageData; children: ReactNode }) {
   return (
-    <LayoutSeed layout={layout}>
+    <LayoutSeed layout={layout} uploaded={uploaded}>
       <CardScope.Provider value={data}>
         <Page.Provider value={data}>
           <CardDrafts><PageEditor lang={lang}>{children}</PageEditor></CardDrafts>

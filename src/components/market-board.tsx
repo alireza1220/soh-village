@@ -8,9 +8,11 @@ import { BlockBody } from "./blocks";
 import { BOARDS, categoryLabel, typeLabel, type BoardId } from "@/lib/boards";
 import { listings as localListings, type Listing } from "@/lib/market";
 import { useLiveListings } from "@/lib/use-live-listings";
+import type { BoardSnapshot } from "@/lib/public-listings";
 import { useFormHidden } from "@/lib/use-site-layout";
 import { GalleryCard, ListRow, Skeletons } from "./market-card";
 import { MarketDetail } from "./market-detail";
+import { SellerRibbon } from "./seller-ribbon";
 import { DEFAULTS, FilterBar, SearchBox, SortSelect, type Filters } from "./market-filters";
 import { CatIcon, CloseI, PlusI, RefreshI } from "./market-icons";
 import { indexListing, matches, tokens } from "./market-search";
@@ -56,14 +58,14 @@ function buildUrl(f: Filters, ad: string | null, viewExplicit: boolean) {
   return window.location.pathname + (qs ? `?${qs}` : "") + (ad ? `#ad=${ad}` : "");
 }
 
-export function MarketBoard({ lang, board , examples }: { lang: Locale; board: BoardId; examples?: Extract<Block, { t: "tags" }> }) {
+export function MarketBoard({ lang, board, initial, examples }: { lang: Locale; board: BoardId; initial: BoardSnapshot; examples?: Extract<Block, { t: "tags" }> }) {
   const cfg = BOARDS[board];
   const formHidden = useFormHidden()(board);
-  const { listings: remote, status, reload } = useLiveListings(board);
+  const { listings: remote, status, reload } = useLiveListings(board, initial.listings);
   const [f, setF] = useState<Filters>(DEFAULTS);
   const [openId, setOpenId] = useState<string | null>(null);
   const [saved, setSaved] = useState<string[]>([]);
-  const [today, setToday] = useState("");
+  const [today, setToday] = useState(initial.today);
   const [gone, setGone] = useState(false);
   const [more, setMore] = useState({ sig: "", n: PAGE });
   const pushedAd = useRef(false);
@@ -170,9 +172,9 @@ export function MarketBoard({ lang, board , examples }: { lang: Locale; board: B
     writeUrl(fRef.current, id, "replace");
     setOpenId(id);
   }, [openPos, shown, writeUrl]);
-  // A shared link to an ad that is gone (or expired): say so, drop the hash.
+  // Only a successful refresh can confirm a shared ad is gone. It may be newer than the server snapshot.
   useEffect(() => {
-    if (openId && status !== "loading" && today && !all.some((l) => l.id === openId)) {
+    if (openId && status === "ready" && today && !all.some((l) => l.id === openId)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to loaded data
       setGone(true); setOpenId(null); pushedAd.current = false; writeUrl(fRef.current, null, "replace");
     }
@@ -264,6 +266,17 @@ export function MarketBoard({ lang, board , examples }: { lang: Locale; board: B
               ? <ListRow key={l.id} l={l} saved={savedSet.has(l.id)} {...cardProps} />
               : <GalleryCard key={l.id} l={l} saved={savedSet.has(l.id)} {...cardProps} />)}
           </ul>
+          {shown.length > visible.length && <noscript>
+            <ul className="mkb-list">
+              {shown.slice(limit).map((ad) => (
+                <li key={ad.id} id={`ad=${ad.id}`}>
+                  <SellerRibbon lang={lang} verified={ad.verified} />
+                  <h3 dir="auto">{ad.title}</h3>
+                  <p dir="auto">{[ad.price, ad.area, ad.details].filter(Boolean).join(" · ")}</p>
+                </li>
+              ))}
+            </ul>
+          </noscript>}
           {shown.length > visible.length && (
             <div className="mkb-more">
               <button type="button" className="mkb-post mkb-post--plain" onClick={() => setMore({ sig, n: limit + PAGE })}>

@@ -1,5 +1,5 @@
 // SHARED CONTRACT for Soh dialect words and sentences: limits, validation, the shape of the public view, and the API. Pure TypeScript.
-// Everyone reads (view public_dialect_entries through the browser); only logged-in members write, through POST /api/dialect.
+// Everyone reads the public_dialect_entries view; only logged-in members write, through POST /api/dialect.
 
 export const DIALECT_KINDS = ["word", "sentence"] as const;
 export type DialectKind = (typeof DIALECT_KINDS)[number];
@@ -8,6 +8,8 @@ export const KIND_LABEL: Record<DialectKind, { fa: string; en: string }> = {
   word: { fa: "واژه", en: "Word" },
   sentence: { fa: "جمله", en: "Sentence" },
 };
+export const NOT_CONFIRMED = { fa: "تأییدنشده", en: "Not confirmed" };
+export const DIALECT_PAGE_SIZE = 12;
 export const DIALECT_LIMITS = { soh: 500, meaning: 1000, note: 2000, toldBy: 100, perDay: 100 } as const;
 export const DIALECT_COLUMNS = "id,kind,soh,meaning_fa,meaning_en,note,told_by,confirmed,author_name,created_at";
 

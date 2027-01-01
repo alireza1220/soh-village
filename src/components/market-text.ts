@@ -20,7 +20,7 @@ export const T = {
   viewGallery: { fa: "عکس‌ها", en: "Photos" },
   removeFilter: { fa: "برداشتن فیلتر", en: "Remove filter" },
   listTitle: { fa: "آگهی‌ها", en: "Ads" },
-  noJs: { fa: "برای دیدن آگهی‌ها، جاوااسکریپت مرورگر را روشن کنید.", en: "Please turn on JavaScript in your browser to see the ads." },
+  noJs: { fa: "برای جست‌وجو و دیدن شماره تماس، جاوااسکریپت مرورگر را روشن کنید.", en: "Please turn on JavaScript to search or see contact details." },
   noJsLink: { fa: "رفتن به بخش مشارکت", en: "Go to Contribute" },
   clearAll: { fa: "پاک کردن همه فیلترها", en: "Clear all" },
   showMore: { fa: "نمایش بیشتر", en: "Show more" },

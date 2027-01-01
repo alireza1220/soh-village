@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/search-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContactForm } from "@/components/contact-form";
@@ -10,10 +10,11 @@ export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/[lang]/contact">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[lang]/contact">) {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
-  return { title: lang === "fa" ? "تماس با ما · روستای سُه" : "Contact us · Soh Village" };
+  return pageMetadata(lang, "/contact", lang === "fa" ? "تماس با ما" : "Contact us",
+    lang === "fa" ? "پرسش، پیشنهاد، اصلاح یا گزارش مشکل را برای گردانندگان سایت روستای سُه بفرستید." : "Send questions, suggestions, corrections or reports to the Soh Village website team.");
 }
 
 export default async function Contact({ params }: PageProps<"/[lang]/contact">) {

@@ -129,6 +129,11 @@ export function Gallery({ groups: base, lang, titles = {}, blocks = NO_BLOCKS, c
               ))}
               {media.map((m) => <MediaCard key={m.id} item={m} lang={lang} variant="tile" />)}
             </ul>
+            {capped && <noscript>
+              <ul className="ms-links">
+                {g.media.slice(MEDIA_CAP).map((m) => <li key={m.id}><a className="link" href={m.href}>{m.title}</a> {m.note}</li>)}
+              </ul>
+            </noscript>}
             {cappedPhotos && (
               <button type="button" className="btn btn--ghost mp-more" onClick={() => { focusAfter.current = { id: g.id, index: PHOTO_CAP }; setMore((s) => ({ ...s, [`photos:${g.id}`]: true })); }}>
                 {fa ? `نمایش همه‌ی ${num(g.photos.length)} عکس` : `Show all ${g.photos.length} photos`}

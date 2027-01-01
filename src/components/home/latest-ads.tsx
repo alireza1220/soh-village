@@ -7,12 +7,12 @@ import { PhotoFrame } from "@/components/photo-frame";
 import { SellerRibbon } from "@/components/seller-ribbon";
 import { useFormHidden } from "@/lib/use-site-layout";
 import { useLatestListings } from "@/lib/use-latest-listings";
+import type { LatestListings } from "@/lib/public-listings";
 
 const T = {
   eyebrow: { fa: "آگهی‌ها", en: "Ads" },
   title: { fa: "آگهی‌های روستا", en: "Village ads" },
   intro: { fa: "تازه‌ترین آگهی‌های بازارچه، نیازمندی‌ها، فرصت‌های شغلی و ملک. روی هر آگهی بزنید تا کامل ببینید.", en: "The newest ads from the market, needs, careers and property boards. Open one to see it in full." },
-  loading: { fa: "در حال بارگذاری آگهی‌ها…", en: "Loading ads…" },
   none: { fa: "اولین آگهی را بگذارید.", en: "Post the first ad." },
   all: { fa: "همه‌ی آگهی‌ها در", en: "See all in" },
   post: { fa: "آگهی بگذارید", en: "Post an ad" },
@@ -22,12 +22,11 @@ const T = {
 const ORDER: BoardId[] = ["market", "needs", "careers", "property"];
 
 /** Home preview of the newest ads of the four boards. With no ads to show (or none loaded), one panel offers the four boards and a way to post to each. */
-export function LatestAds({ lang }: { lang: Locale }) {
-  const { ads, status } = useLatestListings();
+export function LatestAds({ lang, initial }: { lang: Locale; initial: LatestListings | null }) {
+  const ads = useLatestListings(initial);
   const formHidden = useFormHidden();
-  const loading = status === "loading";
   const boards = ORDER.filter((b) => BOARD_IDS.includes(b));
-  const hasAds = status === "ready" && boards.some((b) => ads[b].length > 0);
+  const hasAds = ads && boards.some((b) => ads[b]?.length);
   return (
     <section className="section hm-ads" aria-labelledby="hm-ads-title">
       <div className="wrap">
@@ -35,11 +34,9 @@ export function LatestAds({ lang }: { lang: Locale }) {
           <p className="eyebrow">{T.eyebrow[lang]}</p>
           <h2 id="hm-ads-title" className="hm-display hm-section-h">{T.title[lang]}</h2>
           {hasAds && <p className="muted hm-head__intro">{T.intro[lang]}</p>}
-          {status === "ready" && !hasAds && <p className="muted hm-head__intro">{T.none[lang]}</p>}
+          {ads && !hasAds && <p className="muted hm-head__intro">{T.none[lang]}</p>}
         </div>
-        {loading && <p className="sr-only" role="status">{T.loading[lang]}</p>}
-        {loading && <div className="hm-boards hm-boards--wait" aria-hidden="true" />}
-        {!loading && !hasAds && (
+        {!hasAds && (
           <ul className="hm-boards">
             {boards.map((b) => (
               <li key={b}>
@@ -51,7 +48,7 @@ export function LatestAds({ lang }: { lang: Locale }) {
         )}
         {hasAds && boards.map((b) => {
           const cfg = BOARDS[b];
-          const list = ads[b];
+          const list = ads[b] ?? [];
           const hid = `hm-latest-${b}`;
           const base = `/${lang}/${b}`;
           return (
@@ -74,8 +71,8 @@ export function LatestAds({ lang }: { lang: Locale }) {
                         <li key={a.id} className="hm-ad">
                           <Link href={`${base}#ad=${a.id}`} className="hm-ad__link">
                             <SellerRibbon verified={a.verified} lang={lang} className="hm-ad__ribbon" />
-                            {a.thumb ? (
-                              <PhotoFrame className="hm-ad__img" src={a.thumb} alt="" />
+                            {a.images?.[0] ? (
+                              <PhotoFrame className="hm-ad__img" src={a.images[0].thumb} alt="" />
                             ) : (
                               <span className="hm-ad__ph" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12.5V4h8.5L21 13.5 13.5 21z" /><circle cx="7.5" cy="8.5" r="1.2" /></svg>

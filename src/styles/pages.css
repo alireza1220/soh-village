@@ -190,6 +190,10 @@ h2.pg-eyebrow:lang(fa) { font-size: 14px; }
 .lt__clip .md.md--caption > * + * { margin-block-start: 1.65em; margin-block-start: 1lh; }
 .lt__clip .md.md--caption > :is(h2, h3, h4) { font-size: inherit; line-height: inherit; }
 .lt__clip .md.md--caption li { margin-block: 0; }
+/* A "Show more" button is only available after hydration. */
+@media (scripting: none) {
+  .lt__clip, .ms-tile__body .lt__clip { max-block-size: none !important; overflow: visible; }
+}
 
 
 /* Short cards need no box: a heading, a line or two, and a divider */

@@ -1,9 +1,11 @@
 "use client";
 // One conversation: the question, its comments, the comment box (members) and the like / dislike buttons.
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AuthGate } from "@/components/auth-gate";
 import { Markdown } from "@/components/markdown";
+import { useSession } from "@/components/use-session";
 import { fmtPostDate, fmtPostTime } from "@/components/news/news-common";
 import type { Locale } from "@/lib/i18n";
 import { errorText } from "@/lib/api-errors";
@@ -35,24 +37,45 @@ const T = {
 };
 
 const authorOf = (name: string | null, lang: Locale) => name ?? T.member[lang];
+type DeleteTarget = { target: "thread" | "comment"; id: string };
 
-export function ForumThreadView({ lang, id, member, onBack }: { lang: Locale; id: string; member: boolean; onBack: () => void }) {
+export function ForumThreadView({ lang, id, initial, onBack }: {
+  lang: Locale;
+  id: string;
+  initial?: { thread: ForumThread; comments: ForumComment[] };
+  onBack?: () => void;
+}) {
+  const { session } = useSession();
+  const userId = session?.user.id;
+  const member = !!userId;
   const uid = useId();
-  const [thread, setThread] = useState<ForumThread | undefined | null | "loading">("loading");
-  const [comments, setComments] = useState<ForumComment[]>([]);
-  const [votes, setVotes] = useState<Record<string, VoteState>>({});
-  const [mine, setMine] = useState<{ thread: boolean; comments: string[] }>({ thread: false, comments: [] });
+  const [thread, setThread] = useState<ForumThread | undefined | null | "loading">(initial?.thread ?? "loading");
+  const [comments, setComments] = useState<ForumComment[]>(initial?.comments ?? []);
+  const [actions, setActions] = useState<{
+    userId?: string;
+    thread: boolean;
+    comments: string[];
+    votes: Record<string, VoteState>;
+    ask?: DeleteTarget | null;
+  }>();
+  // Keep public counts, but never show another viewer's controls or vote.
+  const mine = userId && actions?.userId === userId ? actions : undefined;
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [ask, setAsk] = useState<{ target: "thread" | "comment"; id: string } | null>(null);
+  const ask = mine?.ask;
+  const setAsk = (ask: DeleteTarget | null) => setActions((cur) =>
+    cur && cur.userId === userId ? { ...cur, ask } : cur);
   const [delBusy, setDelBusy] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const next = `/${lang}/forum#t=${id}`;
+  const next = `/${lang}/forum/${id}`;
+  const router = useRouter();
+  const back = onBack ?? (() => router.push(`/${lang}/forum`));
 
   // Loads the conversation, its comments and (for a member) their votes; again after a retry or a new comment.
   useEffect(() => {
+    if (initial && !userId && !attempt) return;
     let live = true;
     void (async () => {
       const [t, c] = await Promise.all([fetchThread(id), fetchComments(id)]);
@@ -61,7 +84,7 @@ export function ForumThreadView({ lang, id, member, onBack }: { lang: Locale; id
       // my_votes answers for up to 100 ids of each kind per call, so the comments go in chunks of 100.
       const chunks: string[][] = [];
       for (let i = 0; i < c.length; i += 100) chunks.push(c.slice(i, i + 100).map((x) => x.id));
-      const [mv, mp] = member
+      const [mv, mp] = userId
         ? await Promise.all([
             Promise.all(chunks.length ? chunks.map((ids, i) => myVotes(i === 0 && t ? [t.id] : [], ids)) : [myVotes(t ? [t.id] : [], [])]).then((parts) => Object.assign({}, ...parts) as Record<string, number>),
             myPosts(id),
@@ -73,11 +96,10 @@ export function ForumThreadView({ lang, id, member, onBack }: { lang: Locale; id
       for (const x of c) v[x.id] = { up: x.up, down: x.down, mine: mv[x.id] ?? 0 };
       setThread(t);
       setComments(c);
-      setVotes(v);
-      setMine(mp);
+      setActions({ userId, ...mp, votes: v });
     })();
     return () => { live = false; };
-  }, [id, member, attempt]);
+  }, [id, userId, attempt, initial]);
 
   const comment = async (e: FormEvent) => {
     e.preventDefault();
@@ -93,7 +115,7 @@ export function ForumThreadView({ lang, id, member, onBack }: { lang: Locale; id
     const r = await forumPost({ action: "delete", target: ask.target, id: ask.id });
     setDelBusy(false);
     const was = ask; setAsk(null);
-    if (r.ok) { if (was.target === "thread") onBack(); else setAttempt((n) => n + 1); }
+    if (r.ok) { if (was.target === "thread") back(); else setAttempt((n) => n + 1); }
     else setErr(errorText(r.error, lang));
   };
   // The conversation's title takes focus once it is shown (keyboard and screen-reader users land on it).
@@ -102,13 +124,21 @@ export function ForumThreadView({ lang, id, member, onBack }: { lang: Locale; id
 
   if (thread === "loading") return <p className="adm-quiet" role="status" aria-live="polite">{T.loading[lang]}</p>;
   if (thread === null) return <div className="notice" role="alert"><p>{T.failed[lang]}</p><button type="button" className="btn btn--primary" onClick={() => { setThread("loading"); setAttempt((n) => n + 1); }}>{T.retry[lang]}</button></div>;
-  if (thread === undefined) return <div className="notice"><p>{T.gone[lang]}</p><button type="button" className="btn btn--ghost" onClick={onBack}>{T.back[lang]}</button></div>;
+  if (thread === undefined) return <div className="notice"><p>{T.gone[lang]}</p><button type="button" className="btn btn--ghost" onClick={back}>{T.back[lang]}</button></div>;
 
-  const state = (x: { id: string; up: number; down: number }): VoteState => votes[x.id] ?? { up: x.up, down: x.down, mine: 0 };
-  const setState = (key: string, s: VoteState) => setVotes((cur) => ({ ...cur, [key]: s }));
+  const state = (x: { id: string; up: number; down: number }): VoteState => {
+    const counts = actions?.votes[x.id] ?? x;
+    return { up: counts.up, down: counts.down, mine: mine?.votes[x.id]?.mine ?? 0 };
+  };
+  const setState = (key: string, s: VoteState) => setActions((cur) => {
+    if (cur && cur.userId !== userId) return cur;
+    const viewer = cur ?? { userId, thread: false, comments: [], votes: {} };
+    return { ...viewer, votes: { ...viewer.votes, [key]: s } };
+  });
   return (
     <article className="fo-thread">
-      <button type="button" className="fo-back" onClick={onBack}>{T.back[lang]}</button>
+      {onBack ? <button type="button" className="fo-back" onClick={onBack}>{T.back[lang]}</button>
+        : <a className="fo-back" href={`/${lang}/forum`}>{T.back[lang]}</a>}
       <p className="fo-meta">
         {thread.pinned && <span className="tag fo-pin">{T.pinned[lang]}</span>}
         <span className="tag">{CATEGORY_LABEL[thread.category][lang]}</span>
@@ -119,7 +149,7 @@ export function ForumThreadView({ lang, id, member, onBack }: { lang: Locale; id
       <div className="fo-body"><Markdown text={thread.body} lang={textLang(thread.body)} /></div>
       <div className="fo-actions">
         <ForumVotes lang={lang} target="thread" id={thread.id} state={state(thread)} member={member} next={next} onChange={(s) => setState(thread.id, s)} />
-        {mine.thread && <button type="button" className="fo-link" onClick={() => setAsk({ target: "thread", id: thread.id })}>{T.delThread[lang]}</button>}
+        {mine?.thread && <button type="button" className="fo-link" onClick={() => setAsk({ target: "thread", id: thread.id })}>{T.delThread[lang]}</button>}
       </div>
       {err && <p className="adm-msg adm-msg--bad" role="alert">{err}</p>}
       {thread.locked && <p className="notice" role="note">{T.closed[lang]}</p>}
@@ -134,7 +164,7 @@ export function ForumThreadView({ lang, id, member, onBack }: { lang: Locale; id
                 <div className="fo-body"><Markdown text={c.body} lang={textLang(c.body)} /></div>
                 <div className="fo-actions">
                   <ForumVotes lang={lang} target="comment" id={c.id} state={state(c)} member={member} next={next} onChange={(s) => setState(c.id, s)} />
-                  {mine.comments.includes(c.id) && <button type="button" className="fo-link" onClick={() => setAsk({ target: "comment", id: c.id })}>{T.del[lang]}</button>}
+                  {mine?.comments.includes(c.id) && <button type="button" className="fo-link" onClick={() => setAsk({ target: "comment", id: c.id })}>{T.del[lang]}</button>}
                 </div>
               </li>
             ))}

@@ -74,7 +74,7 @@ function ListRowBase(p: CardProps) {
   const n = l.images?.length ?? 0;
   const facts = extraFacts(l, p.board, lang);
   return (
-    <li className="mkb-row">
+    <li className="mkb-row" id={`ad=${l.id}`}>
       <div className="mkb-row__media">
         {cover
           ? <PhotoFrame src={cover.thumb} alt="" small />
@@ -96,6 +96,7 @@ function ListRowBase(p: CardProps) {
           <span className="mkb-tag" data-cat={hasCatIcon(l.category) ? l.category : "other"}><CatIcon cat={l.category} size={14} />{categoryLabel(l.board ?? p.board, l.category, lang, true)}</span>
         </p>
         <PosterLine poster={l.poster} lang={lang} compact />
+        {l.details && <noscript><p dir="auto">{l.details}</p></noscript>}
       </div>
       <SaveBtn {...p} />
     </li>

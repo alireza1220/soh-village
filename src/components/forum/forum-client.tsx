@@ -1,11 +1,10 @@
 "use client";
 // The Forum page. Everyone can read. Members (logged in) can start a conversation, comment and vote; others are asked to log in.
-// Views by the address hash, so every conversation has a link: #t=<id> a conversation, #new the form, nothing = the list.
+// Keep the legacy #t=<id> links and the #new form working alongside /forum/<id>.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AuthGate } from "@/components/auth-gate";
 import { fmtPostDate } from "@/components/news/news-common";
 import { useSession } from "@/components/use-session";
-import "@/styles/forum.css";
 import type { Locale } from "@/lib/i18n";
 import { CATEGORY_LABEL, FORUM_CATEGORIES, type ForumCategory, type ForumThread } from "@/lib/forum";
 import { loginHref, rememberNext } from "@/lib/return-to";
@@ -54,7 +53,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Page = { key: string; items: ForumThread[]; more: boolean } | { key: string; error: true };
 
-export function ForumClient({ lang }: { lang: Locale }) {
+export function ForumClient({ lang, initial }: { lang: Locale; initial: Awaited<ReturnType<typeof fetchThreads>> }) {
   const hash = useSyncExternalStore(subscribe, getHash, () => "");
   const { session } = useSession();
   const member = !!session;
@@ -62,7 +61,7 @@ export function ForumClient({ lang }: { lang: Locale }) {
   const [sort, setSort] = useState<ForumSort>("latest");
   const [attempt, setAttempt] = useState(0);
   const [extra, setExtra] = useState<{ key: string; items: ForumThread[]; more: boolean } | null>(null);
-  const [page, setPage] = useState<Page | null>(null);
+  const [page, setPage] = useState<Page | null>(initial && { key: "all|latest|0", ...initial });
   const [votes, setVotes] = useState<Record<string, VoteState>>({});
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreFailed, setMoreFailed] = useState(false);
@@ -113,7 +112,7 @@ export function ForumClient({ lang }: { lang: Locale }) {
   if (!publicSupabase()) return <p className="notice" role="status">{T.off[lang]}</p>;
 
   if (showThread) {
-    return <div ref={top} tabIndex={-1} className="fo-focus"><ForumThreadView lang={lang} id={showThread} member={member} onBack={() => setHash("")} /></div>;
+    return <div ref={top} tabIndex={-1} className="fo-focus"><ForumThreadView lang={lang} id={showThread} onBack={() => setHash("")} /></div>;
   }
   if (showNew) {
     return (
@@ -171,7 +170,7 @@ export function ForumClient({ lang }: { lang: Locale }) {
                 <span className="tag">{CATEGORY_LABEL[t.category][lang]}</span>
                 {t.locked && <span className="tag">{T.closed[lang]}</span>}
               </p>
-              <h3 className="fo-card__title"><a href={`#t=${t.id}`} dir="auto">{t.title}</a></h3>
+              <h3 className="fo-card__title"><a href={`/${lang}/forum/${t.id}`} dir="auto">{t.title}</a></h3>
               <p className="fo-meta">
                 <span>{T.by[lang]} <b>{t.authorName ?? T.member[lang]}</b></span>
                 <span>{fmtPostDate(t.lastActivityAt, lang)}</span>

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/search-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DialectActions } from "@/components/dialect/dialect-actions";
@@ -9,6 +10,13 @@ import { contact, contribute } from "@/lib/site";
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/contribute">) {
+  const { lang } = await params;
+  if (!hasLocale(lang)) return {};
+  return pageMetadata(lang, "/contribute", lang === "fa" ? "مشارکت" : "Contribute",
+    lang === "fa" ? "راه‌های فرستادن عکس، خاطره، واژه‌های سُهی و اطلاعات محلی برای سایت روستای سُه." : "How to share photos, memories, Sohi words and local information with the Soh Village website.");
 }
 
 export default async function Contribute({ params }: PageProps<"/[lang]/contribute">) {

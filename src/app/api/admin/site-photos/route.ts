@@ -1,9 +1,11 @@
+import { revalidateTag } from "next/cache";
 import { adminGate } from "@/lib/admin-server";
 import { IMAGE_EXTS, MAX_FILE_BYTES, type ImageExt } from "@/lib/listing-images";
 import { shots } from "@/lib/photos";
 import { newCoverName } from "@/lib/post-images";
 import { failure, json, sbHeaders, UUID, type Row, type Sb } from "@/lib/server-guard";
 import { sectionBySlug, sections } from "@/lib/site";
+import { LAYOUT_TAG } from "@/lib/site-layout";
 import { listObjects, removeObjects, signUpload } from "@/lib/storage";
 import { isPlaceKey, staticCardKey } from "@/lib/place-keys";
 import { isPersonAlias } from "@/lib/people-cards";
@@ -107,6 +109,7 @@ export async function POST(req: Request) {
       if (!res.ok) return failure("admin_site_photo_create", res);
       const r = ((await res.json()) as Row[])[0];
       if (!r) return failure("admin_site_photo_create_empty");
+      revalidateTag(LAYOUT_TAG, { expire: 0 });
       return json({ ok: true, photo: sitePhotoFromRow(r) });
     }
 
@@ -118,6 +121,7 @@ export async function POST(req: Request) {
         if (!res.ok) return failure("admin_site_photo_delete", res);
         const gone = ((await res.json()) as Row[])[0];
         if (!gone) return json({ error: "not_found" }, 404);
+        revalidateTag(LAYOUT_TAG, { expire: 0 });
         await removeObjects(sb, [sitePhotoPath(String(gone.section), String(gone.file))], SITE_PHOTO_BUCKET); // best effort
         return json({ ok: true });
       }
@@ -142,6 +146,7 @@ export async function POST(req: Request) {
       const rows = (await res.json()) as Row[];
       const r = rows.find((x) => String(x.id) === id) ?? rows[0];
       if (!r) return json({ error: "not_found" }, 404);
+      revalidateTag(LAYOUT_TAG, { expire: 0 });
       return json({ ok: true, photo: sitePhotoFromRow(r) });
     }
     return json({ error: "bad_action" }, 400);

@@ -5,7 +5,7 @@ import { Arrow } from "@/components/icons";
 import { PriorityIcon } from "@/lib/admin-icons";
 import type { L, Locale } from "@/lib/i18n";
 import { postText } from "@/lib/posts";
-import { featuredPosts, useLivePosts } from "@/lib/use-live-posts";
+import { useHomePosts } from "./home-posts";
 import { coverUrls, excerptOf, nt, priorityLabel } from "./news-common";
 
 const T = {
@@ -16,8 +16,7 @@ const T = {
 
 /** Second priority: up to 3 highlighted posts lower on the home page. Renders nothing when none is published. */
 export function HomeFeatured({ lang }: { lang: Locale }) {
-  const { posts } = useLivePosts();
-  const list = featuredPosts(posts);
+  const { featured: list } = useHomePosts();
   if (list.length === 0) return null;
   return (
     <section className="section hm-featured" aria-labelledby="hm-featured-title">
@@ -44,7 +43,7 @@ export function HomeFeatured({ lang }: { lang: Locale }) {
                     </p>
                     <h3 dir="auto" lang={t.titleLang !== lang ? t.titleLang : undefined}>{t.title}</h3>
                     {ex && <p dir="auto" lang={t.bodyLang !== lang ? t.bodyLang : undefined}>{ex}</p>}
-                    <Link href={`/${lang}/news#post=${p.id}`} className="link-arrow hm-feat__more">{T.read[lang]} <Arrow /><span className="sr-only"> : {t.title}</span></Link>
+                    <Link href={`/${lang}/news/${p.id}`} className="link-arrow hm-feat__more">{T.read[lang]} <Arrow /><span className="sr-only"> : {t.title}</span></Link>
                   </div>
                 </article>
               </li>

@@ -1,7 +1,11 @@
+import { pageMetadata } from "@/lib/search-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MapFrame } from "@/components/map";
 import { SohMap } from "@/components/soh-map/soh-map";
+import { featureFromRow } from "@/lib/map-features";
+import { publicRows } from "@/lib/public-rows";
+import { pageReadSignal } from "@/lib/supabase";
 import { MsBanner } from "@/components/ms-banner";
 import { Arrow } from "@/components/icons";
 import { MediaBlock } from "@/components/media-block";
@@ -12,10 +16,18 @@ export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
 }
 
+export async function generateMetadata({ params }: PageProps<"/[lang]/map">) {
+  const { lang } = await params;
+  if (!hasLocale(lang)) return {};
+  return pageMetadata(lang, "/map", lang === "fa" ? "نقشه" : "Map",
+    lang === "fa" ? "موقعیت روستای سُه، راه‌های رسیدن به روستا، جاهای دیدنی و خدمات اطراف." : "Find Soh on the map, with routes to the village, landmarks and nearby services.");
+}
+
 export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   const servicesLabel = lang === "fa" ? "خدمات" : "Services";
+  const features = await publicRows("public_map_features?select=*&order=id.asc", { signal: pageReadSignal() }).catch(() => []);
   const fa = lang === "fa";
   return (
     <article className="ms-page">
@@ -33,7 +45,7 @@ export default async function MapPage({ params }: PageProps<"/[lang]/map">) {
         </div>
       </MsBanner>
       <div className="wrap ms-body ms-body--map">
-        <SohMap lang={lang} />
+        <SohMap lang={lang} initial={features.map(featureFromRow)} />
 
         <section className="ms-block" aria-labelledby="road">
           <div className="ms-head ms-read">

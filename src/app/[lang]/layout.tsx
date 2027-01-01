@@ -20,9 +20,14 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
+  const google = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  const bing = process.env.BING_SITE_VERIFICATION?.trim();
   return {
     title: siteName[lang],
-    description: lang === "fa" ? "روستای سُه، استان اصفهان: تاریخ، گردشگری، اقامت و بیشتر." : "Soh village, Isfahan: history, tourism, where to stay and more.",
+    verification: {
+      google: google || undefined,
+      other: bing ? { "msvalidate.01": bing } : undefined,
+    },
   };
 }
 

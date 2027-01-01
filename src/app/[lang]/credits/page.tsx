@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/search-metadata";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Credit } from "@/components/credit";
@@ -8,6 +9,13 @@ import { sectionBySlug } from "@/lib/site";
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/credits">) {
+  const { lang } = await params;
+  if (!hasLocale(lang)) return {};
+  return pageMetadata(lang, "/credits", lang === "fa" ? "منبع عکس‌ها و مجوزها" : "Photo credits and licences",
+    lang === "fa" ? "عکاسان، منابع و مجوزهای عکس‌های به‌کاررفته در سایت روستای سُه." : "Photographers, sources and licences for pictures used on the Soh Village website.");
 }
 
 export default async function Credits({ params }: PageProps<"/[lang]/credits">) {

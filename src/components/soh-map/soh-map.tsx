@@ -46,7 +46,7 @@ const HOME_AT: LatLon = [HOME.lat, HOME.lon];
 const NO_ROAD: RoadNames = { nameFa: "", nameEn: "", noteFa: "", noteEn: "" };
 const hashPlace = () => /^#place=([\w-]+)$/.exec(window.location.hash)?.[1];
 
-export function SohMap({ lang }: { lang: Locale }) {
+export function SohMap({ lang, initial }: { lang: Locale; initial: MapFeature[] }) {
   const uid = useId();
   const box = useRef<HTMLDivElement>(null);
   const mapEl = useRef<HTMLDivElement>(null);
@@ -58,7 +58,7 @@ export function SohMap({ lang }: { lang: Locale }) {
   const { ctx, failed } = useLeaflet(mapEl, HOME_AT, 13);
   const [full, setFull] = useFullScreen(box);
   const [more, setMore] = useState(false); // phones: layers and categories open
-  const { features, setFeatures, settled } = useFeatures();
+  const { features, setFeatures, settled } = useFeatures(initial);
   const { session, ready } = useSession();
   const userId = session?.user.id ?? null;
   const admin = useProfile().profile?.role === "admin";
@@ -342,6 +342,8 @@ export function SohMap({ lang }: { lang: Locale }) {
   const cancelBtn = <button type="button" className="btn btn--ghost" onClick={stop} disabled={busy}>{T.cancel[lang]}</button>;
   const picking = tool.k === "pickMy" || tool.k === "pickPlace";
   const otherName = (p: { fa: string; en: string }) => (lang === "fa" ? p.fa : p.en);
+  // Without Leaflet the popups cannot open. Keep their public notes beside the names.
+  const note = (p: { noteFa: string; noteEn: string }) => lang === "fa" ? p.noteFa || p.noteEn : p.noteEn || p.noteFa;
   const listId = `${uid}-list`;
 
   return (
@@ -527,6 +529,7 @@ export function SohMap({ lang }: { lang: Locale }) {
                       {PLACE_CATS[p.cat][lang]}
                     </span>
                   </button>
+                  {note(p) && <noscript><Words text={note(p)} /></noscript>}
                 </li>
               ))}
             </ul>
@@ -541,6 +544,7 @@ export function SohMap({ lang }: { lang: Locale }) {
                     <button type="button" className="sm-item" onClick={() => fromList(() => { const at = r.path[Math.floor(r.path.length / 2)]; flyTo(at, { k: "road", id: r.id, at }, 14); mapEl.current?.scrollIntoView({ block: "nearest" }); requestAnimationFrame(() => popBody.current?.focus({ preventScroll: true })); })}>
                       <Words text={otherName(r)} className="sm-list__name" />
                     </button>
+                    {note(r) && <noscript><Words text={note(r)} /></noscript>}
                   </li>
                 ))}
               </ul>

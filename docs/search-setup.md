@@ -1,0 +1,9 @@
+# Search setup for Soh Village
+
+Use `https://www.soh-village.site/` in both tools so the property covers Persian and English. Skip verification for any property you already own.
+
+1. In [Google Search Console](https://search.google.com/search-console), add a **URL prefix** property. Choose [HTML tag](https://support.google.com/webmasters/answer/9008080?hl=en) and save only the value inside the tag’s `content` attribute as `GOOGLE_SITE_VERIFICATION` in the Vercel project’s production environment variables.
+2. In [Bing Webmaster Tools](https://www.bing.com/webmasters/), [add the site manually](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b) and choose **Meta tag**. Save its `content` value as `BING_SITE_VERIFICATION` in the same place. You can also import an already verified Google property.
+3. Deploy the changes with the settings in place. View the source of the home page (the root redirects to `/fa`). Check for `google-site-verification` and `msvalidate.01`, then select **Verify** in each tool. Keep the values set for future checks. Both settings are optional and their contents are public.
+4. Open [robots.txt](https://www.soh-village.site/robots.txt) and [sitemap.xml](https://www.soh-village.site/sitemap.xml). Check that the sitemap shows current word and post URLs in both languages. In **Sitemaps** in [Google](https://support.google.com/webmasters/answer/7451001?hl=en) and [Bing](https://www.bing.com/webmasters/help/sitemaps-3b5cf6ed), submit `https://www.soh-village.site/sitemap.xml` once. Enter only `sitemap.xml` if the site prefix is already filled in.
+5. Use **URL Inspection** on a Persian word page and an English post. Check for crawl errors and revisit the sitemap reports after processing. The sitemap updates automatically. Discovery does not guarantee indexing or a citation by an AI assistant.

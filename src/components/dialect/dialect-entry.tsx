@@ -1,5 +1,7 @@
+"use client";
+
 import { useState, type ReactNode } from "react";
-import { KIND_LABEL, type DialectEntry } from "@/lib/dialect";
+import { KIND_LABEL, NOT_CONFIRMED, type DialectEntry } from "@/lib/dialect";
 import { textLang } from "@/lib/forum";
 import type { Locale } from "@/lib/i18n";
 import { KindIcon } from "./dialect-actions";
@@ -30,8 +32,8 @@ function CopyEntry({ lang, entry }: { lang: Locale; entry: EntryText & { id?: st
 }
 
 /** Use the same layout and language directions in the editor preview and the collection. */
-export function EntryCard({ lang, entry, preview, children }: {
-  lang: Locale; entry: EntryText & Partial<DialectEntry>; preview?: boolean; children?: ReactNode;
+export function EntryCard({ lang, entry, preview, linked, children }: {
+  lang: Locale; entry: EntryText & Partial<DialectEntry>; preview?: boolean; linked?: boolean; children?: ReactNode;
 }) {
   const fa = lang === "fa";
   const { kind, soh, meaningFa, meaningEn, note, toldBy, authorName } = entry;
@@ -40,10 +42,12 @@ export function EntryCard({ lang, entry, preview, children }: {
     <article className="dl-card" data-kind={kind} id={entry.id ? `dl-${entry.id}` : undefined} tabIndex={preview ? undefined : -1}>
       <div className="dl-meta">
         <span className="dl-type"><KindIcon kind={kind} size={16}/>{KIND_LABEL[kind][lang]}</span>
+        {!preview && entry.confirmed === false && <small>{NOT_CONFIRMED[lang]}</small>}
         {!preview && <CopyEntry lang={lang} entry={entry} />}
       </div>
       <h3 id={entry.id ? `dl-term-${entry.id}` : undefined} className={`dl-soh${empty ? " dl-placeholder" : ""}`} lang={empty ? lang : textLang(soh)} dir="auto">
-        {empty ? (kind === "word" ? (fa ? "واژهٔ شما" : "Your Sohi word") : (fa ? "جملهٔ شما" : "Your Sohi sentence")) : soh}
+        {empty ? (kind === "word" ? (fa ? "واژهٔ شما" : "Your Sohi word") : (fa ? "جملهٔ شما" : "Your Sohi sentence"))
+          : linked && entry.id ? <a className="hover:underline" href={`/${lang}/words/${entry.id}`}>{soh}</a> : soh}
       </h3>
       <dl className="dl-meanings">
         {meaningFa && <div><dt>{fa ? "فارسی" : "Persian"}</dt><dd lang="fa" dir="auto">{meaningFa}</dd></div>}

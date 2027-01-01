@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, useRef } from "react";
 import type { L, Locale } from "@/lib/i18n";
-import { byPriorityThenNewest, isUpcoming, PRIORITY_RANK } from "@/lib/posts";
+import { byPriorityThenNewest, isUpcoming, PRIORITY_RANK, type PublicPost } from "@/lib/posts";
 import { useLivePosts } from "@/lib/use-live-posts";
 import { sortUpcoming } from "./news-common";
 import { PostCard } from "./post-card";
@@ -30,20 +30,16 @@ const hashId = () => {
   return m ? m[1].toLowerCase() : null;
 };
 
-export function NewsClient({ lang }: { lang: Locale }) {
-  const { posts, status, reload } = useLivePosts();
+export function NewsClient({ lang, initial, now: serverTime }: { lang: Locale; initial: PublicPost[] | null; now: number }) {
+  const { posts, refreshedAt, status, reload } = useLivePosts(initial);
+  const now = refreshedAt ?? serverTime;
   const [filter, setFilter] = useState<Filter>("all");
   const [opened, setOpened] = useState<Record<string, boolean>>({});
-  const [now, setNow] = useState<number | null>(null);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock is only known in the browser
-  useEffect(() => { setNow(Date.now()); }, []);
-
   const { upcoming, past, written } = useMemo(() => {
-    const n = now ?? 0;
     const events = posts.filter((p) => p.kind === "event");
     return {
-      upcoming: now === null ? [] : events.filter((p) => isUpcoming(p, n)).sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || sortUpcoming(a, b)),
-      past: now === null ? events : events.filter((p) => !isUpcoming(p, n)).sort((a, b) => sortUpcoming(b, a)),
+      upcoming: events.filter((p) => isUpcoming(p, now)).sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || sortUpcoming(a, b)),
+      past: events.filter((p) => !isUpcoming(p, now)).sort((a, b) => sortUpcoming(b, a)),
       written: posts.filter((p) => p.kind !== "event").sort(byPriorityThenNewest),
     };
   }, [posts, now]);
@@ -59,7 +55,7 @@ export function NewsClient({ lang }: { lang: Locale }) {
 
   // Deep link: #post=<uuid> opens that post, switches to a filter that shows it and scrolls to it.
   useEffect(() => {
-    if (status !== "ready" || now === null) return;
+    if (status !== "ready") return;
     const id = hashId();
     const p = id ? posts.find((x) => x.id === id) : undefined;
     if (!p) {
@@ -73,7 +69,7 @@ export function NewsClient({ lang }: { lang: Locale }) {
     /* eslint-enable react-hooks/set-state-in-effect */
     const raf = requestAnimationFrame(() => document.getElementById(`post=${p.id}`)?.scrollIntoView({ block: "start" }));
     return () => cancelAnimationFrame(raf);
-  }, [status, posts, now, hash, reload]);
+  }, [status, posts, hash, reload]);
 
   const filters: { id: Filter; label: string }[] = [
     { id: "all", label: T.all[lang] }, { id: "news", label: T.news[lang] }, { id: "blog", label: T.blog[lang] },

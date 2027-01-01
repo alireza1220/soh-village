@@ -1,6 +1,5 @@
 import { personKey } from "@/lib/people-cards";
 import "@/styles/pages.css";
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { BlockBody, pageCard } from "@/components/blocks";
@@ -12,6 +11,8 @@ import { MarketBoard } from "@/components/market-board";
 import { AuthGate } from "@/components/auth-gate";
 import { DialectActions } from "@/components/dialect/dialect-actions";
 import { DialectClient } from "@/components/dialect/dialect-client";
+import { getDialectPage } from "@/lib/dialect-list-server";
+import { pageMetadata, sectionDescriptions } from "@/lib/search-metadata";
 import { KeepHashInView } from "@/components/keep-hash-in-view";
 import { ListingForm } from "@/components/listing-form";
 import { MediaBlock } from "@/components/media-block";
@@ -23,8 +24,9 @@ import { BOARDS, isBoard } from "@/lib/boards";
 import { hasLocale, locales } from "@/lib/i18n";
 import { mediaFor, withoutPreviewed } from "@/lib/media";
 import { sectionBySlug, sections, type Section } from "@/lib/site";
-import { cardBlocks, categoriesOf, codeCards, sectionUnits, type Layout, type Unit } from "@/lib/site-layout";
-import { getSiteSnapshot } from "@/lib/site-layout-server";
+import { categoriesOf, codeCards, sectionUnits, type Layout, type Unit } from "@/lib/site-layout";
+import { getPageSnapshot } from "@/lib/page-snapshot";
+import { readBoard } from "@/lib/public-listings";
 
 /** Services, boards and the short food page open with a short header, so the useful part is on the first screen. */
 const COMPACT = new Set(["stay", "shop", "stores", "hospital", "banks", "market", "needs", "careers", "property", "food"]);
@@ -52,16 +54,45 @@ export function generateStaticParams() {
   return locales.flatMap((lang) => sections.map((s) => ({ lang, section: s.slug })));
 }
 
-async function Content({ params }: { params: PageProps<"/[lang]/[section]">["params"] }) {
+type SectionProps = PageProps<"/[lang]/[section]">;
+
+async function dictionaryPage(searchParams: SectionProps["searchParams"]) {
+  const { page } = await searchParams;
+  if (page === undefined) return 1;
+  if (typeof page !== "string" || !/^[1-9]\d{0,7}$/.test(page)) notFound();
+  return Number(page);
+}
+
+export async function generateMetadata({ params, searchParams }: SectionProps) {
+  const { lang, section } = await params;
+  const s = sectionBySlug(section);
+  if (!hasLocale(lang) || !s) return {};
+  if (section !== "words") return pageMetadata(lang, `/${section}`, s.title[lang], (sectionDescriptions[section] ?? s.intro)[lang]);
+  const page = await dictionaryPage(searchParams);
+  const suffix = page === 1 ? "" : lang === "fa" ? `، صفحهٔ ${page.toLocaleString("fa-IR")}` : `, page ${page}`;
+  return pageMetadata(lang, page === 1 ? "/words" : `/words?page=${page}`,
+    (lang === "fa" ? "واژه‌نامهٔ سُهی" : "The Sohi dictionary") + suffix,
+    lang === "fa" ? "واژه‌ها و جمله‌های گویش سُهی را با معنی فارسی یا انگلیسی بخوانید و جست‌وجو کنید."
+      : "Look up Sohi words and sentences contributed by the Soh community, with meanings in Persian or English.");
+}
+
+export default async function SectionPage({ params, searchParams }: SectionProps) {
   const { lang, section } = await params;
   if (!hasLocale(lang)) notFound();
   const s = sectionBySlug(section);
   if (!s) notFound();
-  const { layout, places } = await getSiteSnapshot();
+  const page = section === "words" ? await dictionaryPage(searchParams) : 1;
+  const categories = categoriesOf(s.slug, s.blocks).map((c) => c.key);
+  const board = isBoard(s.slug) ? s.slug : null;
+  const [{ layout, places, blocks, uploaded }, initial, ads] = await Promise.all([
+    getPageSnapshot(section, categories),
+    section === "words" ? getDialectPage(page) : null,
+    board ? readBoard(board) : null,
+  ]);
+  if (page > 1 && (initial?.status === "off" || (initial?.status === "ready" && !initial.items.length))) notFound();
   // Videos and posts as previews; a link in this section's own link list that is now a preview is not shown twice.
   const media = mediaFor(s.slug, lang, s.blocks);
   const kept = new Set(withoutPreviewed(s.blocks, media).flatMap((b) => (b.t === "links" ? b.items.map((l) => l.url) : [])));
-  const board = isBoard(s.slug) ? s.slug : null;
   // Block keys come from the text in site.ts, before previewed links are taken out.
   const units: Unit[] = sectionUnits(s.slug, s.blocks).flatMap((u) => {
     if (u.block.t !== "links") return [u];
@@ -73,7 +104,6 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
   const lead = s.slug === "tourism" ? units.filter((u) => s.blocks.indexOf(u.source) < 2) : s.slug === "words" ? units.filter((u) => u.source.t !== "links") : [];
   // The requests board shows its examples itself: inside the invitation while it is empty, under the ads after that.
   const examples = s.slug === "needs" ? s.blocks.find((b) => b.t === "tags") : undefined;
-  const categories = categoriesOf(s.slug, s.blocks).map((c) => c.key);
   const toItem = (u: Unit): UnitItem => u.block.t === "cards"
     ? { key: u.key, name: s.slug === "people" ? s.title : u.name, kind: "cards", heading: u.heading, tocLabel: u.source.t === "cards" ? u.source.tocLabel : undefined }
     : u.block.t === "links" && categories.includes(u.key)
@@ -90,7 +120,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
     categories,
     containers: main.filter((u) => u.kind === "cards").map((u) => u.key),
     cards: pageCards(s, layout, lang),
-    blocks: cardBlocks(sections),
+    blocks,
     places: places.filter((p) => p.section === s.slug || layout.placements[personKey(p.id) ?? `p:${p.id}`]?.alsoIn.includes(s.slug)),
     noOwnPlaces: !!board,
   };
@@ -104,7 +134,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
   // The banner uses the section's own first photo; PhotoStrip then skips it so it is not shown twice.
   const bannerIsSectionPhoto = !!photo && photo.section === s.slug;
   return (
-    <PageProvider lang={lang} layout={layout} data={data}>
+    <PageProvider lang={lang} layout={layout} uploaded={uploaded} data={data}>
     <article className={words ? "dl-page" : undefined}>
       <PageBanner
         lang={lang}
@@ -121,10 +151,10 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
         {words && <DialectActions lang={lang} />}
       </PageBanner>
       {/* The words and sentences residents have added: near the top, before the photos and links. */}
-      {words && (
+      {words && initial && (
         <PageBlock lang={lang} block="words/_dialect" name={PART.dialect}>
           <div className="section section--tight dl-band">
-            <div className="wrap"><DialectClient lang={lang} /></div>
+            <div className="wrap"><DialectClient lang={lang} initial={initial} /></div>
           </div>
         </PageBlock>
       )}
@@ -151,7 +181,7 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
             {board && (
               <PageBlock lang={lang} block={`${s.slug}/_board`} name={PART.board}>
                 <div className="pg-blocks">
-                  <MarketBoard lang={lang} board={board} examples={examples} />
+                  {ads && <MarketBoard lang={lang} board={board} initial={ads} examples={examples} />}
                   <p className="brd-myads">
                     <Link className="link-arrow" href={`/${lang}/my`}>
                       {lang === "fa" ? "آگهی‌های من" : "My ads"} <Arrow />
@@ -184,13 +214,5 @@ async function Content({ params }: { params: PageProps<"/[lang]/[section]">["par
       <KeepHashInView />
     </article>
     </PageProvider>
-  );
-}
-
-export default function SectionPage({ params }: PageProps<"/[lang]/[section]">) {
-  return (
-    <Suspense fallback={<div className="pg-skeleton" aria-hidden="true" />}>
-      <Content params={params} />
-    </Suspense>
   );
 }

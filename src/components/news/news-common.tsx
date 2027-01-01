@@ -1,5 +1,6 @@
 import type { L, Locale } from "@/lib/i18n";
-import { SITE_TZ, postImageUrl, type PostPriority, type PublicPost } from "@/lib/posts";
+import { SITE_TZ, isUpcoming, postImageUrl, type PostPriority, type PublicPost } from "@/lib/posts";
+import { featuredPosts, latestPosts, urgentPosts } from "@/lib/public-posts";
 import { publicSupabase } from "@/lib/supabase";
 
 export const nt = {
@@ -40,6 +41,16 @@ export function dateBlock(iso: string, lang: Locale): { day: string; month: stri
 
 export const sortUpcoming = (a: PublicPost, b: PublicPost) => Date.parse(a.eventAt ?? "") - Date.parse(b.eventAt ?? "");
 export const postWhen = (p: PublicPost) => p.publishedAt ?? p.createdAt;
+
+/** Send only the posts that appear on the home page to the browser. */
+export function homePosts(posts: PublicPost[], now: number) {
+  return {
+    urgent: urgentPosts(posts),
+    latest: latestPosts(posts),
+    featured: featuredPosts(posts),
+    upcoming: posts.filter((p) => isUpcoming(p, now)).sort(sortUpcoming).slice(0, 2),
+  };
+}
 
 /** Small label next to the priority icon. Only urgent and featured are shown. */
 export const priorityLabel = {

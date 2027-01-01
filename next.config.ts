@@ -1,10 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  // Next 16.4 can return an empty 404 on the first refresh after a page edit
-  // with shared route shells. Keep the page cache and use per-link prefetching.
-  partialPrefetching: false,
+  // A prerendered shell would send 200 before a removed entry can return 404.
+  // Wait for the document head even for clients that don't run JavaScript.
+  htmlLimitedBots: /.*/,
   async redirects() {
     return [{ source: "/", destination: "/fa", permanent: false }];
   },

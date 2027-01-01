@@ -16,7 +16,9 @@ import { LatestAds } from "@/components/home/latest-ads";
 import { HomeFeatured } from "@/components/news/home-featured";
 import { HomeLatest } from "@/components/news/home-latest";
 import { HomeNews } from "@/components/news/home-news";
+import { HomePostsProvider } from "@/components/news/home-posts";
 import { HomeUrgent } from "@/components/news/home-urgent";
+import { homePosts } from "@/components/news/news-common";
 import { SectionMark } from "@/components/section-mark";
 import {
   entriesLabel, entryCount, findCard, hc, heroFiles, photoOf, planCards, yearRows,
@@ -24,10 +26,13 @@ import {
 import { hasLocale, type L } from "@/lib/i18n";
 import { illustrationFor, illustrationSrc } from "@/lib/illustrations";
 import { resolveNav } from "@/lib/nav";
+import { pageMetadata } from "@/lib/search-metadata";
 import { population, sectionBySlug, sections, siteName, stats } from "@/lib/site";
 import { sourceLabel } from "@/lib/source-label";
-import { cardBlocks, codeCards, HOME_PAGE, visiblePages } from "@/lib/site-layout";
-import { getSiteSnapshot } from "@/lib/site-layout-server";
+import { codeCards, HOME_PAGE, visiblePages } from "@/lib/site-layout";
+import { getNews } from "@/lib/posts-server";
+import { getPageSnapshot } from "@/lib/page-snapshot";
+import { readLatestListings } from "@/lib/public-listings";
 
 const T = {
   headline: { fa: "سُه؛ روستای ما، پیوند ما", en: "Soh: our village, our connection" },
@@ -50,6 +55,14 @@ const PART = {
   glance: { fa: "نقشه و جمعیت", en: "Map and population" },
   guide: { fa: "بیشتر بخوانید", en: "Keep reading" },
 } satisfies Record<string, L>;
+
+export async function generateMetadata({ params }: PageProps<"/[lang]">) {
+  const { lang } = await params;
+  if (!hasLocale(lang)) return {};
+  return pageMetadata(lang, "", siteName[lang], lang === "fa"
+    ? "روستای سُه در استان اصفهان، تاریخ و دیدنی‌ها، چهره‌ها، خبرهای روستا و واژه‌نامهٔ گویش سُهی."
+    : "Explore Soh village in Isfahan, Iran. Read about its history, landmarks, people and news, and look up words in the Sohi dictionary.");
+}
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -75,7 +88,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     return [{ slug: d.slug, title: s.title[lang], count: entriesLabel(entryCount(d.slug), lang), photo: d.photo, src, alt }];
   });
 
-  const { layout, places } = await getSiteSnapshot();
+  const [{ layout, places, blocks, uploaded }, ads, { posts, now }] = await Promise.all([
+    getPageSnapshot(HOME_PAGE), readLatestListings(), getNews(),
+  ]);
   // Names for the big picture, when a photo's caption has no short first line.
   const sectionTitles: Record<string, string> = { village: lang === "fa" ? "روستا" : "The village", ...Object.fromEntries(sections.map((s) => [s.slug, s.title[lang]])) };
   const cardTitles = Object.fromEntries([
@@ -146,7 +161,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <HomeNews lang={lang} />
     ) },
     { key: "home/_ads", name: PART.ads, kind: "node", node: (
-      <LatestAds lang={lang} />
+      <LatestAds lang={lang} initial={ads} />
     ) },
     { key: "home/_plan", name: hc.planEyebrow, kind: "node", node: (
       <section className="section section--mist" aria-labelledby="hm-plan-title">
@@ -332,10 +347,12 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   ];
 
   return (
-    <PageProvider lang={lang} layout={layout} data={{ page: HOME_PAGE, containers: [], cards, blocks: cardBlocks(sections), places: places.filter((p) => layout.placements[personKey(p.id) ?? `p:${p.id}`]?.alsoIn.includes(HOME_PAGE)) }}>
-      {/* URGENT NEWS: main priority, very top (renders nothing when none) */}
-      <HomeUrgent lang={lang} />
-      <UnitList lang={lang} list="main" units={units} />
+    <PageProvider lang={lang} layout={layout} uploaded={uploaded} data={{ page: HOME_PAGE, containers: [], cards, blocks, places: places.filter((p) => layout.placements[personKey(p.id) ?? `p:${p.id}`]?.alsoIn.includes(HOME_PAGE)) }}>
+      <HomePostsProvider initial={homePosts(posts ?? [], now)}>
+        {/* URGENT NEWS: main priority, very top (renders nothing when none) */}
+        <HomeUrgent lang={lang} />
+        <UnitList lang={lang} list="main" units={units} />
+      </HomePostsProvider>
       <KeepHashInView />
     </PageProvider>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon, SearchIcon } from "@/components/icons";
-import type { DialectEntry } from "@/lib/dialect";
+import { NOT_CONFIRMED, type DialectEntry } from "@/lib/dialect";
 import { firstLetter, PERSIAN_LETTERS } from "@/lib/dialect-alphabet";
 import { textLang } from "@/lib/forum";
 import { dirOf, type Locale } from "@/lib/i18n";
@@ -148,7 +148,8 @@ export function DictionaryReader({ lang, words, onClose }: { lang: Locale; words
               <h3 lang={initial === "other" ? lang : "fa"}>{initial === "other" ? other[lang] : initial}</h3>
               {entries.map(e => (
                 <article key={e.id} className="dr-word" dir={dirOf(textLang(e.soh))}>
-                  <h4 lang={textLang(e.soh)}>{e.soh}</h4>
+                  <h4 lang={textLang(e.soh)}><a className="hover:underline" href={`/${lang}/words/${e.id}`}>{e.soh}</a></h4>
+                  {!e.confirmed && <small dir={dirOf(lang)}>{NOT_CONFIRMED[lang]}</small>}
                   {e.meaningFa && <p lang="fa" dir="rtl">{e.meaningFa}</p>}
                   {e.meaningEn && <p lang="en" dir="ltr">{e.meaningEn}</p>}
                   {e.note && <p className="dr-note"><bdi lang={textLang(e.note)}>{e.note}</bdi></p>}

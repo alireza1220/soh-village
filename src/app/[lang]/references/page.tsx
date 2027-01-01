@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/search-metadata";
 import { notFound } from "next/navigation";
 import { MsBanner } from "@/components/ms-banner";
 import { ReferenceBrowser } from "@/components/reference-browser";
@@ -11,10 +11,11 @@ export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/[lang]/references">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/[lang]/references">) {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
-  return { title: lang === "fa" ? "راهنما و منابع · روستای سُه" : "Guide and sources · Soh Village" };
+  return pageMetadata(lang, "/references", lang === "fa" ? "راهنما و منابع" : "Guide and sources",
+    lang === "fa" ? "راهنمای استفاده از سایت و پیوندهای منابع، ویدیوها و مطالب دربارهٔ روستای سُه." : "A guide to the site with research sources, videos and links about Soh village.");
 }
 
 const steps = [

@@ -5,6 +5,11 @@ export const publicSupabase = () => {
   return url && anon ? { url: url.replace(/\/$/, ""), anon } : null;
 };
 
+// Optional page data can be refreshed after hydration. Keep the first HTML
+// responsive even during an outage, and give the browser longer to finish.
+export const pageReadSignal = (browserMs = 8000) =>
+  AbortSignal.timeout(typeof window === "undefined" ? 1500 : browserMs);
+
 export const serverSupabase = () => {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
