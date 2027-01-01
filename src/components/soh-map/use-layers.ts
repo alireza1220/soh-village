@@ -74,7 +74,7 @@ function onActivate(marker: Leaflet.Marker, fn: (viaKey: boolean) => void) {
   });
 }
 
-function pin(lf: LeafletLib, kind: string, at: LatLon, label: string, spoken: string, draggable = false): Leaflet.Marker {
+export function pin(lf: LeafletLib, kind: string, at: LatLon, label: string, spoken: string, draggable = false): Leaflet.Marker {
   const box = document.createElement("span");
   box.className = "sm-pin";
   const dot = document.createElement("span");
@@ -93,7 +93,7 @@ function pin(lf: LeafletLib, kind: string, at: LatLon, label: string, spoken: st
 // Spots within a few hundred metres of the village centre: their names would cover each other until the map is closer.
 const inCore = (p: ShownPlace) => p.cat !== "village" && Math.hypot(p.lat - 33.439, p.lon - 51.452) < 0.008;
 
-const toLatLon = (p: Leaflet.LatLng): LatLon => [Math.round(p.lat * 1e6) / 1e6, Math.round(p.lng * 1e6) / 1e6];
+export const toLatLon = (p: Leaflet.LatLng): LatLon => [Math.round(p.lat * 1e6) / 1e6, Math.round(p.lng * 1e6) / 1e6];
 
 export function usePlaceMarkers(ctx: MapCtx | null, places: ShownPlace[], moves: Record<string, LatLon>, draggable: boolean, hide: string | undefined, lang: Locale, handlers: RefObject<MapHandlers>) {
   useEffect(() => {

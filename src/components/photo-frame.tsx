@@ -13,9 +13,10 @@ type Props = {
   /** run the address through next/image (photos shipped with the code) */
   optimize?: boolean; sizes?: string;
   lazy?: boolean;
+  onError?: () => void;
 };
 
-export function PhotoFrame({ src, alt, className, small, optimize, sizes, lazy = true }: Props) {
+export function PhotoFrame({ src, alt, className, small, optimize, sizes, lazy = true, onError }: Props) {
   const cls = `pf${small ? " pf--sm" : ""}${className ? ` ${className}` : ""}`;
   const loading = lazy ? "lazy" : "eager";
   return (
@@ -23,14 +24,14 @@ export function PhotoFrame({ src, alt, className, small, optimize, sizes, lazy =
       {optimize ? (
         <>
           <Image className="pf__bg" src={src} alt="" aria-hidden="true" fill sizes={sizes} loading={loading} draggable={false} />
-          <Image className="pf__img" src={src} alt={alt} fill sizes={sizes} loading={loading} draggable={false} />
+          <Image className="pf__img" src={src} alt={alt} fill sizes={sizes} loading={loading} draggable={false} onError={onError} />
         </>
       ) : (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- local blob or a public / signed storage image */}
           <img className="pf__bg" src={src} alt="" aria-hidden="true" loading={loading} decoding="async" draggable={false} />
           {/* eslint-disable-next-line @next/next/no-img-element -- local blob or a public / signed storage image */}
-          <img className="pf__img" src={src} alt={alt} loading={loading} decoding="async" draggable={false} />
+          <img className="pf__img" src={src} alt={alt} loading={loading} decoding="async" draggable={false} onError={onError} />
         </>
       )}
     </span>

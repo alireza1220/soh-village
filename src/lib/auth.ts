@@ -177,8 +177,8 @@ export async function sendPasswordReset(email: string, redirectTo: string): Prom
 }
 
 /** Set or change the password of the logged-in person. Saves nothing locally. */
-export async function updatePassword(newPassword: string): Promise<{ ok: true } | AuthFail> {
-  const token = await authToken();
+export async function updatePassword(newPassword: string, userId?: string): Promise<{ ok: true } | AuthFail> {
+  const token = await authToken(userId);
   if (!token) return { ok: false, error: "unauthorized" };
   const r = await authFetch("/auth/v1/user", { method: "PUT", body: { password: newPassword }, token });
   if (r === "network" || r === "not_configured") return { ok: false, error: r };
@@ -228,35 +228,46 @@ export function consumeAuthRedirect(): AuthRedirect {
 
 // ---------------- session ----------------
 
-export function getSession(): Session | null {
+export function getSession(minRemainingMs = 30_000): Session | null {
   if (typeof window === "undefined") return null;
   const s = load();
-  if (!s || s.expiresAt - 30_000 <= Date.now()) return null;
+  if (!s || s.expiresAt - minRemainingMs <= Date.now()) return null;
   return s;
 }
 
-let refreshing: Promise<Session | null> | null = null;
+let refreshing: { token: string; promise: Promise<Session | null> } | null = null;
 
 /** One refresh at a time (refresh tokens are single-use, so parallel callers share the same request). */
 export function refreshSession(): Promise<Session | null> {
-  if (!refreshing) refreshing = doRefresh().finally(() => { refreshing = null; });
-  return refreshing;
+  const old = load();
+  if (!old?.refreshToken) return Promise.resolve(null);
+  if (refreshing?.token === old.refreshToken) return refreshing.promise;
+  const promise = doRefresh(old).finally(() => {
+    if (refreshing?.promise === promise) refreshing = null;
+  });
+  refreshing = { token: old.refreshToken, promise };
+  return promise;
 }
 
-async function doRefresh(): Promise<Session | null> {
+async function doRefresh(old: Session): Promise<Session | null> {
   const sb = publicSupabase();
   if (typeof window === "undefined" || !sb) return null;
-  const old = load();
-  if (!old?.refreshToken) return null;
+  // Another tab can sign out, switch accounts or refresh during either await.
+  // An old response must never restore or clear a different session.
+  const stillCurrent = () => {
+    const current = load();
+    return current?.user.id === old.user.id && current.refreshToken === old.refreshToken && current.accessToken === old.accessToken;
+  };
   try {
     const res = await fetch(`${sb.url}/auth/v1/token?grant_type=refresh_token`, {
       method: "POST",
+      signal: AbortSignal.timeout?.(10000),
       headers: { apikey: sb.anon, "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: old.refreshToken }),
     });
     if (!res.ok) {
       // A rejected refresh token will never work again; drop the dead session.
-      if (res.status === 400 || res.status === 401 || res.status === 403) {
+      if (stillCurrent() && (res.status === 400 || res.status === 401 || res.status === 403)) {
         save(null);
         notify();
       }
@@ -264,7 +275,7 @@ async function doRefresh(): Promise<Session | null> {
     }
     const d = (await res.json()) as Body;
     const session = sessionFrom(d, old.refreshToken);
-    if (!session) return null;
+    if (!session || session.user.id !== old.user.id || !stillCurrent()) return null;
     if (!session.user.email) session.user.email = old.user.email;
     save(session);
     notify();
@@ -274,9 +285,11 @@ async function doRefresh(): Promise<Session | null> {
   }
 }
 
-/** THE way client code gets a fresh access token before any write. */
-export async function authToken(): Promise<string | null> {
-  return (getSession() ?? (await refreshSession()))?.accessToken ?? null;
+/** Bind forms to the account that opened them, including across a refresh or a tab switch. */
+export async function authToken(userId?: string): Promise<string | null> {
+  const session = getSession() ?? (await refreshSession());
+  if (!session || (userId !== undefined && (session.user.id !== userId || getSession()?.accessToken !== session.accessToken))) return null;
+  return session.accessToken;
 }
 
 /** Drops the saved session on this device at once (no network). */

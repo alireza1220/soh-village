@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { orphansOf, objectFilesOf } from "@/lib/listing-actions";
 import { AVATAR_BUCKET } from "@/lib/profile";
+import { sweepPropertyFiles } from "@/lib/property-images";
 import { listObjects, removeObjects } from "@/lib/storage";
 import { publicSupabase, serverSupabase, keyHeaders } from "@/lib/supabase";
 
@@ -23,6 +24,7 @@ export async function GET(req: Request) {
       await fetch(`${sb.url}/rest/v1/listings?status=eq.removed&updated_at=lt.${encodeURIComponent(month)}&or=(contact_value.not.is.null,ip_hash.not.is.null)`, {
         method: "PATCH", headers: h, body: JSON.stringify({ contact_value: null, ip_hash: null }),
       }).catch(() => {});
+      await sweepPropertyFiles(sb).catch(() => {}); // also safe before migration 025
       await sweepImages(sb, h).catch(() => {});
       await sweepAvatars(sb, h).catch(() => {});
     }

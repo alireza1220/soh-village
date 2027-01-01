@@ -17,7 +17,10 @@ export function useSession(): { session: Session | null; ready: boolean } {
           const raw = localStorage.getItem("soh.session");
           hasRefresh = !!raw && !!(JSON.parse(raw) as { refreshToken?: string }).refreshToken;
         } catch {}
-        if (hasRefresh) s = await refreshSession();
+        if (hasRefresh) {
+          await refreshSession();
+          s = getSession();
+        }
       }
       if (alive) setState({ session: s, ready: true });
     };

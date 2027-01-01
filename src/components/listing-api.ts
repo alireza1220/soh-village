@@ -9,10 +9,12 @@ export type ManagedListing = OwnListing;
 export type ApiResult = { ok: boolean; status: number; data: Record<string, unknown> };
 
 /** POST JSON to the site's API with the visitor's access token (every write needs one). Never throws. */
-export async function postJson(url: string, body: unknown, token?: string): Promise<ApiResult> {
+export async function postJson(url: string, body: unknown, token?: string, signal?: AbortSignal): Promise<ApiResult> {
   try {
     const res = await fetch(url, {
       method: "POST",
+      cache: "no-store",
+      signal,
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
     });

@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import "@/styles/market.css";
 import "@/styles/account.css";
 import type { L, Locale } from "@/lib/i18n";
-import { authToken, signOut, updatePassword } from "@/lib/auth";
+import { authToken, getSession, signOut, updatePassword } from "@/lib/auth";
 import { publicSupabase } from "@/lib/supabase";
 import { useSession } from "@/components/use-session";
+import { ProfileUsername } from "@/components/property/property-username";
 import { useProfile, afterLoginHref, useNextParam } from "@/lib/use-profile";
 import { errorText } from "@/lib/api-errors";
 import { postJson } from "@/components/listing-api";
@@ -68,9 +69,13 @@ type Draft = { first: string; family: string; phone: string; address: string; sh
 type Pic = { phase: "idle" | "preparing" | "uploading" | "ready"; name?: string | null; previewUrl?: string; progress?: number };
 
 export function ProfileClient({ lang }: { lang: Locale }) {
+  const auth = useSession();
+  return <ProfileForm key={auth.session?.user.id} lang={lang} {...auth} />;
+}
+
+function ProfileForm({ lang, session, ready }: { lang: Locale } & ReturnType<typeof useSession>) {
   const router = useRouter();
   const configured = !!publicSupabase();
-  const { session, ready } = useSession();
   const prof = useProfile();
   const nextParam = useNextParam();
   const [draft, setDraft] = useState<Draft>({ first: "", family: "", phone: "", address: "", show: true });
@@ -120,7 +125,7 @@ export function ProfileClient({ lang }: { lang: Locale }) {
       const out = await processAvatar(file);
       setPreview(out.previewUrl);
       setPic({ phase: "uploading", name: pic.name, previewUrl: out.previewUrl, progress: 0 });
-      const token = await authToken();
+      const token = await authToken(uid);
       if (!token) throw new AvatarError("encode_failed");
       const r = await postJson("/api/profile", { action: "avatar_sign", ext: out.ext }, token);
       const up = r.data.upload as { url?: string } | undefined;
@@ -174,9 +179,10 @@ export function ProfileClient({ lang }: { lang: Locale }) {
     const newAvatar = pic.name ?? null;
     if (newAvatar !== savedAvatar) fields.avatar = newAvatar;
     setBusy(true);
-    const token = await authToken();
+    const token = await authToken(uid);
     const r = token ? await postJson("/api/profile", { action: "save", fields }, token) : null;
     setBusy(false);
+    if (getSession(0)?.user.id !== uid) return setStatus({ ok: false, text: errorText("unauthorized", lang) });
     if (!r || !r.ok || !r.data.profile) {
       return setStatus({ ok: false, text: errorText(r ? ((r.data.error as string) || (r.status === 0 ? "network" : undefined)) : "unauthorized", lang) });
     }
@@ -201,7 +207,7 @@ export function ProfileClient({ lang }: { lang: Locale }) {
     if (p) return setPwStatus({ ok: false, text: errorText(p, lang) });
     if (pw !== pw2) return setPwStatus({ ok: false, text: errorText("password_mismatch", lang) });
     setPwBusy(true);
-    const r = await updatePassword(pw);
+    const r = await updatePassword(pw, uid);
     setPwBusy(false);
     if (!r.ok) return setPwStatus({ ok: false, text: errorText(r.error, lang) });
     setPw("");
@@ -233,6 +239,7 @@ export function ProfileClient({ lang }: { lang: Locale }) {
   if (prof.status === "error") {
     return (
       <div className="mk-stack mk-narrow">
+        <ProfileUsername lang={lang} userId={session.user.id} />
         <div className="mk-panel">
           <p style={{ margin: 0 }}>{T.loadFail[lang]}</p>
           <div><button type="button" className="btn btn--primary" onClick={() => void prof.reload()}>{T.retry[lang]}</button></div>
@@ -247,6 +254,7 @@ export function ProfileClient({ lang }: { lang: Locale }) {
   const hasPic = !!picSrc;
   return (
     <div className="mk-stack mk-narrow">
+      <ProfileUsername lang={lang} userId={session.user.id} />
       {missing && <div className="notice"><p>{T.firstTime[lang]}</p></div>}
       {needsAddress && <div className="notice" role="status"><p>{T.addressOld[lang]}</p></div>}
       <form className="mk-panel" onSubmit={save} noValidate aria-labelledby="acc-details">

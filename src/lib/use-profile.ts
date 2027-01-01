@@ -46,7 +46,7 @@ export async function fetchProfile(token: string): Promise<{ ok: true; profile: 
 function load(userId: string): Promise<void> {
   if (inflight && inflight.userId === userId) return inflight.p;
   const p = (async () => {
-    const token = await authToken();
+    const token = await authToken(userId);
     if (!token) {
       if (snap.userId === userId) put({ userId, status: "error", profile: null });
       return;

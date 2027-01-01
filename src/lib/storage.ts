@@ -94,7 +94,9 @@ export async function removeObjects(sb: Sb, paths: string[], bucket: string = IM
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
-    return res.ok;
+    // An empty array also confirms an idempotent delete. A successful HTTP
+    // status with an interrupted body does not acknowledge a cleanup job.
+    return res.ok && Array.isArray(await res.json());
   } catch {
     return false;
   }

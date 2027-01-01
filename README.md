@@ -5,7 +5,7 @@ Village of Soh (سه), Murcheh Khvort Rural District, Shahin Shahr and Meymeh Co
 - `src/lib/site.ts`: all page text in Persian + English, by section (history, tourism, traditions, stay, shop, words, resources, banks, property, needs, careers), plus the contribute page and map data.
 - `src/lib/photos.ts` + `public/photos/`: photos with caption, author, licence and source link. `soh-caravanserai.jpg` and `soh-panorama.jpg` (credit Soh_Village) show Soh; only photos of Soh are kept. Credits page: `/{fa,en}/credits`. Add Soh's own photos here with `scope: "soh"`.
 - `content/content.json` + `scripts/build-artifact.mjs`: English research base and the private Claude Artifact (`node scripts/build-artifact.mjs`). Update `site.ts` when `content.json` changes (and vice versa).
-- Routes: `/fa`, `/en`, `/{fa,en}/{credits,history,tourism,traditions,market,stay,shop,words,resources,banks,property,needs,careers,map,photos,contribute}` plus the account routes `/{fa,en}/{login,reset-password,profile,my}` (`/{fa,en}/manage` redirects to `my`).
+- Routes: `/fa`, `/en`, `/{fa,en}/{credits,history,tourism,traditions,market,stay,shop,words,resources,banks,property,needs,careers,map,photos,contribute}` plus the account routes `/{fa,en}/{login,reset-password,profile,my,my-property}` (`/{fa,en}/manage` redirects to `my`).
 - Run: `npm run dev` (port 3000) / `npm run build`. Deploy: import the GitHub repo in Vercel.
 
 Rules: name the source of a fact where there is one (the site shows no status labels); no listings, prices, names, phone numbers or photos of people in the repo unless the owner sent them (the people on the mock server are fake); nothing deployed without Al's go.
@@ -60,6 +60,14 @@ The categories are the headed groups already on the section pages (tourism: Land
 - Changes are made by the server on the stored list as it is then, and written only if nobody else wrote in between (`POST /api/admin/layout`, actions `category` and `category-move`), so an old open page cannot drop other photos.
 - A deleted photo's id stays in the list and matches nothing. Rewording a group's title in `site.ts` empties that category (its photos go back to the top band).
 - Hiding still applies: a photo hidden from the page, a hidden card's photo or a hidden block is for admins only. The gallery and home page are not affected. The built-in pictures in `public/photos/` cannot be put in a category.
+
+## My Property · ملک من (migration 025)
+
+Run [025-my-property.sql](database/migrations/025-my-property.sql) in Supabase SQL Editor (PostgreSQL 15+ with RLS enabled on `storage.objects`). The script creates the private `property-images` bucket and server-only tables. No new environment variables are needed. Keep the existing daily `/api/keepalive` cron and `CRON_SECRET` enabled to remove files after account deletion and retry interrupted uploads or deletes.
+
+Sign in and open **My property** from the account menu. Save a property, then add photos. Choose a permanent username on **My profile** or when sharing. Enter the recipient’s exact username to give view-only access. Recipients can leave from **Shared with me**. Owners can print or download one property or their whole collection.
+
+Run `node scripts/test-property.mjs` for the permission and cleanup tests. For a local preview run `node scripts/dev-mock.mjs` and visit `http://localhost:3333/fa/my-property` or `/en/my-property`. Maryam’s sample property is shared with Reza. See [the design note](docs/my-property.md) for limits and access rules.
 
 ## Village map (migration 019)
 The places shipped in `src/lib/map-places.ts` show without any database. Admins move, rename, hide and add places and roads (`map_features`), and logged-in members keep private places of their own (`user_places`, up to 100). **Run `database/migrations/019-map.sql` in Supabase > SQL Editor (after 018).** Until then the public map shows the shipped places, and saving answers "not available yet". Contracts: `src/lib/map-features.ts`, `src/lib/my-places.ts`; routes `POST /api/admin/map` (admins) and `POST /api/my/places` (members); test with `node scripts/test-map.mjs`.

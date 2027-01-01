@@ -13,12 +13,13 @@ import { useProfile } from "@/lib/use-profile";
 const T = {
   login: { fa: "ورود", en: "Log in" },
   my: { fa: "آگهی‌های من", en: "My ads" },
+  property: { fa: "ملک من", en: "My property" },
   profile: { fa: "مشخصات من", en: "My profile" },
   out: { fa: "خروج", en: "Log out" },
   admin: { fa: "پیشخوان", en: "Dashboard" },
 };
 
-/** Header / drawer account control. Logged out: "Log in". Logged in: avatar + first name (-> profile) and "My ads". */
+/** Header and drawer share the same signed-in account links. */
 export function AccountControl({ lang, className = "ut-link", variant = "bar" }: { lang: Locale; className?: string; variant?: "bar" | "drawer" }) {
   const { session, ready } = useSession();
   const { profile } = useProfile();
@@ -35,6 +36,7 @@ export function AccountControl({ lang, className = "ut-link", variant = "bar" }:
         <bdi className="acct__name">{name}</bdi>
       </Link>
       <Link href={`/${lang}/my`} className={`${className} acct__my`}>{T.my[lang]}</Link>
+      <Link href={`/${lang}/my-property`} className={`${className} acct__my`}>{T.property[lang]}</Link>
       {profile?.role === "admin" && <Link href={`/${lang}/admin`} className={`${className} acct__admin`}>{T.admin[lang]}</Link>}
       {variant === "drawer" && <button type="button" className={`${className} acct__out`} onClick={() => void signOut()}>{T.out[lang]}</button>}
     </span>

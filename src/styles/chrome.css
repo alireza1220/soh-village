@@ -10,6 +10,11 @@
 .hdr-contribute { white-space: nowrap; }
 
 /* Phone top bar: language, create, account. Social links live in the menu and the footer. */
+@media (min-width: 640px) and (max-width: 899px) {
+  .ut-bar:has(.acct) .ut-social { display: none; }
+  .ut-bar .acct__who { max-inline-size: 130px; }
+  .ut-bar .ut-link { padding-inline: 8px; white-space: nowrap; }
+}
 @media (max-width: 379px) {
   .ut-bar:has(.acct__admin) .cm__btn > span { display: none; }
   .ut-bar:has(.acct__admin) .cm__btn { min-inline-size: 44px; }

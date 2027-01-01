@@ -8,6 +8,7 @@
 //            Filters: eq neq gt gte lt lte in is like ilike and or=(...); order, limit, offset, Range, Prefer count=exact / return=representation.
 //            Unknown columns are refused like PostgREST does. Check constraints and the owner_id insert trigger are emulated.
 //   Storage  buckets "listing-images" and "post-images" (600 KB, webp/jpeg) and "avatars" (20 KB, webp/jpeg): signed upload, public GET, list, remove.
+//   My Property (025): private tables, access views and property-images. /__admin/property-missing?on=1 simulates the old schema.
 // Admin helpers (GET, test only): /__admin/dump, seed, reset, clear-rate, approve, set, put-object, mkuser, link, set-confirm, confirm,
 //   mkprofile, set-profile, auth-fail, map-missing (the three map relations answer 404, as before migration 019),
 //   layout-missing (the hide / move tables and views answer 404), layout-down (the public layout views answer 500),
@@ -23,6 +24,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MIMES = ["image/webp", "image/jpeg"];
 const BUCKETS = {
+  "property-images": { limit: 614400, store: new Map(), private: true },
   "listing-images": { limit: 614400, store: new Map() }, // "<listing id>/<file>" -> { buf, type, at }
   "post-images": { limit: 614400, store: new Map() }, //    "<post id>/<file>"    -> { buf, type, at }
   avatars: { limit: 20480, store: new Map() }, //          "<user id>/<file>"    -> { buf, type, at }
@@ -39,6 +41,10 @@ const ANON = "anon-key";
 const DAY = 86_400_000;
 
 const db = { listings: [], rate_events: [], profiles: [], posts: [], playground_pages: [], playground_comments: [], site_photos: [], site_places: [], contact_requests: [], forum_threads: [], forum_comments: [], forum_votes: [], dialect_entries: [], user_places: [], map_features: [], site_placements: [], site_orders: [] };
+const PROPERTY_TABLES = ["private_properties", "property_usernames", "property_shares", "property_cleanup"];
+for (const name of PROPERTY_TABLES) db[name] = [];
+let propertyMissing = false;
+let propertyStorageDown = false;
 let layoutMissing = false; // true = the layout part of migration 021 has not been run
 let layoutDown = false; // true = reading the public layout views fails with 500
 let mapMissing = false; // true = migration 019 has not been run
@@ -54,6 +60,11 @@ const authState = { confirm: false, fail: null }; // confirm = "Confirm email" s
 
 // Columns that exist (an unknown column is a 400 in PostgREST, so a stale query shows up in tests).
 const COLUMNS = {
+  private_properties: ["id", "owner_id", "title", "specification", "details", "lat", "lon", "images", "revision", "created_at"],
+  property_usernames: ["user_id", "username"],
+  property_shares: ["property_id", "recipient_id"],
+  property_cleanup: ["path", "created_at"],
+  property_access: ["property_id", "owner_id", "recipient_id", "username"],
   listings: ["id", "board", "type", "category", "title", "quantity", "price", "area", "available", "details", "contact_kind", "contact_value", "contact_public", "ip_hash", "owner_id", "status", "renewals", "images", "created_at", "updated_at", "approved_at", "expires_at"],
   profiles: ["user_id", "first_name", "family_name", "phone", "avatar", "show_on_ads", "role", "address", "verified", "verified_at", "created_at", "updated_at"],
   posts: ["id", "kind", "title_fa", "title_en", "body_fa", "body_en", "event_at", "place_fa", "place_en", "published", "published_at", "author_id", "created_at", "updated_at", "priority", "cover", "cover_caption_fa", "cover_caption_en", "chapter_no"],
@@ -71,6 +82,7 @@ const COLUMNS = {
   playground_comments: ["id", "page_id", "author_id", "author_name", "quote", "body", "resolved", "created_at"],
 };
 const PUBLIC_COLS = ["id", "type", "category", "title", "quantity", "price", "area", "available", "details", "contact_kind", "contact_value", "created_at", "expires_at", "images", "board", "poster_first_name", "poster_avatar", "poster_verified"];
+COLUMNS.property_inbox = ["id", "title", "specification", "details", "lat", "lon", "images", "created_at", "recipient_id", "owner_username"];
 COLUMNS.public_listings = PUBLIC_COLS;
 COLUMNS.site_placements = ["item_key", "also_in", "hidden_in", "updated_at"];
 COLUMNS.site_orders = ["list_key", "keys", "updated_at"];
@@ -236,6 +248,42 @@ const layoutView = (table, view) => () => db[table].map((r) => Object.fromEntrie
 const VIEWS = { public_site_placements: layoutView("site_placements", "public_site_placements"), public_site_orders: layoutView("site_orders", "public_site_orders"), public_map_features: mapView, public_dialect_entries: dialectView, public_forum_threads: forumThreadsView, public_forum_comments: forumCommentsView, public_listings: publicView, public_posts: postsView, public_site_photos: () => db.site_photos.map((r) => Object.fromEntries(COLUMNS.public_site_photos.map((c) => [c, r[c] ?? null]))),
   public_site_places: () => db.site_places.map((r) => Object.fromEntries(COLUMNS.public_site_places.map((c) => [c, r[c] ?? null]))) };
 
+// Migration 025. Rebuild both private views on each request, including after revocation.
+const username = (id) => db.property_usernames.find((r) => r.user_id === id)?.username;
+const propertyById = (id) => db.private_properties.find((r) => r.id === id);
+VIEWS.property_inbox = () => db.property_shares.flatMap(({ property_id, recipient_id }) => {
+  const row = propertyById(property_id);
+  const owner_username = username(row.owner_id);
+  if (!owner_username) return [];
+  return project([{ ...row, recipient_id, owner_username }], COLUMNS.property_inbox.join(","));
+});
+VIEWS.property_access = () => db.property_shares.map((s) => ({
+  ...s, owner_id: propertyById(s.property_id).owner_id, username: username(s.recipient_id),
+}));
+function validProperty(r) {
+  if (!UUID_RE.test(r.owner_id) || typeof r.title !== "string" || !r.title.trim()) return "owner or title";
+  for (const [k, max] of [["title", 100], ["specification", 500], ["details", 4000]]) {
+    if (typeof r[k] !== "string" || [...r[k]].length > max) return k;
+  }
+  if ((r.lat != null || r.lon != null) && !(inRange(r.lat, 90) && inRange(r.lon, 180))) return "coordinates";
+  if (!Array.isArray(r.images) || r.images.length > 10) return "images";
+  return null;
+}
+function syncPropertyFiles(old, images = []) {
+  const path = (name) => `${old.id}/${name}`;
+  const keep = images.map(path);
+  db.property_cleanup = db.property_cleanup.filter((q) => !keep.includes(q.path));
+  for (const name of old.images) {
+    if (!images.includes(name) && !db.property_cleanup.some((q) => q.path === path(name))) {
+      db.property_cleanup.push({ path: path(name), created_at: new Date().toISOString() });
+    }
+  }
+}
+function cascadeProperties(rows) {
+  db.property_shares = db.property_shares.filter((s) => !rows.some((p) => p.id === s.property_id));
+  for (const row of rows) syncPropertyFiles(row);
+}
+
 function project(rows, select) {
   if (!select || select === "*") return rows;
   const cols = select.split(",").map((s) => s.trim());
@@ -397,11 +445,25 @@ async function rest(req, res, url) {
   const key = req.headers["apikey"];
   const bearer = (req.headers["authorization"] || "").replace(/^Bearer\s+/i, "");
   const isView = table in VIEWS;
+  const isProperty = PROPERTY_TABLES.includes(table) || table === "property_inbox" || table === "property_access" || table === "rpc/property_attempt";
+  if (propertyMissing && isProperty) return send(res, 404, { code: "PGRST205", message: "Missing table " + table });
+  if (table === "rpc/property_attempt") {
+    if (!svcOk(req)) return send(res, 401, { code: "42501" });
+    if (req.method !== "POST") return send(res, 405, {});
+    const { p_kind: kind, p_ip: ip_hash, p_user, p_ip_limit, p_user_limit } = await readBody(req);
+    const recent = db.rate_events.filter((e) => e.kind === kind && Date.parse(e.created_at) >= Date.now() - 3600000);
+    const allowed = recent.filter((e) => e.ip_hash === ip_hash && e.user_id == null).length < p_ip_limit
+      && recent.filter((e) => e.user_id === p_user).length < p_user_limit;
+    if (allowed) for (const user_id of [null, p_user]) {
+      db.rate_events.push({ id: randomUUID(), created_at: new Date().toISOString(), ip_hash, kind, user_id });
+    }
+    return send(res, 200, [{ allowed }]);
+  }
   if (mapMissing && ["user_places", "map_features", "public_map_features"].includes(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` });
   if (layoutDown && /^public_site_(placements|orders|places)$/.test(table)) return send(res, 500, { message: "down" });
   if (layoutMissing && /^(public_)?site_(placements|orders)$/.test(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` });
-  if (!isView && !LAYOUT_PK[table] && !["listings", "rate_events", "profiles", "posts", "playground_pages", "playground_comments", "site_photos", "site_places", "contact_requests", "forum_threads", "forum_comments", "forum_votes", "dialect_entries", "user_places", "map_features"].includes(table)) return send(res, 404, { message: "no such table" });
-  if (isView) {
+  if (!isView && !Object.hasOwn(db, table)) return send(res, 404, { message: "no such table" });
+  if (isView && !isProperty) {
     if (![SVC, ANON].includes(key)) return send(res, 401, { message: "Invalid API key" });
   } else if (key !== SVC || (bearer !== "" && bearer !== SVC)) {
     // New-style keys (not JWTs) arrive in the apikey header only; legacy keys also send a matching bearer.
@@ -468,6 +530,32 @@ async function rest(req, res, url) {
           continue;
         }
         out.push(row);
+      } else if (table === "property_usernames") {
+        if (typeof it.username !== "string" || !/^[a-z][a-z0-9_]{2,23}$/.test(it.username)) return send(res, 400, { code: "23514" });
+        if (![...users.values()].some((u) => u.id === it.user_id)) return send(res, 409, { code: "23503" });
+        if (db[table].some((r) => r.user_id === it.user_id || r.username === it.username)) return send(res, 409, { code: "23505" });
+        out.push(it);
+      } else if (table === "private_properties") {
+        const row = { id: randomUUID(), specification: "", details: "", lat: null, lon: null, images: [], revision: 0, created_at: now, ...it };
+        if (![...users.values()].some((u) => u.id === row.owner_id)) return send(res, 409, { code: "23503" });
+        if (validProperty(row)) return send(res, 400, { code: "23514" });
+        if ([...db[table], ...out].filter((r) => r.owner_id === row.owner_id).length >= 20) return send(res, 400, { code: "23514", message: "too_many" });
+        out.push(row);
+      } else if (table === "property_shares") {
+        const row = propertyById(it.property_id);
+        if (!row || !username(it.recipient_id)) return send(res, 409, { code: "23503" });
+        const grants = [...db[table], ...out].filter((s) => s.property_id === row.id);
+        if (grants.length >= 20) return send(res, 400, { code: "23514", message: "too_many_shares" });
+        if ([...db[table], ...out].filter((s) => s.recipient_id === it.recipient_id).length >= 100) return send(res, 400, { code: "23514", message: "share_failed" });
+        if (grants.some((s) => s.recipient_id === it.recipient_id)) {
+          if (prefer.includes("resolution=ignore-duplicates")) continue;
+          return send(res, 409, { code: "23505" });
+        }
+        out.push(it);
+      } else if (table === "property_cleanup") {
+        if (!/^[0-9a-f-]{36}\/[a-z0-9]{10,16}\.(jpg|webp)$/.test(it.path)) return send(res, 400, { code: "23514" });
+        if (db.property_cleanup.some((q) => q.path === it.path)) return send(res, 409, { code: "23505" });
+        out.push({ created_at: now, ...it });
       } else if (table === "listings") {
         const row = {
           id: randomUUID(), board: "market", status: "approved", renewals: 0, images: [], contact_public: false, created_at: now, updated_at: now,
@@ -598,12 +686,27 @@ async function rest(req, res, url) {
     const hit = db[table].filter((r) => matches(r, filters));
     for (const r of hit) {
       const merged = { ...r, ...body };
+      if (table === "private_properties") {
+        if (validProperty(merged)) return send(res, 400, { code: "23514" });
+        for (const name of merged.images) {
+          if (r.images.includes(name)) continue;
+          const reserved = db.property_cleanup.some((q) => q.path === r.id + "/" + name && Date.parse(q.created_at) > Date.now() - 600000);
+          if (!reserved) return send(res, 400, { code: "23514", message: "missing upload" });
+        }
+      }
       const bad = table === "listings" ? validListing(merged) : table === "profiles" ? validProfile(merged) : table === "posts" ? validPost(merged) : table === "playground_pages" ? validPage(merged) : table === "playground_comments" ? validComment(merged) : table === "site_photos" ? validSitePhoto(merged) : table === "site_places" ? validSitePlace(merged) : table === "contact_requests" ? validContact(merged) : table === "forum_threads" ? validForumThread(merged) : table === "forum_comments" ? validForumComment(merged) : table === "dialect_entries" ? validDialect(merged) : table === "user_places" ? validUserPlace(merged) : table === "map_features" ? validMapFeature(merged) : null;
       if (bad) return send(res, 400, { code: "23514", message: "check violation: " + bad });
     }
     for (const r of hit) {
       const old = { ...r };
       Object.assign(r, body);
+      if (isProperty) {
+        if (table === "private_properties") {
+          r.revision = old.revision + 1;
+          syncPropertyFiles(old, r.images);
+        }
+        continue;
+      }
       if (!LAYOUT_PK[table] && table !== "rate_events" && table !== "playground_comments" && table !== "site_photos" && table !== "forum_comments" && table !== "forum_votes") touchOnUpdate(table, old, r);
     }
     if (prefer.includes("return=representation")) return send(res, 200, hit);
@@ -614,6 +717,7 @@ async function rest(req, res, url) {
   if (req.method === "DELETE") {
     const hit = db[table].filter((r) => matches(r, filters));
     db[table] = db[table].filter((r) => !hit.includes(r));
+    if (table === "private_properties") cascadeProperties(hit);
     if (table === "forum_threads") db.forum_comments = db.forum_comments.filter((c) => !hit.some((t) => t.id === c.thread_id)); // on delete cascade
     if (table === "playground_pages") db.playground_comments = db.playground_comments.filter((c) => !hit.some((p) => p.id === c.page_id)); // on delete cascade
     if (prefer.includes("return=representation")) return send(res, 200, hit);
@@ -656,7 +760,30 @@ function parseMultipart(buf, contentType) {
 
 async function storageRoute(req, res, url) {
   const rel = url.pathname.slice("/storage/v1".length);
+  if (propertyStorageDown && /^\/object\/(authenticated\/)?property-images(?:\/|$)/.test(rel)) {
+    return storErr(res, 503, "Storage unavailable");
+  }
   let m;
+  if ((m = /^\/object\/(authenticated\/)?property-images\/(.+)$/.exec(rel))) {
+    if (!svcOk(req)) return storErr(res, 401, "Unauthorized");
+    const bucket = BUCKETS["property-images"];
+    const path = decodeURIComponent(m[2]);
+    if (req.method === "POST" && !m[1]) {
+      const buf = await readRaw(req);
+      const type = req.headers["content-type"];
+      if (buf.length > bucket.limit) return storErr(res, 413, "Too large");
+      if (!MIMES.includes(type)) return storErr(res, 415, "Invalid type");
+      if (bucket.store.has(path)) return storErr(res, 409, "Already exists");
+      bucket.store.set(path, { buf, type, at: Date.now() });
+      return send(res, 200, { Key: `property-images/${path}` });
+    }
+    if (req.method === "GET" && m[1]) {
+      const obj = bucket.store.get(path);
+      if (!obj) return storErr(res, 404, "Object not found");
+      res.writeHead(200, { "Content-Type": obj.type, "Cache-Control": "private, no-store", ...cors });
+      return res.end(obj.buf);
+    }
+  }
   if ((m = /^\/object\/upload\/sign\/([^/]+)\/(.+)$/.exec(rel))) {
     const bucket = BUCKETS[m[1]];
     if (!bucket) return storErr(res, 404, "Bucket not found");
@@ -893,6 +1020,18 @@ function seed() {
     }
     i++;
   }
+  // My Property has its own records and files, unrelated to public property ads.
+  if (!username(who.maryam) && !username(who.reza)) {
+    db.property_usernames.push({ user_id: who.maryam, username: "maryam_soh" }, { user_id: who.reza, username: "reza_soh" });
+    const id = randomUUID(), name = rid() + ".jpg";
+    const buf = readFileSync(join(ROOT, "public/photos/soh-panorama.jpg"));
+    BUCKETS["property-images"].store.set(`${id}/${name}`, { buf, type: "image/jpeg", at: Date.now() });
+    db.private_properties.push({
+      id, owner_id: who.maryam, title: "باغ گردو", specification: "۸۰۰ متر مربع", details: "درخت‌های گردو و سیب کنار جوی آب",
+      lat: 33.439, lon: 51.452, images: [name], revision: 0, created_at: new Date().toISOString(),
+    });
+    db.property_shares.push({ property_id: id, recipient_id: who.reza });
+  }
   const add = (o, n, owner) => {
     const id = randomUUID();
     const images = [];
@@ -950,6 +1089,8 @@ function admin(req, res, url) {
   const flag = (v) => v === "1" || v === "true";
   if (p === "/__admin/dump") {
     return send(res, 200, {
+      ...Object.fromEntries(PROPERTY_TABLES.map((name) => [name, db[name]])),
+      property_images: [...BUCKETS["property-images"].store.keys()],
       listings: db.listings, rate_events: db.rate_events, profiles: db.profiles, posts: db.posts, playground_pages: db.playground_pages, playground_comments: db.playground_comments, site_photos: db.site_photos, site_places: db.site_places, site_placements: db.site_placements, site_orders: db.site_orders, contact_requests: db.contact_requests, resend_mail: resendMail, forum_threads: db.forum_threads, forum_comments: db.forum_comments, forum_votes: db.forum_votes, dialect_entries: db.dialect_entries, user_places: db.user_places, map_features: db.map_features,
       users: [...users.values()].map((u) => ({ id: u.id, email: u.email, has_password: !!u.password, confirmed: u.confirmed })),
       otp: otpLog, mails, confirm_email: authState.confirm,
@@ -964,6 +1105,9 @@ function admin(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === "/__admin/reset") {
+    propertyMissing = false;
+    propertyStorageDown = false;
+    for (const name of PROPERTY_TABLES) db[name].length = 0;
     db.listings.length = 0; db.rate_events.length = 0; db.profiles.length = 0; db.posts.length = 0; db.playground_pages.length = 0; db.playground_comments.length = 0; db.site_photos.length = 0; db.site_places.length = 0; db.contact_requests.length = 0; db.forum_threads.length = 0; db.forum_comments.length = 0; db.forum_votes.length = 0; db.dialect_entries.length = 0; db.user_places.length = 0; db.map_features.length = 0; mapMissing = false; bookMissing = false; placementsMissing = false; layoutMissing = false; layoutDown = false; db.site_placements.length = 0; db.site_orders.length = 0; resendMail.length = 0; resendState.fail = null; otpLog.length = 0; mails.length = 0; users.clear(); tokens.clear(); readTokens.clear();
     for (const b of Object.values(BUCKETS)) b.store.clear();
     authState.fail = null;
@@ -971,6 +1115,26 @@ function admin(req, res, url) {
   }
   if (p === "/__admin/resend-fail") { resendState.fail = sp.get("status") ? Number(sp.get("status")) : null; return send(res, 200, { ok: true, fail: resendState.fail }); } // every mail send answers this status (or ok again)
   if (p === "/__admin/map-missing") { mapMissing = flag(sp.get("on")); return send(res, 200, { ok: true, missing: mapMissing }); } // as before migration 019
+  if (p === "/__admin/property-missing") { propertyMissing = flag(sp.get("on")); return send(res, 200, { ok: true, missing: propertyMissing }); }
+  if (p === "/__admin/property-storage-down") {
+    propertyStorageDown = flag(sp.get("on"));
+    return send(res, 200, { ok: true });
+  }
+  if (p === "/__admin/age-property-cleanup") {
+    for (const q of db.property_cleanup) q.created_at = new Date(Date.now() - DAY).toISOString();
+    return send(res, 200, { ok: true });
+  }
+  if (p === "/__admin/delete-user") { // simulate the Auth cascades used by My Property
+    const u = users.get(normEmail(sp.get("email")));
+    if (!u) return send(res, 404, { error: "no user" });
+    users.delete(u.email);
+    cascadeProperties(db.private_properties.filter((r) => r.owner_id === u.id));
+    db.private_properties = db.private_properties.filter((r) => r.owner_id !== u.id);
+    db.property_shares = db.property_shares.filter((s) => s.recipient_id !== u.id);
+    db.property_usernames = db.property_usernames.filter((r) => r.user_id !== u.id);
+    db.profiles = db.profiles.filter((r) => r.user_id !== u.id);
+    return send(res, 200, { ok: true });
+  }
   if (p === "/__admin/placements-missing") { placementsMissing = flag(sp.get("on")); if (placementsMissing) for (const r of db.site_photos) { delete r.also_in; delete r.hidden_in; } else for (const r of db.site_photos) { r.also_in ??= []; r.hidden_in ??= []; } return send(res, 200, { ok: true, missing: placementsMissing }); } // as before migration 021
   if (p === "/__admin/layout-missing") { layoutMissing = flag(sp.get("on")); return send(res, 200, { ok: true, missing: layoutMissing }); } // as before the layout tables of migration 021
   if (p === "/__admin/layout-down") { layoutDown = flag(sp.get("on")); return send(res, 200, { ok: true, down: layoutDown }); } // Supabase failing for the layout reads
@@ -1050,4 +1214,4 @@ http
       return send(res, 500, { message: String(e) });
     }
   })
-  .listen(PORT, () => console.log(`mock supabase on :${PORT}${process.env.MOCK_SEED ? `  (seeded; demo logins: *.demo@example.com / ${DEMO_PASSWORD})` : ""}`));
+  .listen(PORT, "127.0.0.1", () => console.log(`mock supabase on :${PORT}${process.env.MOCK_SEED ? `  (seeded; demo logins: *.demo@example.com / ${DEMO_PASSWORD})` : ""}`));

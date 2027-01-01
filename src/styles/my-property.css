@@ -1,0 +1,58 @@
+/* Account shortcut and username forms also appear on the profile page. */
+.mp-profile, .mp-inline, .mp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.mp-profile { padding-block-end: 20px; border-block-end: 1px solid var(--line); }
+.mp-profile .mp-choose[open] { flex-basis: 100%; }
+.mp-choose summary { min-block-size: 44px; padding-block: 10px; cursor: pointer; font-size: 15px; font-weight: 600; }
+.mp-choose[open] summary { margin-block-end: 8px; }
+.mp-inline { gap: 8px; }
+.mp-inline .input { flex: 1 1 175px; min-inline-size: 0; }
+.mp-inline .btn { flex: 1 1 auto; }
+.mp-name { color: var(--accent-text); font-weight: 700; user-select: all; overflow-wrap: anywhere; }
+
+.mp-page { padding-block: clamp(28px, 5vw, 56px); }
+.mp-book { overflow-wrap: anywhere; }
+.mp-book:focus { outline: none; }
+.mp-book h2 { font-size: clamp(23px, 3vw, 30px); }
+.mp-book h3 { font-size: 20px; }
+.mp-book .mk-panel { padding: clamp(16px, 4vw, 32px); }
+.mp-book .btn { padding-inline: 16px; }
+.mp-bar > h2 { min-inline-size: 0; }
+.mp-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.mp-section + .mp-section { margin-block-start: 12px; padding-block-start: 24px; border-block-start: 1px solid var(--line); }
+.mp-empty { padding: 20px; font-size: 16px; background: var(--mist); color: var(--muted); }
+.mp-list { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--line); }
+.mp-list li { border-block-end: 1px solid var(--line); }
+.mp-row {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  inline-size: 100%;
+  gap: 12px;
+  cursor: pointer;
+  padding: 16px 8px;
+  color: var(--accent-text);
+}
+.mp-row:hover { background: var(--mist); }
+.mp-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; background: var(--panel); color: var(--turq); }
+.mp-summary { flex: 1; display: grid; min-inline-size: 0; color: var(--muted); font-size: 14px; }
+.mp-summary strong { color: var(--ink); font-size: 18px; line-height: 1.4; }
+.mp-summary bdi { justify-self: start; }
+.mp-count, .mp-refresh, .mp-link { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
+.mp-count { color: var(--muted); }
+.mp-refresh, .mp-link { min-block-size: 44px; font-weight: 600; color: var(--accent-text); cursor: pointer; }
+.mp-refresh:hover, .mp-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mp-back { align-self: flex-start; cursor: pointer; }
+.mp-back svg { rotate: 180deg; }
+.mp-note p { white-space: pre-wrap; margin-block-start: 6px; }
+.mp-spec { min-block-size: 72px; }
+.mp-notice { color: var(--accent-text); font-size: 15px; }
+@media (max-width: 419px) {
+  .mp-inline .btn { flex-basis: 100%; }
+  .mp-row { padding-inline: 0; gap: 8px; }
+}

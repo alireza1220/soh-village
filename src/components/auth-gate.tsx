@@ -15,6 +15,8 @@ const T = {
   forum: { fa: "برای شروع گفت‌وگو، نظر دادن یا رأی دادن باید وارد شوید یا حساب بسازید. خواندن انجمن نیازی به ورود ندارد.", en: "To start a conversation, comment or vote, log in or create an account. Reading the forum needs no login." },
   dialect: { fa: "برای افزودن واژه یا جمله باید وارد شوید یا حساب بسازید. خواندن واژه‌ها نیازی به ورود ندارد.", en: "To add a word or sentence, log in or create an account. Reading needs no login." },
   my: { fa: "برای دیدن آگهی‌هایتان وارد شوید یا حساب بسازید.", en: "Log in or create an account to see your ads." },
+  property: { fa: "برای دیدن ملک‌هایتان وارد شوید یا حساب بسازید.", en: "Log in or create an account to see your properties." },
+  propertyOff: { fa: "این بخش هنوز فعال نیست.", en: "My property is not available yet." },
   login: { fa: "ورود", en: "Log in" },
   signup: { fa: "ساخت حساب جدید", en: "Create an account" },
   stepTitle: { fa: "یک قدم دیگر: مشخصات و نشانی", en: "One more step: your details and address" },
@@ -25,10 +27,10 @@ const T = {
 };
 
 /** Wraps anything that needs a login (and, by default, a finished profile). Reading pages never use it. */
-export function AuthGate({ lang, reason, next, requireProfile = true, children }: { lang: Locale; reason: "post" | "my" | "forum" | "dialect"; next?: string; requireProfile?: boolean; children: ReactNode }) {
+export function AuthGate({ lang, reason, next, requireProfile = true, children }: { lang: Locale; reason: "post" | "my" | "forum" | "dialect" | "property"; next?: string; requireProfile?: boolean; children: ReactNode }) {
   const { session, ready } = useSession();
   const prof = useProfile();
-  if (!publicSupabase()) return <p className="notice" role="status">{T.off[lang]}</p>;
+  if (!publicSupabase()) return <p className="notice" role="status">{(reason === "property" ? T.propertyOff : T.off)[lang]}</p>;
   if (!ready) return <p className="gate-quiet" role="status" aria-live="polite">{T.wait[lang]}</p>;
   if (!session) {
     return (
