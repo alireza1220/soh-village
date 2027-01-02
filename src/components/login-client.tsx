@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import "@/styles/market.css";
 import "@/styles/account.css";
 import type { L, Locale } from "@/lib/i18n";
-import { consumeAuthRedirect, sendMagicLink, sendPasswordReset, signInWithPassword, signOut, signUp } from "@/lib/auth";
+import { consumeAuthRedirect, sendMagicLink, sendPasswordReset, signInWithPassword, signOut } from "@/lib/auth";
 import { publicSupabase } from "@/lib/supabase";
 import { useSession } from "@/components/use-session";
 import { errorText } from "@/lib/api-errors";
-import { looksLikeEmail, passwordProblem } from "@/lib/profile";
+import { looksLikeEmail } from "@/lib/profile";
 import { canResumePage, isDialectContribution, peekNext, rememberEmailNext, rememberNext, safeNext, takeEmailNext } from "@/lib/return-to";
 import { afterLoginHref, useNextParam, useProfile } from "@/lib/use-profile";
 import { PasswordField } from "@/components/password-field";
@@ -27,7 +27,6 @@ const T = {
   forgot: { fa: "فراموشی رمز", en: "Forgot password" },
   email: { fa: "ایمیل", en: "Email" },
   password: { fa: "رمز عبور", en: "Password" },
-  newPassword: { fa: "یک رمز عبور انتخاب کنید", en: "Choose a password" },
   busy: { fa: "کمی صبر کنید...", en: "One moment..." },
   doLogin: { fa: "ورود", en: "Log in" },
   doSignup: { fa: "ساخت حساب", en: "Create account" },
@@ -40,8 +39,6 @@ const T = {
   haveAccount: { fa: "حساب دارید؟ وارد شوید", en: "Have an account? Log in" },
   back: { fa: "بازگشت به ورود", en: "Back to log in" },
   checkTitle: { fa: "ایمیل‌تان را نگاه کنید", en: "Check your email" },
-  confirmA: { fa: "یک لینک تأیید به", en: "We sent a confirmation link to" },
-  confirmB: { fa: "فرستادیم. روی لینک بزنید، بعد برگردید و وارد شوید.", en: ". Tap it, then come back and log in." },
   linkA: { fa: "لینک ورود را به", en: "A login link is on its way to" },
   linkB: { fa: "فرستادیم. ایمیل را باز کنید و روی لینک بزنید.", en: ". Open your email and tap the link." },
   forgotSent: { fa: "اگر با این ایمیل حسابی باشد، لینک رمز جدید برایش فرستاده شد.", en: "If this email has an account, we sent it a link to set a new password." },
@@ -63,7 +60,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [sent, setSent] = useState<null | "confirm" | "link" | "forgot">(null);
+  const [sent, setSent] = useState<null | "link" | "forgot">(null);
   const [badField, setBadField] = useState<null | "email" | "password">(null);
   const [pwErr, setPwErr] = useState<string | null>(null);
   const nextParam = useNextParam();
@@ -124,7 +121,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
     setBadField(null);
     setPwErr(null);
     if (code === "bad_email") { setBadField("email"); focusId("login-email"); }
-    if (code === "password_required" || code === "password_short" || code === "password_long") {
+    if (code === "password_required") {
       setPwErr(errorText(code, lang));
       focusId("login-password");
       return setMsg(null);
@@ -149,21 +146,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
       if (!r.ok) return fail(r.error);
       setPassword("");
       setArrived(true);
-    } else if (view === "signup") {
-      const p = passwordProblem(password);
-      if (p) return fail(p);
-      setBusy(true);
-      const r = await signUp(mail, password, `${origin}/${lang}/login`);
-      setBusy(false);
-      if (!r.ok) return fail(r.error);
-      setPassword("");
-      if (r.session) setArrived(true);
-      else {
-        rememberEmailNext(lang, "login", nextParam);
-        focusHeading.current = true;
-        setSent("confirm");
-      }
-    } else if (view === "link") {
+    } else if (view === "signup" || view === "link") {
       setBusy(true);
       const r = await sendMagicLink(mail, `${origin}/${lang}/login`);
       setBusy(false);
@@ -210,7 +193,6 @@ export function LoginClient({ lang }: { lang: Locale }) {
     body = (
       <div className="mk-panel acc-sent">
         <h2 className="acc-title" ref={heading} tabIndex={-1}>{T.checkTitle[lang]}</h2>
-        {sent === "confirm" && mailLine(T.confirmA, T.confirmB)}
         {sent === "link" && mailLine(T.linkA, T.linkB)}
         {sent === "forgot" && <p>{T.forgotSent[lang]}</p>}
         {isDialectContribution(nextParam) && (
@@ -225,7 +207,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
   } else {
     const title = view === "login" ? T.login : view === "signup" ? T.signup : view === "link" ? T.link : T.forgot;
     const submitLabel = view === "login" ? T.doLogin : view === "signup" ? T.doSignup : view === "link" ? T.doLink : T.doForgot;
-    const usePassword = view === "login" || view === "signup";
+    const usePassword = view === "login";
     body = (
       <>
         {view !== "forgot" && (
@@ -241,7 +223,7 @@ export function LoginClient({ lang }: { lang: Locale }) {
         )}
         <form className="mk-panel" onSubmit={submit} noValidate aria-labelledby="acc-form-title">
           <h2 className="acc-title" id="acc-form-title" ref={heading} tabIndex={-1}>{title[lang]}</h2>
-          {view === "link" && <p className="acc-sub">{T.linkSub[lang]}</p>}
+          {(view === "signup" || view === "link") && <p className="acc-sub">{T.linkSub[lang]}</p>}
           {view === "forgot" && <p className="acc-sub">{T.forgotSub[lang]}</p>}
           <div className="field">
             <label className="label" htmlFor="login-email">{T.email[lang]}</label>
@@ -250,12 +232,11 @@ export function LoginClient({ lang }: { lang: Locale }) {
           {usePassword && (
             <PasswordField
               id="login-password"
-              label={view === "signup" ? T.newPassword[lang] : T.password[lang]}
+              label={T.password[lang]}
               value={password}
               onChange={setPassword}
               lang={lang}
-              autoComplete={view === "signup" ? "new-password" : "current-password"}
-              strength={view === "signup"}
+              autoComplete="current-password"
               error={pwErr}
             />
           )}

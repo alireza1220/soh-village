@@ -718,3 +718,33 @@ begin
     execute format('alter table public.%I add constraint %I check (%s)', r.t, r.t || '_' || r.col || '_len', r.expr);
   end loop;
 end $$;
+
+-- ===== Migration 028 (same SQL as database/migrations/028-clear-unconfirmed-password.sql): passwords set by a stranger =====
+-- A password chosen before the address was confirmed does not survive the confirmation, and an account whose address changes
+-- loses its password and open logins. Confirmed accounts, later passwords and accounts confirmed without a mail are not touched.
+-- On an existing site run it AFTER the new site code is deployed. Keep "Confirm email" ON. Why, in full: see the migration file.
+create or replace function public.soh_clear_unconfirmed_password() returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.encrypted_password := null;
+  return new;
+end $$;
+revoke all on function public.soh_clear_unconfirmed_password() from public, anon, authenticated;
+
+-- "create or replace" so a second run works: dropping a trigger needs ownership of the managed Auth table.
+create or replace trigger soh_clear_unconfirmed_password before update of email_confirmed_at on auth.users
+  for each row
+  when (old.email_confirmed_at is null and new.email_confirmed_at is not null and old.confirmation_sent_at is not null)
+  execute function public.soh_clear_unconfirmed_password();
+
+create or replace function public.soh_drop_access_on_email_change() returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.encrypted_password := null;
+  delete from auth.sessions where user_id = new.id;
+  return new;
+end $$;
+revoke all on function public.soh_drop_access_on_email_change() from public, anon, authenticated;
+
+create or replace trigger soh_drop_access_on_email_change before update of email on auth.users
+  for each row
+  when (old.email is distinct from new.email)
+  execute function public.soh_drop_access_on_email_change();

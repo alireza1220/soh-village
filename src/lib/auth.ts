@@ -129,23 +129,6 @@ export function clearRecoveryFlag() {
 
 // ---------------- sign up / in ----------------
 
-/** Confirm email OFF: Supabase returns a session. Confirm email ON: no session, the person must open the mail first. */
-export async function signUp(email: string, password: string, redirectTo: string): Promise<{ ok: true; session: Session | null } | AuthFail> {
-  const r = await authFetch(`/auth/v1/signup?redirect_to=${encodeURIComponent(redirectTo)}`, { method: "POST", body: { email, password } });
-  if (r === "network" || r === "not_configured") return { ok: false, error: r };
-  if (r.status >= 200 && r.status < 300) {
-    const session = sessionFrom(r.data);
-    if (session) {
-      save(session);
-      notify();
-      return { ok: true, session };
-    }
-    // A repeat signup with Confirm email ON looks the same on purpose (identities: []): the UI cannot tell and says the same thing.
-    return { ok: true, session: null };
-  }
-  return { ok: false, error: mapAuthError(r.status, r.data, "generic") };
-}
-
 export async function signInWithPassword(email: string, password: string): Promise<{ ok: true; session: Session } | AuthFail> {
   const r = await authFetch("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } });
   if (r === "network" || r === "not_configured") return { ok: false, error: r };
@@ -161,6 +144,8 @@ export async function signInWithPassword(email: string, password: string): Promi
   return { ok: false, error: mapAuthError(r.status, r.data, r.status === 400 || r.status === 401 ? "wrong_credentials" : "generic") };
 }
 
+/** The e-mail link, which is also how an account is created: no password is taken before the address is proved (anyone could type
+ * someone else's). A password is set later on the profile page. */
 export async function sendMagicLink(email: string, redirectTo: string): Promise<{ ok: boolean; error?: AuthErrorCode }> {
   const r = await authFetch(`/auth/v1/otp?redirect_to=${encodeURIComponent(redirectTo)}`, { method: "POST", body: { email, create_user: true } });
   if (r === "network" || r === "not_configured") return { ok: false, error: r };

@@ -4,6 +4,8 @@
 // What it emulates (it is NOT the real database; review the SQL files by hand and try them once in the real SQL Editor):
 //   Auth     signup (Confirm email switchable), token grant_type=password and refresh_token, otp (magic link), recover, user GET/PUT.
 //            Tokens are "tok-<email>" and refresh tokens "ref-<email>", so test code can mint a session for any email without signing up.
+//            A password set before the address was confirmed is dropped by a magic-link request and by opening a mailed link (/__admin/link
+//            or /__admin/confirm): the server does the first and, with migration 028, the sign-up confirmation link does too.
 //   REST     tables listings, profiles (with role), posts, dialect_entries (+ view public_dialect_entries), user_places, map_features (+ view public_map_features), rate_events (service key only; the anon key gets 401) and the views public_listings + public_posts (anon allowed).
 //            Filters: eq neq gt gte lt lte in is like ilike and or=(...); order, limit, offset, Range, Prefer count=exact / return=representation.
 //            Unknown columns are refused like PostgREST does. Check constraints and the owner_id insert trigger are emulated.
@@ -880,6 +882,13 @@ const addUser = (email, password = null, confirmed = true) => {
   u.confirmed = confirmed;
   return u;
 };
+// Opening a link from a mail confirms the address. A password chosen before that does not survive (anyone can sign up with your address):
+// the server drops it itself for login and reset links, migration 028 for sign-up confirmation links.
+const confirmByMail = (u) => {
+  if (!u.confirmed) u.password = null;
+  u.confirmed = true;
+  return u;
+};
 // Any "tok-<email>" token is valid and implies the user exists (so profiles can reference it).
 // A JWT-shaped token "h.<base64url {sub,email}>.s" is valid too: it is what the real e-mail links put in the address (/__admin/link below),
 // and the browser reads the user id and e-mail out of it.
@@ -930,9 +939,12 @@ async function auth(req, res, url) {
     const email = normEmail(body?.email);
     if (!EMAIL_RE.test(email)) return authErr(res, 400, "validation_failed", "Unable to validate email address: invalid format");
     if (!users.has(email) && body.create_user === false) return authErr(res, 422, "otp_disabled", "Signups not allowed for otp");
-    if (!users.has(email)) addUser(email, null, true);
+    // With "Confirm email" ON a new address stays unconfirmed until its mail is opened. For an unconfirmed address the server drops the
+    // password (whoever set it has not proved the address) and mails the sign-up confirmation instead of a login link.
+    const u = users.get(email) ?? addUser(email, null, !authState.confirm);
+    if (!u.confirmed) u.password = null;
     otpLog.push({ email, redirect_to: url.searchParams.get("redirect_to"), create_user: body.create_user, at: Date.now() });
-    mails.push({ kind: "magiclink", email, redirect_to: url.searchParams.get("redirect_to"), at: Date.now() });
+    mails.push({ kind: u.confirmed ? "magiclink" : "signup", email, redirect_to: url.searchParams.get("redirect_to"), at: Date.now() });
     return send(res, 200, {});
   }
   if (p === "/auth/v1/recover" && req.method === "POST") {
@@ -1150,10 +1162,10 @@ function admin(req, res, url) {
   }
   if (p === "/__admin/link") { // email, type (recovery|magiclink|signup): the address fragment an e-mail link lands on (JWT-shaped token, like the real thing)
     const email = normEmail(sp.get("email"));
-    addUser(email, null, true);
+    confirmByMail(users.get(email) ?? addUser(email, null, true));
     return send(res, 200, { hash: `#access_token=${jwtLike(email)}&refresh_token=ref-${email}&expires_in=3600&token_type=bearer&type=${sp.get("type") || "magiclink"}` });
   }
-  if (p === "/__admin/confirm") { const u = users.get(normEmail(sp.get("email"))); if (!u) return send(res, 404, { error: "no user" }); u.confirmed = true; return send(res, 200, { ok: true }); }
+  if (p === "/__admin/confirm") { const u = users.get(normEmail(sp.get("email"))); if (!u) return send(res, 404, { error: "no user" }); confirmByMail(u); return send(res, 200, { ok: true }); } // the confirmation link is opened
   if (p === "/__admin/mkprofile") { // email, first, family, phone, avatar (file name), show (1|0), role (user|admin), address (default "Test Street 1, Test Town"; "none" = no address), verified (1|0): replaces any profile of that user
     const u = addUser(normEmail(sp.get("email")), null, true);
     db.profiles = db.profiles.filter((x) => x.user_id !== u.id);

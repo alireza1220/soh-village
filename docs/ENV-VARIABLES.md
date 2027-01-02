@@ -31,7 +31,7 @@ Not environment variables, but settings you must make elsewhere (details in sect
 | Setting | Where | Needed for |
 |---|---|---|
 | Site URL and redirect URLs (four exact addresses) | Supabase → Authentication → URL Configuration | Login, sign-up confirmation, password reset |
-| Email provider on, minimum password length 8, Confirm email on/off, custom SMTP, email templates | Supabase → Authentication | Password and email-link login that actually works and sends mail |
+| Email provider on, minimum password length 8, Confirm email on, custom SMTP, email templates | Supabase → Authentication | Password and email-link login that actually works and sends mail |
 | Database tables (run `database/migrations/005-accounts-boards.sql`, or `database/supabase-listings.sql` on a new project) | Supabase → SQL Editor | Everything that stores listings, profiles and avatars |
 | Domain `soh-village.site` and its DNS records | Vercel → Settings → Domains, and your domain registrar | The live address |
 | GitHub | Nothing to set (see section 5) | |
@@ -98,7 +98,7 @@ Open https://supabase.com/dashboard → project **soh-village** for all of these
 | Site URL | **Authentication** → **URL Configuration** → **Site URL** → type the address → **Save changes**. | `https://soh-village.site` |
 | Redirect URLs | Same page → **Redirect URLs** → **Add URL** for each → **Save**. | `https://soh-village.site/fa/login`, `https://soh-village.site/en/login`, `https://soh-village.site/fa/reset-password` and `https://soh-village.site/en/reset-password`. If you also serve `www`, add the same four with `https://www.`. No query strings. Do not add a bare `*.vercel.app` wildcard. For a preview deployment add its exact address from Vercel, only while you test it. |
 | Email sign-in on, password length | **Authentication** → **Sign In / Providers** (older: **Providers**) → **Email** → switch **Enable Email provider** on. Keep **Allow new users to sign up** on. Set **Minimum password length** to `8` (the site's form also requires 8). | On, 8 |
-| Confirm email | Same page → **Confirm email**. ON = people must click a mail before their first password login (needs working custom SMTP); OFF = the account works at once. See the trade-off in `docs/LOGIN-SETUP.md`, section 3. | ON once custom SMTP works; OFF until then |
+| Confirm email | Same page → **Confirm email** → on. Creating an account sends a link, so visitors need working custom SMTP (next row). Do not turn it off: anyone could register another person's address. Then, **after the new site code is deployed** (not before), **SQL Editor** → run `database/migrations/028-clear-unconfirmed-password.sql`, so a password a stranger set for someone else's address does not survive (a new project that ran `database/supabase-listings.sql` already has it). See `docs/LOGIN-SETUP.md`, section 3. | ON, always |
 | Real email sending (custom SMTP) | **Authentication** → **Emails** (older: **Settings**) → **SMTP Settings** → switch **Enable Custom SMTP** on → fill **Sender email**, **Sender name**, **Host**, **Port number**, **Username**, **Password** → **Save**. Without this Supabase's built-in sender is rate-limited to a handful of emails an hour and is not meant for real use. | Values come from your mail provider: see the next table |
 | Email templates | **Authentication** → **Emails** → **Templates** → **Confirm signup**, **Magic Link** and **Reset Password** → paste the Persian and English text from `docs/LOGIN-SETUP.md` (section 6) → **Save**. | Text from the docs |
 | Database password | Only for direct database tools; the website does not use it. It was chosen when you created the project. To reset: **Project Settings** → **Database** → **Reset database password**. Store it in a password manager. | Never in the repo or Vercel |
@@ -122,7 +122,7 @@ Open https://supabase.com/dashboard → project **soh-village** for all of these
 
 ## 6. Check that everything is connected
 1. Vercel → **Deployments**: the latest row says **Ready**.
-2. Open `https://soh-village.site/en/market`: you can read everything, and the form asks you to log in first. Create an account (email + password), fill the profile (name, family name, mobile), then post a test ad.
+2. Open `https://soh-village.site/en/market`: you can read everything, and the form asks you to log in first. Create an account (email only, then open the link in the mail), fill the profile (name, family name, mobile), then post a test ad.
 3. Supabase → **Table Editor** → `listings`: one new row with `status = approved`, `approved_at` and `expires_at` set, and your `owner_id`; `profiles`: your row. Nothing readable about a manage code exists any more.
 4. Reload the market page: the ad is already there (with the "Not verified by admin" ribbon unless your profile is verified). Its contact is shown only if you ticked permission on that ad.
 5. Open `/en/my` (also reachable as `/en/manage`): the ad is listed and edit, renew and delete work.
@@ -140,7 +140,7 @@ Open https://supabase.com/dashboard → project **soh-village** for all of these
 | `Invalid API key` in the browser console | A different project's key, or a stray space copied with it | Re-copy from the same project; paste without spaces |
 | `/api/keepalive` returns 401 | `CRON_SECRET` not set for Production | Set it (row 6) and redeploy |
 | Login, confirmation or reset email never arrives | Built-in sender limit or no custom SMTP | Section 4, custom SMTP |
-| Password login says "email not confirmed" | Confirm email is ON and the person never clicked the mail | Fix email delivery, or turn Confirm email OFF until it works |
+| Password login says "email not confirmed" | The person never clicked the confirmation mail | Fix email delivery, then they ask for an email link. Keep Confirm email ON |
 | A short password is accepted or refused unexpectedly | Supabase's minimum length differs from the site's 8 | Authentication → Email → Minimum password length = 8 |
 | Login, confirmation or reset link ends on an error page ("requested path is invalid") | The redirect URL is not in Supabase's list | Section 4, Redirect URLs (all four addresses) |
 | Old manage codes do not work | Manage codes are retired on purpose | The owner logs in; ads posted without an account have no owner and can be edited only in the Table Editor |

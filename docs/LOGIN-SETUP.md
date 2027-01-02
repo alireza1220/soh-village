@@ -3,8 +3,8 @@
 To add anything to the site (a market ad, a job post, a request, a property ad, or a change to a post) a person must **log in first**. Looking at the boards needs no login. This guide sets up the Supabase side of that.
 
 People can log in two ways, both on `/fa/login` and `/en/login`:
-- **Email + password** (sign up, log in, forgot password).
-- **Email link** ("magic link"): no password needed. Someone who logged in by link can set a password later on their profile page.
+- **Email + password** (log in, forgot password).
+- **Email link** ("magic link"): no password needed. This is also how an account is created: **Create account** asks only for the email address. A password can be set later on the profile page.
 
 After the first login the site asks for a small profile: first name, family name, mobile number, **home address** and, if they like, a tiny picture. Until the profile is complete (including phone and address) nobody can post.
 
@@ -16,6 +16,7 @@ Labels in the Supabase dashboard change over time. Where unsure, this guide name
    - Migration 005 **drops** the old `manage_hash` and `poster_name` columns for good. Everyone who posted before keeps their rows; the old manage codes stop working (they are retired).
    - **Before you run it, check the old ads.** Rows posted with a manage code have no owner (`owner_id` is empty), so after the migration their posters can no longer edit, renew or delete them: they stay public until they expire. Count them in the SQL Editor: `select count(*) from public.listings where owner_id is null and status in ('pending','approved');`. If the number matters, export them first (`select id, title, contact_kind, contact_value, status from public.listings where owner_id is null;`, then Download CSV) so you can reach those posters. To take such an ad down, set its `status` to `removed` in the Table Editor. To hand one to a person who now has an account, set its `owner_id` to their user id (Authentication > Users). The manage hash itself is not needed after that, and the drop cannot be undone.
 2. **Then deploy the new site version.** The new code needs the new columns, the `profiles` table and the new view. If the site goes out first, the boards show an error and posting fails until the SQL is run.
+   - **Migration 028 goes the other way round: deploy first, then run it** (section 3). A new project that ran `database/supabase-listings.sql` already has it.
 3. Do sections 1 to 5 below (Auth settings) before you test.
 4. Optional cleanup: delete `MANAGE_CODE_SALT` from Vercel. The site no longer reads it. `IP_HASH_SALT` stays (see `docs/SECRETS.md`).
 
@@ -29,19 +30,25 @@ Authentication, Sign In / Providers, Email: **Minimum password length = 8**. Lea
 
 Optional but recommended: turn on **Prevent use of leaked passwords** if your plan offers it.
 
-## 3. "Confirm email": ON or OFF (a real trade-off)
-Authentication, Sign In / Providers, Email, **Confirm email**.
+## 3. "Confirm email": keep it ON
+Authentication, Sign In / Providers, Email, **Confirm email**: **ON**.
 
-| Setting | What happens when someone creates an account | Good | Bad |
-|---|---|---|---|
-| **ON** | Supabase emails a confirmation link. The person cannot log in with the password until they click it. The site shows "check your email to confirm, then log in". | Nobody can register with someone else's address. | Needs working email. With **Supabase's built-in sender** (a few emails per hour, often in spam) confirmation mails are **unreliable**: people get stuck. |
-| **OFF** | The account works at once. The person returns to the originating page or continues to profile setup if needed to post an ad. | Simple, works without email. | Anyone can register with any address, including one that is not theirs (they just cannot read mail sent there). The email link login is unaffected: it still proves the address. |
+**Create account** sends a link to the address; opening it proves the address and logs the person in. So **sign-up needs working email**: set up custom SMTP (section 5) before real visitors arrive, because Supabase's built-in sender allows only a few mails per hour.
 
-Recommendation:
-- **With custom SMTP (section 5): keep Confirm email ON.**
-- **Before custom SMTP works: turn it OFF** so sign-up is not blocked, and turn it ON once real email delivery is tested. Ads go live at once (no approval step), so a fake address can publish an ad; the ribbon "Not verified by admin" tells readers it was not checked, and you can take it down afterwards.
+**Do not turn it OFF**, not even while email is still being set up. Supabase would then accept a sign-up for any address with no proof, so a stranger could register someone else's address with a password of their own and keep it.
 
-The site handles both settings without any code change. With ON, signing up again with an address that already exists looks the same as a first sign-up ("check your email"): that is Supabase hiding which addresses have accounts, on purpose.
+The site shows the same "check your email" message whether or not the address already has an account.
+
+### Migration 028: a stranger's password does not survive
+
+The site no longer sends a password at sign-up, but Supabase's sign-up endpoint is public: anyone holding the site's public key can register another person's address with their own password before that person does. Email login links and "forgot password" drop such a password; the sign-up confirmation link does not. The same endpoint also lets someone move their own account to your address, keeping their password. `database/migrations/028-clear-unconfirmed-password.sql` closes both with two triggers on `auth.users`. The site offers no email change; if you change a member's address in the dashboard, they are logged out and use an email link or **Forgot password**.
+
+Order:
+1. **Deploy the site code first.** The old "Create account" form asks for a password, which the trigger would silently throw away.
+2. **Then** run the file in the SQL Editor (safe to run again).
+3. Check: `select tgname from pg_trigger where tgname in ('soh_clear_unconfirmed_password', 'soh_drop_access_on_email_change');` returns two rows.
+
+Running it wipes nothing. Accounts that are **already confirmed keep their password**, so look through Authentication > Users once (especially any made while Confirm email was OFF); anyone who doubts their account uses **Forgot password**. One kind of person notices the change: someone who chose a password before it and has not opened the confirmation mail yet. The link still logs them in, but that password stops working, so they use "forgot password" or an email link. Confirming a waiting sign-up by hand in the dashboard drops its password in the same way.
 
 ## 4. Site URL and Redirect URLs
 Authentication, **URL Configuration**:
@@ -80,6 +87,8 @@ The SMTP password is a secret. It goes only into the Supabase dashboard, never i
 Authentication, Emails, **Templates**. There is one template per type, so each one is a bilingual text. Keep the link variable `{{ .ConfirmationURL }}` unchanged. Three templates matter:
 
 ### 6a. Confirm signup
+This is the mail a new person gets from **Create account** or **Email link**; the link confirms the address and logs them in.
+
 Subject:
 ```
 تأیید ایمیل در وب‌سایت سه | Confirm your email for Soh village
@@ -122,7 +131,7 @@ Body (HTML):
   <p>If you did not request this, ignore this email.</p>
 </div>
 ```
-(New people who use the link are created on first use, so this link also serves as their confirmation. If your dashboard shows a separate "Confirm signup" template, section 6a covers it.)
+(This is for addresses that are already confirmed. A new address gets the "Confirm signup" mail of section 6a instead.)
 
 ### 6c. Reset password
 Subject:
@@ -161,7 +170,7 @@ The site adds its own limits on top for everything that writes: per IP (generous
 Do this on `http://localhost:3000` against a **development** Supabase project, then again on the production domain.
 
 1. Set the environment variables (`docs/SECRETS.md`), run `npm run dev`.
-2. **Sign up**: `/en/login`, "Create account", email + password (8+ characters). With Confirm email ON, open the email and click the link (you land on `/en/login`), then log in. With it OFF you go straight on.
+2. **Sign up**: `/en/login`, "Create account", email only. Open the email and click the link: you land on `/en/login`, logged in.
 3. **Profile**: you are sent to `/en/profile`. Fill first name, family name, mobile (try `0912 123 4567`, `+98 912 123 4567` and Persian digits: all save as `09121234567`). Pick a picture: it is cropped, shrunk to 96x96 and uploaded; the file is under 12 KB. Save. You continue to where you wanted to go (or My ads).
 4. **Post**: open `/en/market`, `/en/careers`, `/en/needs` or `/en/property`, fill the form, send. It is live at once and appears in "My ads". In Supabase, Table Editor, `listings`: one new row with `status = approved`, a 30-day `expires_at` and your `owner_id`.
 5. **Check**: reload the board: the ad is already there (with the "Not verified by admin" ribbon unless your profile is verified) with your first name and picture (unless you switched that off on your profile). Your phone is **not** shown unless you ticked "show my contact on this ad".

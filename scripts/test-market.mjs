@@ -169,9 +169,27 @@ async function scenarioMockAuth() {
   check("login before confirming -> 400 email_not_confirmed", l2.status === 400 && l2.data.error_code === "email_not_confirmed", JSON.stringify(l2));
   await admin("confirm?email=pw3@example.com");
   const l3 = await call("/auth/v1/token?grant_type=password", { email: "pw3@example.com", password: "correct-horse" });
-  check("login after confirming ok", l3.status === 200 && !!l3.data.access_token);
+  check("confirming drops the password chosen before it (migration 028)", l3.status === 400 && l3.data.error_code === "invalid_credentials", JSON.stringify(l3));
+  await call("/auth/v1/user", { password: "own-horse-battery" }, "PUT", { Authorization: "Bearer tok-pw3@example.com" });
+  const l4 = await call("/auth/v1/token?grant_type=password", { email: "pw3@example.com", password: "own-horse-battery" });
+  check("login ok with a password set after confirming", l4.status === 200 && !!l4.data.access_token, JSON.stringify(l4));
   const s3 = await call("/auth/v1/signup", { email: "pw3@example.com", password: "another-horse" });
   check("signup (Confirm ON): repeat is obfuscated (identities [], no session, no error)", s3.status === 200 && Array.isArray(s3.data.identities) && s3.data.identities.length === 0 && !s3.data.access_token, JSON.stringify(s3.data).slice(0, 200));
+
+  // Attacker first: someone signs up with another person's address (the endpoint is public, whatever the site's form asks for).
+  const tryPlanted = (email) => call("/auth/v1/token?grant_type=password", { email, password: "planted-horse" });
+  await call("/auth/v1/signup", { email: "owner1@example.com", password: "planted-horse" });
+  await call(`/auth/v1/otp?redirect_to=${encodeURIComponent(APP + "/fa/login")}`, { email: "owner1@example.com", create_user: true }); // the owner: "Create account"
+  const asked = await dump();
+  check("attacker first: the owner's link request drops the planted password and mails the confirmation", asked.users.some((u) => u.email === "owner1@example.com" && !u.has_password && !u.confirmed) && asked.mails.at(-1).kind === "signup", JSON.stringify(asked.mails.slice(-1)));
+  await call("/auth/v1/signup", { email: "owner1@example.com", password: "planted-horse" }); // trying again changes nothing
+  await admin("link?email=owner1@example.com&type=signup"); // the owner opens the link
+  const p1 = await tryPlanted("owner1@example.com");
+  check("attacker first, then the owner's e-mail link: the planted password does not work", p1.status === 400 && p1.data.error_code === "invalid_credentials", JSON.stringify(p1));
+  await call("/auth/v1/signup", { email: "owner2@example.com", password: "planted-horse" });
+  await admin("link?email=owner2@example.com&type=signup"); // the owner only taps the mail the stranger caused
+  const p2 = await tryPlanted("owner2@example.com");
+  check("attacker first, the owner only opens that mail: the planted password does not work", p2.status === 400 && p2.data.error_code === "invalid_credentials", JSON.stringify(p2));
   await admin("set-confirm?on=0");
 
   const rec = await call(`/auth/v1/recover?redirect_to=${encodeURIComponent(APP + "/fa/reset-password")}`, { email: "pw1@example.com" });
@@ -925,6 +943,10 @@ async function scenarioPublicView() {
   check("sql: the fresh-install file creates listings.board and profiles itself (complete end state)", /create table if not exists public\.listings/.test(sql) && /board/.test(sql.slice(sql.indexOf("create table if not exists public.listings"), sql.indexOf("create table if not exists public.listings") + 1500)));
   check("sql: images column, cap 20, listing-images bucket 614400, no storage.objects policies", /images\s+text\[\]\s+not null default '\{\}'/.test(sql) && /cardinality\(images\)\s*<=\s*20/.test(sql) && /'listing-images', 'listing-images', true/.test(sql) && /614400/.test(sql) && !/create policy/i.test(sql));
   for (const f of ["002-manage-codes-and-login.sql", "003-listing-images.sql", "004-service-role-grants.sql", "005-accounts-boards.sql"]) check(`migration ${f} exists`, existsSync(join(ROOT, "database/migrations", f)));
+  const m28 = noComments(readFileSync(join(ROOT, "database/migrations/028-clear-unconfirmed-password.sql"), "utf8")).trim();
+  check("migration 028: clears only when a confirmation mail had been sent, and the fresh-install file has the same SQL", /old\.confirmation_sent_at is not null/.test(m28) && noComments(sql).includes(m28), m28);
+  check("migration 028: a changed address loses its password and open logins", /before update of email on auth\.users/.test(m28) && /delete from auth\.sessions where user_id = new\.id/.test(m28), m28);
+  check("site: no password is sent at sign-up",!readFileSync(join(ROOT, "src/lib/auth.ts"), "utf8").includes("/auth/v1/signup"));
 }
 
 // ---------- photos ----------
