@@ -44,7 +44,7 @@ for (const [server, browser, expected] of [
   assert.deepEqual(home(), initial);
   await setImmediate();
   assert.deepEqual(home(), homePosts(expected, server.now));
-  assert.equal(calls, 2, "one recent and one flagged query shared by all four blocks");
+  assert.equal(calls, 3, "one recent, one flagged and one upcoming-events query shared by all four blocks");
   home.unmount();
 
   const news = renderClient(() => live.useLivePosts(server.posts));
@@ -52,7 +52,7 @@ for (const [server, browser, expected] of [
   await setImmediate();
   assert.equal(news().status, "ready");
   assert.deepEqual(news().posts, expected);
-  assert.equal(calls, 4, "a new mount refreshes /news even with server posts");
+  assert.equal(calls, 6, "a new mount refreshes /news even with server posts");
   news.unmount();
 }
 console.log("News and home refresh, deletion and fallback checks passed.");

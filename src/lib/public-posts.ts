@@ -24,11 +24,17 @@ export const fetchChaptersForSearch = (sb: Sb): Promise<PublicPost[]> =>
 export function fetchPosts(sb: Sb): Promise<PublicPost[]> {
   // Book chapters are not news: they are left out of every list here (the book has its own queries below).
   const get = (query: string) => getRows(sb, `select=${PUBLIC_POST_COLUMNS}&kind=neq.book&${query}`);
-  // A second request makes sure an old urgent/featured post is never pushed out of the newest-100 window.
-  return Promise.all([get("order=published_at.desc,id.asc&limit=100"), get("priority=in.(urgent,featured)&order=published_at.desc,id.asc&limit=20")])
-    .then(([recent, flagged]) => {
+  // Extra requests make sure an old urgent/featured post or upcoming event is never pushed out of the newest-100 window.
+  // "Upcoming" lasts until 6 hours after the start, as in isUpcoming.
+  const since = new Date(Date.now() - 6 * 3600_000).toISOString();
+  return Promise.all([
+    get("order=published_at.desc,id.asc&limit=100"),
+    get("priority=in.(urgent,featured)&order=published_at.desc,id.asc&limit=20"),
+    get(`kind=eq.event&event_at=gte.${since}&order=event_at.asc,id.asc&limit=20`),
+  ])
+    .then((lists) => {
       const seen = new Set<string>();
-      return [...recent, ...flagged].filter((r) => { const id = String(r.id); if (seen.has(id)) return false; seen.add(id); return true; }).map(publicPostFromRow);
+      return lists.flat().filter((r) => { const id = String(r.id); if (seen.has(id)) return false; seen.add(id); return true; }).map(publicPostFromRow);
     });
 }
 

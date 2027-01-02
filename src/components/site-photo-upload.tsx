@@ -32,6 +32,7 @@ const T = {
   noCategory: { fa: "عکس بارگذاری شد ولی در دسته قرار نگرفت. از «ویرایش این عکس» دوباره دسته را تیک بزنید.", en: "The photo was uploaded but not put in the category. Tick it again under “Edit this photo”." },
   savedSoFar: { fa: "ذخیره شد؛ بقیه را دوباره بفرستید", en: "saved; send the rest again" },
   tick: { fa: "تأیید کنید که اجازه‌ی نشر عکس را دارید.", en: "Confirm that you may publish this photo." },
+  required: { fa: "ضروری", en: "Required" },
 };
 
 type Signed = { name: string };
@@ -180,7 +181,8 @@ export function SitePhotoUpload({ lang, section, shotId, placeKey, groupId, labe
         <p id={`${uid}-md`} className="field-hint">{T.mdHint[lang]}</p>
         <div className="field">
           <label className="label" htmlFor={`${uid}-cr`}>{T.credit[lang]}</label>
-          <input id={`${uid}-cr`} className="input" type="text" dir="auto" maxLength={SITE_PHOTO_LIMITS.credit} value={credit} onChange={(e) => setCredit(e.target.value)} disabled={busy} />
+          <input id={`${uid}-cr`} className="input" type="text" dir="auto" maxLength={SITE_PHOTO_LIMITS.credit} value={credit} onChange={(e) => setCredit(e.target.value)} disabled={busy} required aria-describedby={credit.trim() ? undefined : `${uid}-crh`} />
+          {!credit.trim() && <span id={`${uid}-crh`} className="field-hint">{T.required[lang]}</span>}
         </div>
         <div className="field">
           <label className="label" htmlFor={`${uid}-li`}>{T.license[lang]}</label>

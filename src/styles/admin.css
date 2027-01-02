@@ -42,7 +42,7 @@
 .adm-card__title { margin: 0; font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
 .adm-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 14.5px; }
 .adm-details { margin: 0; font-size: 14.5px; white-space: pre-line; overflow-wrap: anywhere; }
-.adm-meta { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 13.5px; color: var(--muted); }
+.adm-meta { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 13.5px; color: var(--muted); overflow-wrap: anywhere; }
 .adm-phone { unicode-bidi: isolate; }
 .adm-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .adm-thumbs a { display: block; border: 1px solid var(--line); }

@@ -6,7 +6,8 @@ import { commentFor } from "./reference-comments";
 export type RefItem = { url: string; comment: L };
 export type RefGroup = { id: string; title: L; items: RefItem[] };
 
-const URL_RE = /https?:\/\/[^\s|<>)\]]+/g;
+// Brackets in pairs belong to the address (File:Name_(14).jpg); a lone ")" closes the sentence's own bracket.
+const URL_RE = /https?:\/\/(?:[^\s|<>()\]]|\([^\s|<>()\]]*\))+/g;
 const STATUSES = new Set(["200", "404", "403", "blocked", "not checked", "not reached", "no dns", "snippet read", "not used", "listed", "200 (chrome)"]);
 
 function isStatus(value: string) {
@@ -81,8 +82,9 @@ function noteFrom(line: string, urls: string[]) {
   return text.replace(/\s+/g, " ").replace(/^[,;:\-–—()\s]+|[,;:\-–—()\s]+$/g, "").trim();
 }
 
-function groupsFrom(file: string): RefGroup[] {
-  const text = readFileSync(path.join(process.cwd(), file), "utf8");
+function groupsFrom(name: string): RefGroup[] {
+  // The folder is spelled out so the build traces only research/, not the whole project.
+  const text = readFileSync(path.join(process.cwd(), "research", name), "utf8");
   const parts = text.split(/^## /m).slice(1);
   const groups: RefGroup[] = [];
   for (const part of parts) {
@@ -113,5 +115,5 @@ function groupsFrom(file: string): RefGroup[] {
 
 /** Every URL kept in the research notes, in the order the notes list them. */
 export function loadResearchLinks(): RefGroup[] {
-  return [...groupsFrom("research/all-links.md"), ...groupsFrom("research/photo-links.md")];
+  return [...groupsFrom("all-links.md"), ...groupsFrom("photo-links.md")];
 }

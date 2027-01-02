@@ -8,7 +8,7 @@ import { appendImage, removeImageFrom } from "@/lib/md-images";
 import { uploadBlob } from "@/lib/photo-upload";
 import { errorText } from "@/components/listing-api";
 import { adminCall, isoToLocalInput, localInputToIso } from "./admin-api";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog, DiscardDialog, useLeaveWarning } from "./confirm-dialog";
 import { CoverPicker, type CoverValue } from "./cover-picker";
 import { MarkdownField, MarkdownHelp } from "./markdown-field";
 import { PriorityPicker } from "./priority-picker";
@@ -85,6 +85,7 @@ export function PostEditor({ lang, post, newKind, onSaved, onDeleted, onClose, o
   const [coverFail, setCoverFail] = useState<string | null>(null); // post saved, image step failed: message
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [ask, setAsk] = useState(false);
+  const [leaving, setLeaving] = useState(false); // Close was pressed with unsaved changes
   const headRef = useRef<HTMLHeadingElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { headRef.current?.focus(); }, []); // the list is replaced by the editor: move focus with it
@@ -93,6 +94,9 @@ export function PostEditor({ lang, post, newKind, onSaved, onDeleted, onClose, o
   const isEvent = d.kind === "event";
   const isBook = d.kind === "book";
   const hasCover = !!cover.fresh || !!cover.stored;
+  const clean = fromPost(cur, newKind);
+  const dirty = !!cover.fresh || (!cover.stored && !!cur?.cover) || (Object.keys(clean) as (keyof Draft)[]).some((k) => d[k] !== clean[k]);
+  useLeaveWarning(dirty);
 
   // Pictures inside the text: the ones already stored for this post, plus the ones added in this session.
   const [textImgs, setTextImgs] = useState<ImgItem[]>([]);
@@ -325,10 +329,11 @@ export function PostEditor({ lang, post, newKind, onSaved, onDeleted, onClose, o
       <p className={`adm-msg${msg && !msg.ok ? " adm-msg--bad" : ""}`} role="status" aria-live="polite">{msg?.text ?? ""}</p>
       <div className="adm-row">
         <button type="submit" className="btn btn--primary" disabled={busy}>{busy ? T.saving[lang] : T.save[lang]}</button>
-        <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>{T.cancel[lang]}</button>
+        <button type="button" className="btn btn--ghost" onClick={() => (dirty ? setLeaving(true) : onClose())} disabled={busy}>{T.cancel[lang]}</button>
         {cur && <button type="button" className="btn btn--quiet-danger adm-end" onClick={() => setAsk(true)} disabled={busy}>{T.del[lang]}</button>}
       </div>
       <ConfirmDialog lang={lang} open={ask} title={T.dTitle[lang]} text={T.dText[lang]} confirmLabel={T.dGo[lang]} busy={busy} onConfirm={() => void remove()} onCancel={() => setAsk(false)} />
+      <DiscardDialog lang={lang} open={leaving} onCancel={() => setLeaving(false)} onDiscard={onClose} />
     </form>
   );
 }

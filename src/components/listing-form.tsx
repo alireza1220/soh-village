@@ -12,6 +12,7 @@ import { loginHref, profileHref } from "@/lib/return-to";
 import { authToken, forgetSession } from "@/lib/auth";
 import { publicSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/use-profile";
+import { LISTING_POSTED } from "@/lib/use-live-listings";
 import { Avatar } from "@/components/avatar";
 import { useSession } from "@/components/use-session";
 import { PhotoPicker } from "@/components/photo-picker";
@@ -181,6 +182,7 @@ function FormInner({ lang, board, again }: { lang: Locale; board: BoardId; again
       setPhotoWhy(why ? errorText(why, lang) : "");
     }
     setProg(null);
+    if (res.finalized) window.dispatchEvent(new Event(LISTING_POSTED));
   };
 
   const send = async () => {
@@ -191,6 +193,7 @@ function FormInner({ lang, board, again }: { lang: Locale; board: BoardId; again
     const r = await postJson("/api/listings", toFields(v, board), token);
     if (r.ok && typeof r.data.id === "string") {
       setStatus("sent"); setAdId(r.data.id);
+      window.dispatchEvent(new Event(LISTING_POSTED));
       if (photosRef.current.some((p) => p.kind === "new" && p.state === "ready")) void runPhotos(r.data.id);
       return;
     }

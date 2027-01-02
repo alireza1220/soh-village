@@ -22,7 +22,6 @@ const T = {
   loading: { fa: "در حال بارگذاری...", en: "Loading..." },
   empty: { fa: "هنوز آگهی‌ای ندارید.", en: "No ads yet." },
   out: { fa: "خروج", en: "Log out" },
-  deleted: { fa: "آگهی حذف شد.", en: "Ad deleted." },
   retry: { fa: "تلاش دوباره", en: "Try again" },
   profile: { fa: "مشخصات من", en: "My profile" },
   post: { fa: "یک آگهی تازه بگذارید", en: "Post a new ad" },
@@ -35,7 +34,6 @@ function Inner({ lang }: { lang: Locale }) {
   const formHidden = useFormHidden();
   const [items, setItems] = useState<ManagedListing[] | null>(null);
   const [err, setErr] = useState("");
-  const [note, setNote] = useState("");
   const uid = session?.user.id;
 
   const load = useCallback(async () => {
@@ -87,7 +85,6 @@ function Inner({ lang }: { lang: Locale }) {
         </ul>
       </div>
       <div aria-live="polite" role="status" className="mk-live">
-        {note && <p className="mk-msg mk-msg--ok">{note}</p>}
         {err && (
           <p className="mk-msg mk-msg--warn mk-row">
             <span>{err}</span>
@@ -99,7 +96,7 @@ function Inner({ lang }: { lang: Locale }) {
       {items === null && !err ? (
         <p className="muted">{T.loading[lang]}</p>
       ) : items ? (
-        <ListingManager lang={lang} items={items} run={run} photoAuth={photoAuth} empty={T.empty[lang]} onRemoved={() => setNote(T.deleted[lang])} />
+        <ListingManager lang={lang} items={items} run={run} photoAuth={photoAuth} empty={T.empty[lang]} />
       ) : null}
     </div>
   );

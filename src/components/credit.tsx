@@ -7,12 +7,14 @@ const FA: Record<string, string> = {
   "Supplied for this site": "تهیه‌شده برای این سایت",
   "Used with permission": "با اجازه",
 };
+// An unknown photographer is stored in Persian; English pages show this instead.
+const EN: Record<string, string> = { "نامشخص": "Unknown" };
 
 // Attribution line shown with every photo: author, licence (linked), source (linked).
 // light = white text for use on dark photos or panels.
 export function Credit({ p, lang, light }: { p: Photo; lang: Locale; light?: boolean }) {
   const fa = lang === "fa";
-  const credit = fa ? FA[p.credit] ?? p.credit : p.credit;
+  const credit = fa ? FA[p.credit] ?? p.credit : EN[p.credit] ?? p.credit;
   const license = fa ? FA[p.license] ?? p.license : p.license;
   // Persian wording flows right to left; names, licence codes and URLs stay left to right.
   const translated = fa && (credit !== p.credit || license !== p.license);

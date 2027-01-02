@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { DiscardDialog, useLeaveWarning } from "@/components/admin/confirm-dialog";
 import { useSession } from "@/components/use-session";
 import type { Locale } from "@/lib/i18n";
 import { useProfile } from "@/lib/use-profile";
@@ -22,6 +22,7 @@ export function PageEditor({ lang, children }: { lang: Locale; children: ReactNo
   const reading = useRef<{ card: HTMLElement; top: number } | null>(null);
   const pending = usePendingDrafts();
   const saving = useSaving();
+  useLeaveWarning(pending);
   const editing = !!admin && editor === admin;
   const fa = lang === "fa";
 
@@ -72,12 +73,7 @@ export function PageEditor({ lang, children }: { lang: Locale; children: ReactNo
               {editing ? (fa ? "پایان ویرایش" : "Done editing") : (fa ? "ویرایش این صفحه" : "Edit this page")}
             </button>
           </div>
-          <ConfirmDialog lang={lang} open={confirm}
-            title={fa ? "تغییرات ذخیره‌نشده کنار گذاشته شوند؟" : "Discard unsaved changes?"}
-            text={fa ? "برای ادامهٔ ویرایش و ذخیرهٔ تغییرات، انصراف را بزنید." : "Cancel to keep editing and save your changes."}
-            confirmLabel={fa ? "کنار گذاشتن تغییرات" : "Discard changes"}
-            onCancel={() => setConfirm(false)}
-            onConfirm={() => toggle(true)} />
+          <DiscardDialog lang={lang} open={confirm} onCancel={() => setConfirm(false)} onDiscard={() => toggle(true)} />
         </div>
       )}
       {children}

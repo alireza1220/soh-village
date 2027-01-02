@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/references
 const steps = [
   { fa: "راه رسیدن در بخش گردشگری است؛ نقشه صفحه‌ی خودش را دارد.", en: "The road is in Tourism; the map has its own page." },
   { fa: "منبع هر مطلب، هر جا داریم، کنارش آمده است.", en: "Where there is a source, it is shown beside the entry." },
-  { fa: "آگهی را بدون حساب بفرستید. ورود، اگر فعال باشد، اختیاری است و فقط آگهی‌های خودتان را نشان می‌دهد.", en: "Post without an account. Login, if on, is optional and only shows your own listings." },
+  { fa: "برای گذاشتن آگهی باید وارد شوید یا حساب بسازید. دیدن آگهی‌ها نیازی به ورود ندارد.", en: "To post an ad, log in or create an account. Looking at ads needs no login." },
   { fa: "چیزی دارید؟ از مشارکت بفرستید؛ پیش از انتشار بررسی می‌شود.", en: "Something to add? Send it via Contribute; it is checked first." },
 ];
 

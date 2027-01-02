@@ -140,7 +140,12 @@ export function RequestsTab({ lang, initialStatus = "new", onForbidden }: { lang
     return () => clearTimeout(t);
   }, [fetchPage]);
 
-  const changed = (r: ContactRequest) => setItems((cur) => (status !== "all" && r.status !== status ? cur.filter((x) => x.id !== r.id) : cur.map((x) => (x.id === r.id ? r : x))));
+  const changed = (r: ContactRequest) => {
+    if (status !== "all" && r.status !== status) { // it left the filtered list, so the total drops with it
+      setItems((cur) => cur.filter((x) => x.id !== r.id));
+      setTotal((t) => Math.max(0, t - 1));
+    } else setItems((cur) => cur.map((x) => (x.id === r.id ? r : x)));
+  };
   const remove = async () => {
     if (!ask) return;
     setBusy(true);
@@ -174,7 +179,7 @@ export function RequestsTab({ lang, initialStatus = "new", onForbidden }: { lang
       <p className="adm-quiet" role="status" aria-live="polite">{phase === "ready" ? `${T.shown[lang]} ${n.format(items.length)} ${T.of[lang]} ${n.format(total)}` : ""}</p>
       {phase === "loading" && <p className="adm-quiet">{T.loading[lang]}</p>}
       {phase === "error" && <div className="notice" role="alert"><p>{err}</p><button type="button" className="btn btn--primary" onClick={() => { setPhase("loading"); void fetchPage(0); }}>{T.retry[lang]}</button></div>}
-      {phase === "ready" && items.length === 0 && <p className="notice">{T.empty[lang]}</p>}
+      {phase === "ready" && items.length === 0 && total === 0 && <p className="notice">{T.empty[lang]}</p>}
       {phase !== "loading" && items.length > 0 && (
         <ul className="adm-list adm-list--one">
           {items.map((r) => <Row key={r.id} r={r} lang={lang} onChange={changed} onDelete={setAsk} onForbidden={onForbidden} />)}

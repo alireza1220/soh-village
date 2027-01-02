@@ -84,16 +84,19 @@ const fillN = (s: string, o: Record<string, number>, lang: Locale) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => (o[k] ?? 0).toLocaleString(lang === "fa" ? "fa-IR" : "en"));
 export type PhotoAuthFn = (id: string) => Promise<PhotoAuth | null>;
 
+/** The saved ad as form state: where every edit starts. */
+const valuesOf = (l: ManagedListing): FormValues => ({
+  type: l.type, category: l.category, title: l.title ?? "", quantity: l.quantity ?? "", price: l.price ?? "",
+  area: l.area && l.area !== "—" ? l.area : "", available: l.available ?? "", details: l.details ?? "",
+});
+
 function ListingCard({ lang, item, run, onChange, onRemoved, photoAuth }: { lang: Locale; item: ManagedListing; run: RunAction; onChange: (l: ManagedListing) => void; onRemoved: (id: string) => void; photoAuth?: PhotoAuthFn }) {
   const [mode, setMode] = useState<"view" | "edit" | "confirm">("view");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; code?: string } | null>(null);
   const board = item.board ?? "market";
   const bc = BOARDS[board];
-  const [f, setF] = useState<FormValues>(() => ({
-    type: item.type, category: item.category, title: item.title ?? "", quantity: item.quantity ?? "", price: item.price ?? "",
-    area: item.area && item.area !== "—" ? item.area : "", available: item.available ?? "", details: item.details ?? "",
-  }));
+  const [f, setF] = useState<FormValues>(() => valuesOf(item));
   const [photos, setPhotos] = useState<PhotoItem[]>(() => storedFrom(item.id, namesOf(item)));
   const [prog, setProg] = useState<Progress | null>(null);
   const photosRef = useRef(photos);
@@ -233,7 +236,7 @@ function ListingCard({ lang, item, run, onChange, onRemoved, photoAuth }: { lang
 
       {mode === "view" && (
         <div className="mk-actions">
-          {!locked && !archived && <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => { setMsg(null); setMode("edit"); }}>{T.edit[lang]}</button>}
+          {!locked && !archived && <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => { setMsg(null); setF(valuesOf(item)); setMode("edit"); }}>{T.edit[lang]}</button>}
           {archived && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void doRun("unarchive")}>{busy ? T.saving[lang] : T.restore[lang]}</button>}
           {isLive(item) && <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => void doRun("archive")}>{busy ? T.saving[lang] : T.archive[lang]}</button>}
           {canRenew(item) && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void doRun("renew")}>{busy ? T.saving[lang] : T.renew[lang]}</button>}
@@ -248,7 +251,7 @@ function ListingCard({ lang, item, run, onChange, onRemoved, photoAuth }: { lang
   );
 }
 
-export function ListingManager({ lang, items, run, onRemoved, empty, photoAuth }: { lang: Locale; items: ManagedListing[]; run: RunAction; onRemoved?: (id: string) => void; empty?: string; photoAuth?: PhotoAuthFn }) {
+export function ListingManager({ lang, items, run, empty, photoAuth }: { lang: Locale; items: ManagedListing[]; run: RunAction; empty?: string; photoAuth?: PhotoAuthFn }) {
   // Local copy so edits show at once; parents re-key this component when they reload the list.
   const [list, setList] = useState(items);
   const [gone, setGone] = useState<string[]>([]);
@@ -270,7 +273,7 @@ export function ListingManager({ lang, items, run, onRemoved, empty, photoAuth }
           run={run}
           photoAuth={photoAuth}
           onChange={(n) => setList((p) => p.map((x) => (x.id === n.id ? n : x)))}
-          onRemoved={(id) => { setGone((g) => [...g, id]); setRemovedNote(true); onRemoved?.(id); window.setTimeout(() => focusRef.current?.focus(), 0); }}
+          onRemoved={(id) => { setGone((g) => [...g, id]); setRemovedNote(true); window.setTimeout(() => focusRef.current?.focus(), 0); }}
         />
       ))}
     </ul>

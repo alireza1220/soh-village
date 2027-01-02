@@ -8,7 +8,7 @@ import { errorText } from "@/lib/api-errors";
 import { uploadTextImage, type ImageKit, type ImgItem } from "@/lib/image-kit";
 import { PLAYGROUND_LIMITS, type PlaygroundComment, type PlaygroundLang, type PlaygroundListItem, type PlaygroundPage } from "@/lib/playground";
 import { adminCall, fmtDate } from "./admin-api";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog, DiscardDialog, useLeaveWarning } from "./confirm-dialog";
 import { MarkdownField, MarkdownHelp } from "./markdown-field";
 
 const T = {
@@ -152,6 +152,7 @@ function PageView({ lang, id, onForbidden, onClose }: { lang: Locale; id: string
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [ask, setAsk] = useState(false);
+  const [leaving, setLeaving] = useState(false); // "Back to the list" was pressed with unsaved changes
   const headRef = useRef<HTMLHeadingElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const loaded = useRef(false);
@@ -179,6 +180,7 @@ function PageView({ lang, id, onForbidden, onClose }: { lang: Locale; id: string
   useEffect(() => { if (phase === "ready") headRef.current?.focus(); }, [phase]);
 
   const dirty = !!page && (title !== page.title || body !== page.body || pl !== page.lang);
+  useLeaveWarning(dirty);
 
   const kit = useMemo<ImageKit>(() => ({
     items: imgs,
@@ -236,7 +238,7 @@ function PageView({ lang, id, onForbidden, onClose }: { lang: Locale; id: string
   return (
     <div className="adm-stack adm-pg">
       <div className="adm-row">
-        <button type="button" className="btn btn--ghost" onClick={onClose}>{T.back[lang]}</button>
+        <button type="button" className="btn btn--ghost" onClick={() => (dirty ? setLeaving(true) : onClose())}>{T.back[lang]}</button>
         <div className="adm-md__tabs" role="group" aria-label={T.modes[lang]}>
           {(["review", "edit"] as const).map((m) => (
             <button key={m} type="button" className="adm-md__tab" aria-pressed={mode === m} onClick={() => setMode(m)}>{T[m][lang]}</button>
@@ -280,6 +282,7 @@ function PageView({ lang, id, onForbidden, onClose }: { lang: Locale; id: string
           <Comments lang={lang} pageId={id} comments={comments} setComments={setComments} pageRef={pageRef} onForbidden={onForbidden} />
         </div>
       )}
+      <DiscardDialog lang={lang} open={leaving} onCancel={() => setLeaving(false)} onDiscard={onClose} />
     </div>
   );
 }

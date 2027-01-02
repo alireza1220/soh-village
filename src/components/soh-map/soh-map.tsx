@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { adminCall } from "@/components/admin/admin-api";
-import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { ConfirmDialog, DiscardDialog, useLeaveWarning } from "@/components/admin/confirm-dialog";
 import { useSession } from "@/components/use-session";
 import { dirOf, type Locale } from "@/lib/i18n";
 import { MAP_LIMITS, mergeMap, SHIPPED_ID, type MapFeature, type PlaceFields, type RoadFields } from "@/lib/map-features";
@@ -77,6 +77,7 @@ export function SohMap({ lang, initial }: { lang: Locale; initial: MapFeature[] 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [leaving, setLeaving] = useState(false); // "Done editing" was pressed with a form or a drawing open
   const [popEl] = useState(() => (typeof document === "undefined" ? null : document.createElement("div")));
 
   // Logging out (or losing the admin role) drops what that person was doing.
@@ -85,6 +86,9 @@ export function SohMap({ lang, initial }: { lang: Locale; initial: MapFeature[] 
   const memberTool = rawTool.k === "pickMy" || rawTool.k === "myForm" || rawTool.k === "myMove";
   const tool: Tool = (memberTool ? userId : edit) ? rawTool : { k: "none" };
   const moved = Object.keys(moves).length;
+  // An open form or a started drawing: leaving edit mode would throw it away.
+  const unsaved = edit && tool.k !== "none" && tool.k !== "pickMy" && tool.k !== "pickPlace" && !(tool.k === "draw" && !tool.points.length);
+  useLeaveWarning(unsaved || moved > 0);
 
   const { places, roads } = useMemo(() => mergeMap(features), [features]);
   const onMap = useMemo(() => places.filter((p) => cats.has(p.cat)), [places, cats]);
@@ -319,9 +323,10 @@ export function SohMap({ lang, initial }: { lang: Locale; initial: MapFeature[] 
       setSel(null); setNotice(action === "delete" ? T.deleted[lang] : T.saved[lang]);
     },
   });
+  const leave = () => { setLeaving(false); setEdit(false); setMoves({}); stop(); };
   const toggleEdit = async () => {
+    if (unsaved) { setLeaving(true); return; }
     setError(""); setNotice("");
-    const leave = () => { setEdit(false); setMoves({}); stop(); };
     if (edit && moved > 0) { setAsk({ title: T.discardTitle[lang], text: `${T.moved[lang]}: ${moved.toLocaleString(lang)}`, run: async () => leave() }); return; }
     if (edit) { leave(); return; }
     setBusy(true);
@@ -591,6 +596,7 @@ export function SohMap({ lang, initial }: { lang: Locale; initial: MapFeature[] 
         popEl,
       )}
       <ConfirmDialog lang={lang} open={!!ask} title={ask?.title ?? ""} text={ask?.text ?? ""} confirmLabel={T.yes[lang]} busy={busy} onConfirm={() => void runAsk()} onCancel={() => setAsk(null)} />
+      <DiscardDialog lang={lang} open={leaving} onCancel={() => setLeaving(false)} onDiscard={leave} />
     </section>
   );
 }

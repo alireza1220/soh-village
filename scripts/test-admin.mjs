@@ -1251,6 +1251,14 @@ async function scenarioContact() {
   let limited = 0;
   for (let i = 0; i < 12; i++) if ((await send({ ...good, name: `Burst${i}` }, { ip })).status === 429) limited++;
   check("more than 10 requests an hour from one IP -> 429 rate_limited", limited === 2, String(limited));
+
+  // refused input is not counted: 12 typing mistakes (more than the IP and the user limit) leave both budgets free
+  await clearRate();
+  const typo = { ip: "198.51.100.78", token: normal.token };
+  const refused = [];
+  for (let i = 0; i < 12; i++) refused.push((await send({ ...good, email: "not-an-email" }, typo)).status);
+  const fixed = await send({ ...good, name: "Fixed" }, typo);
+  check("after many refused sends the corrected one -> 200", refused.every((s) => s === 400) && fixed.status === 200, `${refused.join()} then ${fixed.status}`);
 }
 
 async function scenarioForum() {

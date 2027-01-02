@@ -2,6 +2,7 @@
 // The Contact us form. Anyone can send; a logged-in visitor's name and email are filled in (they can change them).
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import "@/styles/forms.css";
+import "@/styles/admin.css"; // .adm-msg (the error line)
 import type { Locale } from "@/lib/i18n";
 import { errorText } from "@/lib/api-errors";
 import { authToken } from "@/lib/auth";

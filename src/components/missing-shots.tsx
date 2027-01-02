@@ -13,7 +13,7 @@ export function MissingShots({ shots, lang }: { shots: Shot[]; lang: Locale }) {
     <ul className="ms-links">
       {shots.filter((s) => !done.has(s.id)).map((s) => (
         <li key={s.id} className="ms-need">
-          <span className="ms-need__title">{s.title[lang]} <span className="chip">{fa ? `اولویت ${s.priority}` : `priority ${s.priority}`}</span></span>
+          <span className="ms-need__title">{s.title[lang]} <span className="chip">{fa ? `اولویت ${s.priority.toLocaleString("fa-IR")}` : `priority ${s.priority}`}</span></span>
           <p className="ms-sub">{s.detail[lang]}</p>
         </li>
       ))}

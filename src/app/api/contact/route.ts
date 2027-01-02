@@ -7,6 +7,7 @@ import { serverSupabase } from "@/lib/supabase";
 
 // POST /api/contact  (PUBLIC; see src/lib/contact.ts)  the Contact us form. Saved first, emailed second (best effort).
 // Rate limited per IP (kind "contact"), and per user when a valid Authorization: Bearer is sent (it only attaches the user id).
+// Only a request that passes the checks is counted: refused input touches no database and never uses up the hourly limit.
 // The honeypot field "homepage" is invisible to people: when it is filled the request is dropped and the bot is told "ok".
 const noStore = { "Cache-Control": "no-store" };
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: noStore });
@@ -14,12 +15,14 @@ const reply = (body: object, status = 200) => Response.json(body, { status, head
 export async function POST(req: Request) {
   const sb = serverSupabase();
   if (!sb || configGate()) return reply({ error: "not_configured" }, 503);
-  const ipHash = hashedIp(req);
-  const limited = await rateGate(sb, { ipHash }, "contact", LIMITS.contact.ip);
-  if (limited) return Response.json(await limited.json(), { status: limited.status, headers: noStore });
   const b = await readBody(req);
   if (b instanceof Response) return reply({ error: "bad_json" }, 400);
   if (typeof b.homepage === "string" && b.homepage.trim()) return reply({ ok: true }); // a bot: pretend it worked, store nothing
+  const parsed = parseContactInput(b);
+  if (!parsed.ok) return reply({ error: parsed.error }, 400);
+  const ipHash = hashedIp(req);
+  const limited = await rateGate(sb, { ipHash }, "contact", LIMITS.contact.ip);
+  if (limited) return Response.json(await limited.json(), { status: limited.status, headers: noStore });
 
   // A valid login is optional; it only lets admins see that the sender had an account. A bad token is ignored.
   let userId: string | null = null;
@@ -33,8 +36,6 @@ export async function POST(req: Request) {
     }
   }
 
-  const parsed = parseContactInput(b);
-  if (!parsed.ok) return reply({ error: parsed.error }, 400);
   try {
     const res = await fetch(`${sb.url}/rest/v1/contact_requests`, {
       method: "POST",

@@ -111,7 +111,7 @@ export default async function Photos({ params }: PageProps<"/[lang]/photos">) {
               <p>{fa ? "مجوز آزاد." : "Free licence."}</p>
             </div>
             <details className="ms-details">
-              <summary>{fa ? `نمایش ${freeAreaPhotoLinks.length} پیوند` : `Show ${freeAreaPhotoLinks.length} links`}</summary>
+              <summary>{fa ? `نمایش ${freeAreaPhotoLinks.length.toLocaleString("fa-IR")} پیوند` : `Show ${freeAreaPhotoLinks.length} links`}</summary>
               <div className="ms-details__body">
                 <div className="ms-tablewrap">
                   <table className="table">
